@@ -630,14 +630,9 @@ export async function loadStore(): Promise<void> {
   loadAllSettings(parsed)
   // legacy migration：舊版單一 newTabActive / galleryNewTabActive 拆成左右各自
   // 的開關。首次以新版載入時把舊值播種到同 scope 兩側；新 key 一旦被存過就不再看舊值
-  const legacy = parsed as { newTabActive?: unknown; galleryNewTabActive?: unknown; searchPanelShowCJK?: unknown; convertToTraditional?: unknown }
+  const legacy = parsed as { newTabActive?: unknown; galleryNewTabActive?: unknown; searchPanelShowCJK?: unknown }
   if (typeof legacy.searchPanelShowCJK === 'boolean' && !('searchPanelShowZh' in parsed)) {
     refs.searchPanelShowZh.value = legacy.searchPanelShowCJK
-  }
-  // 舊版 convertToTraditional（auto / on / off）只管中文繁簡，'auto' 對應新的 'auto'
-  if (!('tagLanguage' in parsed)) {
-    if (legacy.convertToTraditional === 'on') refs.tagLanguage.value = 'zh-Hant'
-    else if (legacy.convertToTraditional === 'off') refs.tagLanguage.value = 'zh-Hans'
   }
   if (typeof legacy.newTabActive === 'boolean' && !('dblClickLeftNewTabActive' in parsed)) {
     refs.dblClickLeftNewTabActive.value = legacy.newTabActive
