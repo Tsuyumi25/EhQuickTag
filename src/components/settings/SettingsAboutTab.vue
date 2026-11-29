@@ -54,6 +54,22 @@ const appVersion = __APP_VERSION__
           <Code :size="12" /> EhTagTranslation/Database
           <span class="eqt-about__item-detail">{{ t('about.ehttDetail') }}</span>
         </a>
+        <a class="eqt-about__item" href="https://e-hentaidb.com/tag/" target="_blank" rel="noopener">
+          <ExternalLink :size="12" /> e-hentaidb.com
+          <span class="eqt-about__item-detail">{{ t('about.jaTagNamesDetail') }}</span>
+        </a>
+        <a class="eqt-about__item" href="https://sleazyfork.org/scripts/391216" target="_blank" rel="noopener">
+          <ExternalLink :size="12" /> E(x)Hentai Japanese tag (Nu)
+          <span class="eqt-about__item-detail">{{ t('about.jaTagNamesDetail') }}</span>
+        </a>
+        <a class="eqt-about__item" href="https://github.com/project-violet/tag-info" target="_blank" rel="noopener">
+          <Code :size="12" /> project-violet/tag-info
+          <span class="eqt-about__item-detail">{{ t('about.koTagNamesDetail') }}</span>
+        </a>
+        <a class="eqt-about__item" href="https://github.com/EhPanda-Team/ehpanda-tag-database" target="_blank" rel="noopener">
+          <Code :size="12" /> EhPanda-Team/ehpanda-tag-database
+          <span class="eqt-about__item-detail">{{ t('about.ehpandaDetail') }}</span>
+        </a>
         <a class="eqt-about__item" href="https://github.com/EhTagTranslation/EhSyringe" target="_blank" rel="noopener">
           <Code :size="12" /> EhTagTranslation/EhSyringe
           <span class="eqt-about__item-detail">{{ t('about.ehsyringeDetail') }}</span>

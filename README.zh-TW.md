@@ -114,6 +114,10 @@ pnpm build     # 產出 dist/eh-quick-tag.user.js
 ## 致謝
 
 - [EhTagTranslation/Database](https://github.com/EhTagTranslation/Database) — 標籤中文翻譯資料庫（CC BY-NC-SA 3.0）
+- [e-hentaidb.com](https://e-hentaidb.com/tag/) — 日文標籤譯名（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)），只保留有翻譯的條目
+- [E(x)Hentai Japanese tag](https://sleazyfork.org/scripts/391216)（Nu）— 日文標籤譯名（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)），只保留有翻譯的條目
+- [project-violet/tag-info](https://github.com/project-violet/tag-info) — 韓文標籤譯名（Unlicense）
+- [EhPanda-Team/ehpanda-tag-database](https://github.com/EhPanda-Team/ehpanda-tag-database) — 日韓譯名對齊 EhTagTranslation 標籤，快照放在 `data` 分支
 - [EhTagTranslation/EhSyringe](https://github.com/EhTagTranslation/EhSyringe) — 搜尋排序權重邏輯參考（MIT）
 - [BYVoid/OpenCC](https://github.com/BYVoid/OpenCC) — 繁簡轉換字表資料（Apache-2.0）
 - [URenko/e-hentai-db](https://github.com/URenko/e-hentai-db) — EH metadata nightly SQLite（本 repo tag count 的資料源）
