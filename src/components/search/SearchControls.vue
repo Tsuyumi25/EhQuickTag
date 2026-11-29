@@ -24,8 +24,8 @@ const emit = defineEmits<{
   search: []
 }>()
 
-// resolvedMode 決定 lang toggle 顯示與否——auto 模式（跟 UI locale 走）就沒
-// toggle 動作可做，只在 user 明確 opt-in 'toggle' mode 時才出現按鈕
+// lang toggle 只在 resolvedMode 是 'toggle'、而且標籤語言真的有譯名可切時出現；
+// English 或譯名沒載入時兩邊都是原文，按了沒有變化
 const { resolvedMode, tagNameLang } = useDisplayConfig()
 
 // 按鈕寫譯名語言本身的名字，跟 EN 對照；只有日韓有在地譯名
@@ -66,7 +66,7 @@ function onSearchAuxClick(e: MouseEvent): void {
   <div class="eqt-search-controls">
     <div class="eqt-search-controls__group">
       <button
-        v-if="showLangToggle && resolvedMode === 'toggle'"
+        v-if="showLangToggle && resolvedMode === 'toggle' && tagNameLang !== null"
         class="eqt-search-controls__lang-toggle"
         type="button"
         :title="t('tagbar.toggleLang')"

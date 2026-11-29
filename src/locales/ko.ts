@@ -200,7 +200,7 @@ export default {
   'tagbar.searchPanel': 'EhQuickTag 검색 패널',
   'tagbar.history': '기록',
   'tagbar.clearHistory': '기록 지우기',
-  'tagbar.toggleLang': '중국어 / 영어 표시 전환',
+  'tagbar.toggleLang': '태그 언어 / 영어 표시 전환',
   'tagbar.done': '완료',
   'tagbar.edit': '편집',
   'tagbar.settings': '설정',
