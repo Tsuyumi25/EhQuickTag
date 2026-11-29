@@ -6,14 +6,14 @@
 import { computed } from 'vue'
 import { findEntryByNsTag, DEFAULT_NS_ORDER, tagDbVersion } from '@/services/tags/tagDb'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
-import { isZhLocale, t } from '@/composables/useI18n'
+import { t } from '@/composables/useI18n'
 
 const KNOWN_NS = new Set<string>(DEFAULT_NS_ORDER)
 
 export interface TagLabel {
   ns: string
   raw: string
-  /** 已翻譯（中文 locale 下）並套過繁簡設定的顯示名 */
+  /** 照 UI locale 翻好的顯示名（中文套過繁簡設定），沒譯名就是原文 */
   display: string
   /** 命名空間的在地化名稱；EhTagTranslation 沒收錄的 ns 直接用原文 */
   nsLabel: string
@@ -21,13 +21,12 @@ export interface TagLabel {
 }
 
 export function useTagLabel() {
-  const { zhDisplay } = useDisplayConfig()
+  const { translatedName } = useDisplayConfig()
 
   // tagDb 是 async 載入的，載完只 bump tagDbVersion——不建立這條依賴的話，
   // 消費端的 computed 不會重算，chip 會一直停在英文原文
   const label = computed(() => {
     void tagDbVersion.value
-    const zh = isZhLocale()
 
     return (full: string): TagLabel => {
       const colon = full.indexOf(':')
@@ -37,7 +36,7 @@ export function useTagLabel() {
       return {
         ns,
         raw,
-        display: zh && entry ? zhDisplay(entry.name) : raw,
+        display: translatedName(entry) ?? raw,
         nsLabel: KNOWN_NS.has(ns) ? t(`ns.${ns}`) : ns,
         iconUrl: entry?.iconUrl,
       }

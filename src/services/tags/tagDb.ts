@@ -3,6 +3,7 @@ import { GM } from '$'
 import { isASCII, toCN, toJP } from '@/services/tags/cjkDict'
 import { getTagCount } from '@/services/tags/tagCount'
 import { hasGMXHR, cacheGet, cacheSet } from '@/services/gmStorage'
+import type { Locale } from '@/composables/useI18n'
 
 export type TagDbMirror = 'jsdelivr' | 'fastly' | 'gcore' | 'github'
 
@@ -53,6 +54,10 @@ export interface TagEntry extends StoredEntry {
   nameLow: string
   /** words in rawLow after index 0 (index 0 covered by prefix check); null for single-word tags */
   rawWords: string[] | null
+  /** 目前載入的日韓譯名（setLocaleNames）；沒有就是空字串 */
+  localName: string
+  /** localName.toLowerCase() */
+  localNameLow: string
 }
 
 let entries: TagEntry[] | null = null
@@ -67,6 +72,15 @@ let entries: TagEntry[] | null = null
  * 建立依賴，DB ready 時自然重算
  */
 export const tagDbVersion = ref(0)
+
+/** `{namespace: {raw: name}}`，scripts/gen-locale-tags.py 的輸出格式 */
+export type LocaleNames = Record<string, Record<string, string>>
+
+/** 已套進 entries 的日韓譯名屬於哪個 locale；沒載入就是 null */
+export const localeNamesLocale = ref<Locale | null>(null)
+
+// key 是 `${ns}:${rawLow}`，跟 _entryIndex 同一套
+let _localeNameIndex: Map<string, string> | null = null
 
 // --- HTML / text processing ---
 
@@ -110,12 +124,38 @@ interface DbJson {
 function addSearchFields(stored: StoredEntry): TagEntry {
   const rawLow = stored.raw.toLowerCase()
   const words = rawLow.split(' ')
+  const localName = _localeNameIndex?.get(`${stored.ns}:${rawLow}`) ?? ''
   return {
     ...stored,
     rawLow,
     nameLow: stored.name.toLowerCase(),
     rawWords: words.length > 1 ? words.slice(1) : null,
+    localName,
+    localNameLow: localName.toLowerCase(),
   }
+}
+
+/**
+ * 換掉日韓譯名並寫回現有 entries。譯名跟 tagDb 各自非同步載入、誰先到都可能，
+ * 所以兩邊都要能套：先到的譯名存在 _localeNameIndex，等 addSearchFields 建 entry
+ * 時讀；後到的就在這裡逐筆改。
+ */
+export function setLocaleNames(locale: Locale | null, names: LocaleNames | null): void {
+  _localeNameIndex = null
+  if (names) {
+    _localeNameIndex = new Map()
+    for (const [ns, section] of Object.entries(names)) {
+      for (const [raw, name] of Object.entries(section)) _localeNameIndex.set(`${ns}:${raw.toLowerCase()}`, name)
+    }
+  }
+  if (entries) {
+    for (const e of entries) {
+      e.localName = _localeNameIndex?.get(`${e.ns}:${e.rawLow}`) ?? ''
+      e.localNameLow = e.localName.toLowerCase()
+    }
+  }
+  localeNamesLocale.value = names ? locale : null
+  tagDbVersion.value++
 }
 
 function buildIndex(db: DbJson): TagEntry[] {
@@ -263,7 +303,7 @@ const NS_TIER_MAP: ReadonlyMap<string, number> = new Map(
 
 function getMatchTier(entry: TagEntry, search: string, searchIsAscii: boolean): MatchTier | null {
   // prefix: entire field starts with search
-  if (entry.rawLow.startsWith(search) || entry.nameLow.startsWith(search)) {
+  if (entry.rawLow.startsWith(search) || entry.nameLow.startsWith(search) || entry.localNameLow.startsWith(search)) {
     return MatchTier.Prefix
   }
 
@@ -273,8 +313,8 @@ function getMatchTier(entry: TagEntry, search: string, searchIsAscii: boolean): 
       if (word.startsWith(search)) return MatchTier.WordStart
     }
   }
-  // 中文 name substring: CJK 文字無 word boundaries, so includes is needed
-  if (!searchIsAscii && entry.nameLow.includes(search)) return MatchTier.WordStart
+  // 中文 / 日韓 name substring: CJK 文字無 word boundaries, so includes is needed
+  if (!searchIsAscii && (entry.nameLow.includes(search) || entry.localNameLow.includes(search))) return MatchTier.WordStart
 
   // intro substring：EhTagTranslation intro 通常含 cross-reference（例如 thigh high
   // boots 的 intro 提到 stockings），讓 query `stock` 命中相關 tag。tier 排在 WordStart

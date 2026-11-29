@@ -19,7 +19,7 @@ import { useGalleryRuleStore } from '@/composables/useGalleryRuleStore'
 import { useSelfRatedStars } from '@/composables/useSelfRatedStars'
 import { parseGalleryRef } from '@/composables/useEhSearchListing'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
-import { isZhLocale, t } from '@/composables/useI18n'
+import { t } from '@/composables/useI18n'
 import { DEFAULT_NS_ORDER, entryForTag, tagDbVersion } from '@/services/tags/tagDb'
 import { sortByNamespace } from '@/services/listing/tagGroups'
 import { litButtonPicks } from '@/services/listing/searchPicks'
@@ -47,7 +47,7 @@ const { items, chips } = useListingRuleHost({ tagsEnabled: () => listingTagsEnab
 const rulesActive = computed(() => listingTagsEnabled.value && !listingRulesPaused.value)
 // 選取做在 chip 上：標籤沒換成 chip 時沒有東西可選
 const tagSelectEnabled = computed(() => listingTagsEnabled.value && listingTagSelectEnabled.value)
-const { zhDisplay } = useDisplayConfig()
+const { translatedName } = useDisplayConfig()
 const toast = useEqtToast()
 const myTagsPalette = shallowRef<MyTagsPalette | null>(null)
 const myTagsEditorHost = useFetchedMyTagsHost((palette) => { myTagsPalette.value = palette })
@@ -93,14 +93,14 @@ const labels = computed(() => {
   const names = new Set(items.value.flatMap(item => item.tags.map(tag => tag.name)))
   return new Map([...names].map(full => {
     const entry = entryForTag(full)
-    return [full, isZhLocale() ? zhDisplay(entry.name) : entry.raw]
+    return [full, translatedName(entry) ?? entry.raw]
   }))
 })
 function display(full: string): string {
   const known = labels.value.get(full)
   if (known) return known
   const entry = entryForTag(full)
-  return isZhLocale() ? zhDisplay(entry.name) : entry.raw
+  return translatedName(entry) ?? entry.raw
 }
 
 const tagChipStyle = useMyTagsColors()
@@ -170,7 +170,7 @@ function dockGroups(keys: readonly string[]): GalleryTagListGroup[] {
     group.chips.push({
       tag: { tagid: 0, ns: entry.ns, raw: entry.raw, nsRaw: full, tierClass: tier, voteClass: '' },
       token: full,
-      display: isZhLocale() ? zhDisplay(entry.name) : entry.raw,
+      display: translatedName(entry) ?? entry.raw,
       selected: selection.value.get(full),
       tier,
       iconUrl: entry.iconUrl,

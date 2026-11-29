@@ -51,7 +51,7 @@ const { suggestions } = useTagSuggestions({
 })
 const palette = useMyTagsPalette()
 const chipStyle = useMyTagsColors()
-const { zhDisplay } = useDisplayConfig()
+const { translatedName } = useDisplayConfig()
 const showMaterials = computed(() => materialsOnly.value || namespace.value === null)
 
 // 只看有 My Tags 顏色的標籤：清單換成 My Tags 本身，照 My Tags 的順序，查詢字串只做包含比對
@@ -61,7 +61,7 @@ const coloredEntries = computed(() => {
   const needle = query.value.trim().toLowerCase()
   return Object.keys(palette.value ?? {}).map(entryForTag).filter(entry =>
     (!namespace.value || entry.ns === namespace.value)
-    && (!needle || entry.fullTag.includes(needle) || entry.rawLow.includes(needle) || entry.nameLow.includes(needle)))
+    && (!needle || entry.fullTag.includes(needle) || entry.rawLow.includes(needle) || entry.nameLow.includes(needle) || entry.localNameLow.includes(needle)))
 })
 const shown = computed(() => {
   if (materialsOnly.value) return []
@@ -78,17 +78,18 @@ const MATERIAL_NS_ORDER: readonly string[] = [...DEFAULT_NS_ORDER, 'uploader']
 
 const materialRows = computed(() => {
   void tagDbVersion.value
-  // 中文介面名稱欄是翻譯，旁邊附上原文；其他語言名稱欄本身就是原文，不再重複
-  const showFull = isZhLocale()
+  // 名稱欄是譯名時旁邊附上原文；名稱欄本身就是原文時不再重複。上傳者沒有譯名，
+  // 中文介面照樣附上 `uploader:` 形式跟標籤列對齊
   const rows = ruleMaterials.value.map((material) => {
     if (material.kind === 'uploader') {
-      const full = showFull ? `uploader:${material.uploader}` : ''
+      const full = isZhLocale() ? `uploader:${material.uploader}` : ''
       return { material, ns: 'uploader', namespace: t('rulePage.uploader'), name: material.uploader, full, style: undefined }
     }
     const entry = entryForTag(material.tag)
+    const name = translatedName(entry)
     return {
-      material, ns: entry.ns, namespace: t('ns.' + entry.ns), name: showFull ? zhDisplay(entry.name) : entry.raw,
-      full: showFull ? material.tag : '', style: styleOf(entry),
+      material, ns: entry.ns, namespace: t('ns.' + entry.ns), name: name ?? entry.raw,
+      full: name ? material.tag : '', style: styleOf(entry),
     }
   })
   return sortByNamespace(rows, row => row.ns, MATERIAL_NS_ORDER)

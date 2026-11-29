@@ -5,7 +5,7 @@ import { searchPanelShowZh as showZh, enableHistory } from '@/services/store'
 import { clearSearch, clearHistory, recordSubmitAndFlush } from '@/services/search/searchSession'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { usePageSearch } from '@/composables/usePageSearch'
-import { t } from '@/composables/useI18n'
+import { locale, t } from '@/composables/useI18n'
 
 // 共用 controls：lang toggle / clearHistory / addToSearch / clearSearch / search。
 // caller 用 prop 控制顯示哪些——SearchPanel 全顯示、SearchPopup 顯示 lang toggle
@@ -26,7 +26,10 @@ const emit = defineEmits<{
 
 // resolvedMode 決定 lang toggle 顯示與否——auto 模式（跟 UI locale 走）就沒
 // toggle 動作可做，只在 user 明確 opt-in 'toggle' mode 時才出現按鈕
-const { resolvedMode } = useDisplayConfig()
+const { resolvedMode, tagNameLang } = useDisplayConfig()
+
+// 按鈕寫譯名語言本身的名字，跟 EN 對照；只有日韓有在地譯名
+const LOCAL_LANG_LABEL: Record<string, string> = { ja: '日本語', ko: '한국어' }
 
 function toggleLang(): void { showZh.value = !showZh.value }
 
@@ -68,7 +71,7 @@ function onSearchAuxClick(e: MouseEvent): void {
         type="button"
         :title="t('tagbar.toggleLang')"
         @click="toggleLang"
-      ><span :class="{ 'eqt-search-controls__lang-hidden': !showZh }">中文</span><span :class="{ 'eqt-search-controls__lang-hidden': showZh }">EN</span></button>
+      ><span :class="{ 'eqt-search-controls__lang-hidden': !showZh }">{{ tagNameLang === 'local' ? LOCAL_LANG_LABEL[locale] : '中文' }}</span><span :class="{ 'eqt-search-controls__lang-hidden': showZh }">EN</span></button>
       <button
         v-if="showClearHistory && enableHistory"
         class="eqt-search-controls__text-btn"

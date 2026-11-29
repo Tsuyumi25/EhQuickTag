@@ -3,7 +3,7 @@ import { ref, computed, watch, type CSSProperties } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import { useVirtualizer, type VirtualItem, type Virtualizer } from '@tanstack/vue-virtual'
 import { DEFAULT_NS_ORDER, type TagEntry } from '@/services/tags/tagDb'
-import { isZhLocale, locale, t } from '@/composables/useI18n'
+import { locale, t } from '@/composables/useI18n'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { useTextMeasure } from '@/composables/useTextMeasure'
 import { useDragSelect } from '@/composables/useDragSelect'
@@ -222,12 +222,10 @@ watch(() => props.selectedIdx, () => {
   }
 })
 
-const isZh = computed(isZhLocale)
-
-// zhDisplay 跟 SearchPanel 共用 useDisplayConfig 的繁化邏輯（'auto' = zh-TW on、
-// 其他 off）。SuggestionList 不參考 SearchPanel 的 showZh toggle——下拉建議純由
-// UI locale 決定要不要顯示中文翻譯（isZh 那條），與 chip 顯示語言獨立
-const { zhDisplay } = useDisplayConfig()
+// 跟 SearchPanel 共用 useDisplayConfig 的譯名邏輯。SuggestionList 不參考 SearchPanel 的
+// showZh toggle——下拉建議純由 UI locale 決定要不要顯示譯名，與 chip 顯示語言獨立。
+// 有譯名的列在旁邊附原文 tag，沒譯名的列名稱欄本身就是原文
+const { translatedName } = useDisplayConfig()
 </script>
 
 <template>
@@ -256,8 +254,8 @@ const { zhDisplay } = useDisplayConfig()
         @mouseenter="onItemMouseenter(si)"
       >
         <span class="eqt-popup__suggestion-ns">{{ t('ns.' + entry.ns) }}：</span>
-        <span class="eqt-popup__suggestion-name"><img v-if="entry.iconUrl" :src="entry.iconUrl" class="eqt-tag-icon" alt="" />{{ isZh ? zhDisplay(entry.name) : entry.raw }}</span>
-        <span v-if="isZh" class="eqt-popup__suggestion-tag">{{ entry.fullTag }}</span>
+        <span class="eqt-popup__suggestion-name"><img v-if="entry.iconUrl" :src="entry.iconUrl" class="eqt-tag-icon" alt="" />{{ translatedName(entry) ?? entry.raw }}</span>
+        <span v-if="translatedName(entry)" class="eqt-popup__suggestion-tag">{{ entry.fullTag }}</span>
       </div>
     </div>
   </div>

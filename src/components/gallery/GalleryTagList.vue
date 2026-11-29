@@ -91,7 +91,7 @@ onBeforeUnmount(() => {
   taglistObserver?.disconnect()
 })
 
-const { zhDisplay } = useDisplayConfig()
+const { translatedName } = useDisplayConfig()
 const { setPanelTag, close: closePanel } = useGalleryIntroPanel()
 
 const selection = ref<Map<string, Selection>>(new Map())
@@ -194,7 +194,7 @@ function buildChipView(tag: GalleryTag, isCandidate: boolean): GalleryTagListChi
   return {
     tag,
     token,
-    display: isZhLocale() && entry ? zhDisplay(entry.name) : tag.raw,
+    display: translatedName(entry) ?? tag.raw,
     selected: selection.value.get(tag.nsRaw),
     tier,
     iconUrl: entry?.iconUrl,

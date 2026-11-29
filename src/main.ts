@@ -9,6 +9,7 @@ import { loadTagDb } from '@/services/tags/tagDb'
 import { loadTagCount } from '@/services/tags/tagCount'
 import { loadTagWiki, WikiSchemaMismatchError } from '@/services/tags/tagWiki'
 import { loadCjkDict } from '@/services/tags/cjkDict'
+import { watchLocaleNames } from '@/services/tags/localeNames'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { t } from '@/composables/useI18n'
 import { registerMenuCommands } from '@/services/menuCommands'
@@ -60,6 +61,7 @@ import '@/styles/toast-overrides.scss'
   loadTagCount({ mirror: tagCountMirror.value, ttlDays: tagCountTtlDays.value })
   loadCjkDict({ mirror: cjkDictMirror.value, ttlDays: cjkDictTtlDays.value })
     .catch((e) => console.error('[cjkDict] load failed:', e))
+  watchLocaleNames()
   loadTagWiki({ mirror: tagWikiMirror.value, ttlDays: tagWikiTtlDays.value })
     .catch((e) => {
       // 初次載入時失敗——schema 錯 (CDN 遲滯) 用專屬提示引導切 mirror；其他錯默默

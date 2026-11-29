@@ -36,7 +36,7 @@ const emit = defineEmits<{
 }>()
 
 // effectiveShowZh 跟 SuggestionList / SearchTermRows 共用一份解析邏輯（useDisplayConfig）
-const { effectiveShowZh, zhDisplay } = useDisplayConfig()
+const { effectiveShowZh, panelName } = useDisplayConfig()
 
 // loadTagDb 不在這呼叫——App.vue 已經 setup 階段觸發。historyDisplays computed
 // 用 tagDb.tagDbVersion 當 reactive signal，DB ready 時自動 recompute
@@ -90,8 +90,9 @@ function historyEntryTexts(positive: string): { display: string; zh: string; en:
   }
   const zhEntry = findEntryByNsTag(parsed.namespace, parsed.tag)
   const enText = literal
-  const zhText = zhEntry
-    ? `${t(`ns.${parsed.namespace}`)}:${zhDisplay(zhEntry.name)}`
+  const zhName = zhEntry && panelName(zhEntry)
+  const zhText = zhName
+    ? `${t(`ns.${parsed.namespace}`)}:${zhName}`
     : enText
   const display = effectiveShowZh.value ? zhText : enText
   return {

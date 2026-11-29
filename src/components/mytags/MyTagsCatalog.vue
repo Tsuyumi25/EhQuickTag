@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, watch, type CSSProperties } from 'vue'
-import { entryForTag, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
+import { entryForTag, getFallbackEntries, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { t } from '@/composables/useI18n'
 import SuggestionList from '@/components/SuggestionList.vue'
@@ -37,11 +37,13 @@ watch(() => props.picked, (tags) => {
 
 // 圖庫上的標籤不一定在字典裡，也不必走字典搜尋：數量就那幾個，直接比對名稱和翻譯
 const pickedEntries = computed(() => {
+  // 日韓譯名晚到時只改寫 entry 欄位、bump tagDbVersion，查詢要跟著重算
+  void tagDbVersion.value
   if (!dbReady.value) return []
   const q = query.value.trim().toLowerCase()
   return props.picked
     .map(entryForTag)
-    .filter((entry) => !q || entry.fullTag.toLowerCase().includes(q) || entry.nameLow.includes(q))
+    .filter((entry) => !q || entry.fullTag.toLowerCase().includes(q) || entry.nameLow.includes(q) || entry.localNameLow.includes(q))
 })
 const candidates = computed(() => pickedMode.value ? pickedEntries.value : suggestions.value)
 

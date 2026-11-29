@@ -1,5 +1,5 @@
 import { ref, shallowRef, watch, onMounted, onScopeDispose } from 'vue'
-import { loadTagDb, searchTags, type TagEntry } from '@/services/tags/tagDb'
+import { loadTagDb, searchTags, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
 import type { Qualifier } from '@/services/search/searchSyntax'
 
 /**
@@ -71,6 +71,9 @@ export function useTagSuggestions(opts: UseTagSuggestionsOptions) {
   if (opts.emptyFallback) {
     watch(opts.emptyFallback, triggerSearch)
   }
+
+  // 日韓譯名比 tagDb 晚到時只改寫 entry 欄位、bump tagDbVersion；先打進去的查詢要重跑才比對得到譯名
+  watch(tagDbVersion, triggerSearch)
 
   return { dbReady, suggestions }
 }
