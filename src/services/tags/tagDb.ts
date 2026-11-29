@@ -3,7 +3,6 @@ import { GM } from '$'
 import { isASCII, toCN, toJP } from '@/services/tags/cjkDict'
 import { getTagCount } from '@/services/tags/tagCount'
 import { hasGMXHR, cacheGet, cacheSet } from '@/services/gmStorage'
-import type { Locale } from '@/composables/useI18n'
 
 export type TagDbMirror = 'jsdelivr' | 'fastly' | 'gcore' | 'github'
 
@@ -75,9 +74,10 @@ export const tagDbVersion = ref(0)
 
 /** `{namespace: {raw: name}}`，scripts/gen-locale-tags.py 的輸出格式 */
 export type LocaleNames = Record<string, Record<string, string>>
+export type LocaleNamesLanguage = 'ja' | 'ko'
 
-/** 已套進 entries 的日韓譯名屬於哪個 locale；沒載入就是 null */
-export const localeNamesLocale = ref<Locale | null>(null)
+/** 已套進 entries 的日韓譯名是哪個語言；沒載入就是 null */
+export const localeNamesLanguage = ref<LocaleNamesLanguage | null>(null)
 
 // key 是 `${ns}:${rawLow}`，跟 _entryIndex 同一套
 let _localeNameIndex: Map<string, string> | null = null
@@ -140,11 +140,11 @@ function addSearchFields(stored: StoredEntry): TagEntry {
  * 所以兩邊都要能套：先到的譯名存在 _localeNameIndex，等 addSearchFields 建 entry
  * 時讀；後到的就在這裡逐筆改。
  */
-export function setLocaleNames(locale: Locale | null, names: LocaleNames | null): void {
+export function setLocaleNames(loaded: { language: LocaleNamesLanguage; names: LocaleNames } | null): void {
   _localeNameIndex = null
-  if (names) {
+  if (loaded) {
     _localeNameIndex = new Map()
-    for (const [ns, section] of Object.entries(names)) {
+    for (const [ns, section] of Object.entries(loaded.names)) {
       for (const [raw, name] of Object.entries(section)) _localeNameIndex.set(`${ns}:${raw.toLowerCase()}`, name)
     }
   }
@@ -154,7 +154,7 @@ export function setLocaleNames(locale: Locale | null, names: LocaleNames | null)
       e.localNameLow = e.localName.toLowerCase()
     }
   }
-  localeNamesLocale.value = names ? locale : null
+  localeNamesLanguage.value = loaded?.language ?? null
   tagDbVersion.value++
 }
 

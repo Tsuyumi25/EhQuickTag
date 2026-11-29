@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { BrushCleaning, Search, X } from '@lucide/vue'
-import { searchPanelShowZh as showZh, enableHistory } from '@/services/store'
+import { searchPanelShowZh as showZh, enableHistory, effectiveTagLanguage } from '@/services/store'
 import { clearSearch, clearHistory, recordSubmitAndFlush } from '@/services/search/searchSession'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { usePageSearch } from '@/composables/usePageSearch'
-import { locale, t } from '@/composables/useI18n'
+import { t } from '@/composables/useI18n'
 
 // 共用 controls：lang toggle / clearHistory / addToSearch / clearSearch / search。
 // caller 用 prop 控制顯示哪些——SearchPanel 全顯示、SearchPopup 顯示 lang toggle
@@ -71,7 +71,7 @@ function onSearchAuxClick(e: MouseEvent): void {
         type="button"
         :title="t('tagbar.toggleLang')"
         @click="toggleLang"
-      ><span :class="{ 'eqt-search-controls__lang-hidden': !showZh }">{{ tagNameLang === 'local' ? LOCAL_LANG_LABEL[locale] : '中文' }}</span><span :class="{ 'eqt-search-controls__lang-hidden': showZh }">EN</span></button>
+      ><span :class="{ 'eqt-search-controls__lang-hidden': !showZh }">{{ tagNameLang === 'local' ? LOCAL_LANG_LABEL[effectiveTagLanguage] : '中文' }}</span><span :class="{ 'eqt-search-controls__lang-hidden': showZh }">EN</span></button>
       <button
         v-if="showClearHistory && enableHistory"
         class="eqt-search-controls__text-btn"

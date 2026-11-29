@@ -51,7 +51,3 @@ export function t(key: string, params?: Record<string, string | number>): string
 export function isZhLocale(): boolean {
   return locale.value === 'zh-TW' || locale.value === 'zh-CN'
 }
-
-export function isTWLocale(): boolean {
-  return locale.value === 'zh-TW'
-}

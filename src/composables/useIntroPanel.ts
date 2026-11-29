@@ -4,18 +4,18 @@ import { getTagWiki, tagWikiVersion, rawToSlug, type WikiEntry } from '@/service
 import { sanitizeIntroHtml, sanitizeImageUrl } from '@/services/tags/introHtml'
 import type { GalleryTag } from '@/composables/useEhGalleryHost'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
-import { locale, isZhLocale } from '@/composables/useI18n'
-import { introPanelPrimaryLang, wikiPreludeExpanded as wikiPreludeExpandedSetting } from '@/services/store'
+import { locale } from '@/composables/useI18n'
+import { introPanelPrimaryLang, effectiveTagLanguage, wikiPreludeExpanded as wikiPreludeExpandedSetting } from '@/services/store'
 
 export type DisplayedLang = 'zh' | 'en'
 export type IntroTag = Pick<GalleryTag, 'ns' | 'raw' | 'nsRaw'>
 
-// 'auto' 模式由 locale 決定 primary：中文 locale 預設中文、其他預設英文
+// 'auto' 模式由標籤語言決定 primary：中文標籤預設中文定義、其他預設英文 wiki
 function resolvePrimaryLang(): DisplayedLang {
   const setting = introPanelPrimaryLang.value
   if (setting === 'zh') return 'zh'
   if (setting === 'en') return 'en'
-  return isZhLocale() ? 'zh' : 'en'
+  return effectiveTagLanguage.value === 'zh-Hans' || effectiveTagLanguage.value === 'zh-Hant' ? 'zh' : 'en'
 }
 
 function translateHtml(html: string, translate: (s: string) => string): string {
@@ -56,10 +56,10 @@ export function createIntroPanel(): IntroPanel {
 
   const displayedLang = ref<DisplayedLang>(resolvePrimaryLang())
   // reset 到 primary 的情境：① 切換新 chip ② 使用者改 introPanelPrimaryLang 設定
-  // ③ UI locale 變動。前者是 per-panel session 預設、後兩者是設定改動的即時反映
+  // ③ 標籤語言變動。前者是 per-panel session 預設、後兩者是設定改動的即時反映
   // (避免「改了設定看不到效果」的疑慮)
   watch(
-    [openTag, introPanelPrimaryLang, locale],
+    [openTag, introPanelPrimaryLang, effectiveTagLanguage],
     () => {
       if (openTag.value) displayedLang.value = resolvePrimaryLang()
     },

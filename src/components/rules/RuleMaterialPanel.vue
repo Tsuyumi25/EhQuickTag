@@ -11,7 +11,7 @@ import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { useMyTagsColors } from '@/composables/useMyTagsColors'
 import { useMyTagsPalette } from '@/composables/useMyTagsPalette'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
-import { isZhLocale, t } from '@/composables/useI18n'
+import { t } from '@/composables/useI18n'
 import { ruleMaterials } from '@/services/appOverlays'
 import { CATEGORY_LABELS, GALLERY_CATEGORIES, type GalleryCategory } from '@/services/listing/galleryCategory'
 import {
@@ -51,7 +51,7 @@ const { suggestions } = useTagSuggestions({
 })
 const palette = useMyTagsPalette()
 const chipStyle = useMyTagsColors()
-const { translatedName } = useDisplayConfig()
+const { translatedName, tagNameLang } = useDisplayConfig()
 const showMaterials = computed(() => materialsOnly.value || namespace.value === null)
 
 // 只看有 My Tags 顏色的標籤：清單換成 My Tags 本身，照 My Tags 的順序，查詢字串只做包含比對
@@ -79,10 +79,10 @@ const MATERIAL_NS_ORDER: readonly string[] = [...DEFAULT_NS_ORDER, 'uploader']
 const materialRows = computed(() => {
   void tagDbVersion.value
   // 名稱欄是譯名時旁邊附上原文；名稱欄本身就是原文時不再重複。上傳者沒有譯名，
-  // 中文介面照樣附上 `uploader:` 形式跟標籤列對齊
+  // 中文標籤照樣附上 `uploader:` 形式跟標籤列對齊
   const rows = ruleMaterials.value.map((material) => {
     if (material.kind === 'uploader') {
-      const full = isZhLocale() ? `uploader:${material.uploader}` : ''
+      const full = tagNameLang.value === 'zh' ? `uploader:${material.uploader}` : ''
       return { material, ns: 'uploader', namespace: t('rulePage.uploader'), name: material.uploader, full, style: undefined }
     }
     const entry = entryForTag(material.tag)

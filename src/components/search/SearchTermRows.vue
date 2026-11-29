@@ -59,7 +59,7 @@ const emit = defineEmits<{
 // 強迫每個 consumer 顯式 handle 而不是被「e站新增名為 __misc__ 的 namespace」偷襲
 const MISC_KEY = null
 
-const { effectiveShowZh, panelName } = useDisplayConfig()
+const { effectiveShowZh, translatedName } = useDisplayConfig()
 
 const identityIndex = computed(() => props.identityIndex ?? buildIdentityIndex(tokenize(props.modelValue)))
 
@@ -116,7 +116,7 @@ const groups = computed<TermGroup[]>(() => {
     const zhEntry = parsed.namespace
       ? findEntryByNsTag(parsed.namespace, parsed.tag)
       : undefined
-    const zhText = prefixStr + ((zhEntry && panelName(zhEntry)) || parsed.tag)
+    const zhText = prefixStr + (translatedName(zhEntry) ?? parsed.tag)
     const enText = literal
     const displayShort = effectiveShowZh.value ? zhText : enText
     const displayFull = literal

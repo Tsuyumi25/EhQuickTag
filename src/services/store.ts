@@ -1,4 +1,4 @@
-import { reactive, ref, watch, nextTick, type Ref } from 'vue'
+import { computed, reactive, ref, watch, nextTick, type Ref } from 'vue'
 import { cacheGet, cacheSet } from '@/services/gmStorage'
 import { toAbsoluteUrl } from '@/utils/ehUrl'
 import type { Line, Button, ButtonLine, SeparatorLine, TagButton, UrlButton, LineTextAlign } from '@/types'
@@ -49,12 +49,9 @@ export const SEARCH_PANEL_LANG_MODES = [
 ] as const
 export type SearchPanelLangMode = typeof SEARCH_PANEL_LANG_MODES[number]['id']
 
-export const CONVERT_TO_TRADITIONAL_MODES = [
-  { id: 'auto', labelKey: 'settings.convertToTraditionalAuto' },
-  { id: 'on',   labelKey: 'settings.convertToTraditionalOn' },
-  { id: 'off',  labelKey: 'settings.convertToTraditionalOff' },
-] as const
-export type ConvertToTraditional = typeof CONVERT_TO_TRADITIONAL_MODES[number]['id']
+// 標籤名稱用哪種語言顯示，跟 UI 語言分開設定。'auto' 照 UI 語言推（AUTO_TAG_LANGUAGE）
+export const TAG_LANGUAGES = ['auto', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'en'] as const
+export type TagLanguage = typeof TAG_LANGUAGES[number]
 
 export const INTRO_PANEL_PRIMARY_LANGS = [
   { id: 'auto', labelKey: 'settings.introPanelPrimaryLangAuto' },
@@ -132,14 +129,11 @@ const INITIAL_SETTINGS = {
   //   'english-only' → 隱藏切換按鈕，chip 一律顯示英文 token literal
   // 預設 'auto'：使用者切 UI 語言時自動跟著變、不需要再去這邊手動調
   searchPanelLangMode: 'auto' as SearchPanelLangMode,
-  // 中文標籤名稱是否經 OpenCC 簡轉繁。EhTagTranslation DB 原文是簡體中文，繁體
-  // 使用者讀起來有點怪——開啟後過 cjkDict.toTW 字面繁化（一對多取第一個、
-  // 沒考慮地區慣用詞，譬如「软件」→「軟件」而非「軟體」）
-  //   'auto' → zh-TW locale = on、其他 = off
-  //   'on'   → 一律繁化
-  //   'off'  → 一律 DB 原文（簡體）
+  // 標籤名稱的顯示語言。中文兩種都出自 EhTagTranslation DB（原文簡體）：繁體是過
+  // cjkDict.toTW 字面繁化（一對多取第一個、沒考慮地區慣用詞，譬如「软件」→「軟件」
+  // 而非「軟體」）。日韓用 localeNames.ts 載入的譯名，沒譯名的退回英文原文
   // 預設 'auto'，跟 searchPanelLangMode 同 pattern——locale 變動會自動跟上
-  convertToTraditional: 'auto' as ConvertToTraditional,
+  tagLanguage: 'auto' as TagLanguage,
   // SearchPanel 是否記錄 history（dismissTerms / clearSearch 推到 history 列表
   // 並持久化到 GM storage）。隱私考量可關。關掉後 history row 隱藏、不再 push，
   // 既有 storage 內容保留——再開啟時繼續長
@@ -163,7 +157,7 @@ const INITIAL_SETTINGS = {
   galleryTaglistZoom: 100,
   // Intro panel 預設先顯示哪邊定義 (中文 trans db / 英文 wiki)，使用者一律可在
   // panel 標題列 toggle 切換、選擇只在當下 panel session 有效，下次點 chip 又
-  // 回 primary。'auto' = locale 推 (中文 locale → zh, 其他 → en)
+  // 回 primary。'auto' = 標籤語言推 (中文 → zh, 其他 → en)
   introPanelPrimaryLang: 'auto' as IntroPanelPrimaryLang,
   // 閱讀器（MPV）強化：右上角按鈕浮出圖庫資訊面板，在閱讀器裡打標籤
   readerEnhancerEnabled: true,
@@ -244,7 +238,15 @@ export const searchPanelShowZh = refs.searchPanelShowZh
 export const tagBarEnabled      = refs.tagBarEnabled
 export const showSearchPanel    = refs.showSearchPanel
 export const searchPanelLangMode = refs.searchPanelLangMode
-export const convertToTraditional = refs.convertToTraditional
+export const tagLanguage = refs.tagLanguage
+
+const AUTO_TAG_LANGUAGE: Record<Locale, Exclude<TagLanguage, 'auto'>> = {
+  'zh-TW': 'zh-Hant', 'zh-CN': 'zh-Hans', 'en': 'en', 'ja': 'ja', 'ko': 'ko',
+}
+/** 'auto' 解析過的標籤語言 */
+export const effectiveTagLanguage = computed(() =>
+  tagLanguage.value === 'auto' ? AUTO_TAG_LANGUAGE[locale.value] : tagLanguage.value,
+)
 export const enableHistory      = refs.enableHistory
 export const taggingEnhancerEnabled = refs.taggingEnhancerEnabled
 export const galleryMyTagsColorsEnabled = refs.galleryMyTagsColorsEnabled
@@ -296,7 +298,7 @@ const SETTING_VALIDATORS: Partial<{ [K in SettingKey]: (v: unknown) => boolean }
     return new Set(roles).size === roles.length && roles.every(role => SELECTIONS.includes(role as Selection))
   },
   searchPanelLangMode:    v => SEARCH_PANEL_LANG_MODES.some(m => m.id === v),
-  convertToTraditional:   v => CONVERT_TO_TRADITIONAL_MODES.some(m => m.id === v),
+  tagLanguage:            v => TAG_LANGUAGES.includes(v as TagLanguage),
   introPanelPrimaryLang:  v => INTRO_PANEL_PRIMARY_LANGS.some(m => m.id === v),
   readerPanelPosition:    v => READER_PANEL_POSITIONS.some(m => m.id === v),
   readerPanelOpacity:     v => typeof v === 'number' && Number.isFinite(v) && v >= 30 && v <= 100,
@@ -624,9 +626,14 @@ export async function loadStore(): Promise<void> {
   loadAllSettings(parsed)
   // legacy migration：舊版單一 newTabActive / galleryNewTabActive 拆成左右各自
   // 的開關。首次以新版載入時把舊值播種到同 scope 兩側；新 key 一旦被存過就不再看舊值
-  const legacy = parsed as { newTabActive?: unknown; galleryNewTabActive?: unknown; searchPanelShowCJK?: unknown }
+  const legacy = parsed as { newTabActive?: unknown; galleryNewTabActive?: unknown; searchPanelShowCJK?: unknown; convertToTraditional?: unknown }
   if (typeof legacy.searchPanelShowCJK === 'boolean' && !('searchPanelShowZh' in parsed)) {
     refs.searchPanelShowZh.value = legacy.searchPanelShowCJK
+  }
+  // 舊版 convertToTraditional（auto / on / off）只管中文繁簡，'auto' 對應新的 'auto'
+  if (!('tagLanguage' in parsed)) {
+    if (legacy.convertToTraditional === 'on') refs.tagLanguage.value = 'zh-Hant'
+    else if (legacy.convertToTraditional === 'off') refs.tagLanguage.value = 'zh-Hans'
   }
   if (typeof legacy.newTabActive === 'boolean' && !('dblClickLeftNewTabActive' in parsed)) {
     refs.dblClickLeftNewTabActive.value = legacy.newTabActive

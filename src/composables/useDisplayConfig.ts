@@ -1,30 +1,27 @@
 import { computed } from 'vue'
-import { searchPanelLangMode, searchPanelShowZh, convertToTraditional } from '@/services/store'
-import { isZhLocale, isTWLocale, locale } from '@/composables/useI18n'
+import { searchPanelLangMode, searchPanelShowZh, effectiveTagLanguage } from '@/services/store'
 import { toTW } from '@/services/tags/cjkDict'
-import { localeNamesLocale, type TagEntry } from '@/services/tags/tagDb'
+import { localeNamesLanguage, type TagEntry } from '@/services/tags/tagDb'
 
-// === SearchPanel / SuggestionList 中文顯示邏輯：解析 langMode + showZh + 簡轉繁 ===
+// === 標籤名稱顯示邏輯：解析標籤語言 + SearchPanel 的 langMode / showZh ===
 //
-// 兩個 consumer 原本各抱一份對稱的 effectiveConvertTW + zhDisplay/zhName 邏輯，
-// 改 convertToTraditional 解析（譬如加 zh-HK）要兩處分頭改、漏一處就分裂。
-// 統一抽出來後第三個 consumer 出現也是 free 接上來。
+// 所有顯示標籤名的 consumer 都走 translatedName，標籤語言的解析只有這一處。
 //
-// resolvedMode + effectiveShowZh 是 SearchPanel 特有需求（SuggestionList 純 locale-
-// based 顯示翻譯、沒 toggle 控制），但跟 effectiveConvertTW 同源於「resolve 顯示語言」
-// 邏輯、放在一起讀著清楚——SuggestionList 不取就不取，TS 不會抱怨。
+// resolvedMode + effectiveShowZh 是 SearchPanel 特有需求（其他 consumer 純由標籤
+// 語言決定、沒 toggle 控制），但同源於「resolve 顯示語言」邏輯、放在一起讀著清楚。
 
 export function useDisplayConfig() {
-  // 標籤譯名用哪種語言：中文介面用 EhTagTranslation 的中文，日韓介面在該 locale
-  // 的譯名載入後用日韓譯名（localeNames.ts），其餘不翻
+  // 譯名來源：中文出自 EhTagTranslation DB，日韓等 localeNames.ts 的譯名載入後才有，
+  // English 不翻
   const tagNameLang = computed<'zh' | 'local' | null>(() => {
-    if (isZhLocale()) return 'zh'
-    if (localeNamesLocale.value !== null && localeNamesLocale.value === locale.value) return 'local'
+    const lang = effectiveTagLanguage.value
+    if (lang === 'zh-Hans' || lang === 'zh-Hant') return 'zh'
+    if (lang !== 'en' && localeNamesLanguage.value === lang) return 'local'
     return null
   })
 
-  // 'auto' 跟著 UI locale 走：有譯名可顯示 → 'toggle'、其他 → 'english-only'。
-  // 使用者切 UI 語言時自動跟著變，不需要再回 settings 手動調
+  // 'auto'：有譯名可顯示 → 'toggle'、其他 → 'english-only'。
+  // 使用者換標籤語言時自動跟著變，不需要再回 settings 手動調
   const resolvedMode = computed<'toggle' | 'english-only'>(() => {
     if (searchPanelLangMode.value === 'auto') return tagNameLang.value ? 'toggle' : 'english-only'
     return searchPanelLangMode.value
@@ -33,19 +30,12 @@ export function useDisplayConfig() {
   // english-only 模式強制忽略 showZh 偏好；toggle 模式才看 showZh ref
   const effectiveShowZh = computed(() => resolvedMode.value === 'toggle' && searchPanelShowZh.value)
 
-  // convertToTraditional 'auto' = zh-TW on、其他 off。'on' 才需要 toTW——
-  // EhTagTranslation DB 原文是簡體中文
-  const effectiveConvertTW = computed(() => {
-    if (convertToTraditional.value === 'auto') return isTWLocale()
-    return convertToTraditional.value === 'on'
-  })
-
-  // 中文名稱繁化 helper：effectiveConvertTW on 時跑 toTW、否則原文直通
+  // EhTagTranslation DB 原文是簡體中文，繁體才需要 toTW
   function zhDisplay(name: string): string {
-    return effectiveConvertTW.value ? toTW(name) : name
+    return effectiveTagLanguage.value === 'zh-Hant' ? toTW(name) : name
   }
 
-  /** 照 UI locale 翻好的標籤名；沒有譯名回 null，呼叫端退回英文原文 */
+  /** 照標籤語言翻好的標籤名；沒有譯名回 null，呼叫端退回英文原文 */
   function translatedName(entry: TagEntry | undefined): string | null {
     if (!entry) return null
     if (tagNameLang.value === 'zh') return zhDisplay(entry.name)
@@ -53,13 +43,5 @@ export function useDisplayConfig() {
     return null
   }
 
-  /**
-   * 搜尋面板切換鈕用的譯名。這顆鈕在沒有在地譯名的介面（英文，或日韓譯名沒載入）
-   * 也能從設定手動打開，那時一直以來顯示的是中文，維持不變
-   */
-  function panelName(entry: TagEntry): string | null {
-    return tagNameLang.value === null ? zhDisplay(entry.name) : translatedName(entry)
-  }
-
-  return { tagNameLang, resolvedMode, effectiveShowZh, effectiveConvertTW, zhDisplay, translatedName, panelName }
+  return { tagNameLang, resolvedMode, effectiveShowZh, zhDisplay, translatedName }
 }
