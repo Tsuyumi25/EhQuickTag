@@ -3,7 +3,6 @@ import { ref } from 'vue'
 import { ToggleLeft } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import { myTagsEnhancerEnabled } from '@/services/store'
-import SettingsTagAppearanceSection from './SettingsTagAppearanceSection.vue'
 import { clearSamples } from '@/services/mytags/mytagsSampleStore'
 import { askConfirm } from '@/services/confirmDialog'
 import { useEqtToast } from '@/composables/useEqtToast'
@@ -45,7 +44,6 @@ async function onClearSamples(): Promise<void> {
         </template>
       </p>
     </section>
-    <SettingsTagAppearanceSection scene="mytags" />
     <section class="eqt-settings__section">
       <button
         type="button"

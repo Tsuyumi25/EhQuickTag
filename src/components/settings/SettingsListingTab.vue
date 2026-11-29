@@ -2,7 +2,6 @@
 import { Funnel, Rows3, Settings, ToggleLeft } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import { openEvrSettings } from '@/services/appOverlays'
-import SettingsTagAppearanceSection from './SettingsTagAppearanceSection.vue'
 import {
   listingDockAlwaysVisible, listingRulesPaused, listingTagSelectEnabled, listingTagsEnabled,
 } from '@/services/store'
@@ -49,8 +48,6 @@ const evrInstall = () => t('settings.listingEvrInstall').split(/(\{evr\})/)
           <span class="eqt-settings__label">{{ t('settings.listingDockAlways') }}</span>
         </label>
       </section>
-
-      <SettingsTagAppearanceSection scene="listing" />
 
       <section class="eqt-settings__section">
         <h4 class="eqt-settings__subtitle"><Rows3 :size="14" /> {{ t('settings.sectionListingTagLayout') }}</h4>

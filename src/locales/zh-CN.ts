@@ -210,6 +210,7 @@ export default {
   'menu.evrSettings': 'Eh View Refined 设置',
   'settings.close': '关闭',
   'settings.tabGeneral': '通用',
+  'settings.tabTags': '标签',
   'settings.tabTagBar': '标签列',
   'settings.tabData': '数据',
   'settings.tabAbout': '关于',
@@ -511,10 +512,9 @@ export default {
   'settings.galleryDblClickRight': '右键双击',
 
   'settings.tagAppearance': '标签外观',
-  'settings.appearanceExample': '示例 {n}',
   'settings.appearanceColors': '个人颜色',
   'settings.appearanceScores': '分数',
-  'settings.appearanceMarks': '关注与隐藏标记',
+  'settings.appearanceMarks': '关注 & 隐藏',
 
   // Intro panel
   'intro.close': '关闭',

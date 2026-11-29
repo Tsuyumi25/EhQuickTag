@@ -210,6 +210,7 @@ export default {
   'menu.evrSettings': 'Eh View Refined 설정',
   'settings.close': '닫기',
   'settings.tabGeneral': '일반',
+  'settings.tabTags': '태그',
   'settings.tabTagBar': '태그 바',
   'settings.tabData': '데이터',
   'settings.tabAbout': 'About',
@@ -511,10 +512,9 @@ export default {
   'settings.galleryDblClickRight': '오른쪽 더블클릭',
 
   'settings.tagAppearance': '태그 외관',
-  'settings.appearanceExample': '예시 {n}',
   'settings.appearanceColors': '개인 색상',
   'settings.appearanceScores': '점수',
-  'settings.appearanceMarks': '관심 및 숨김 마크',
+  'settings.appearanceMarks': '관심 & 숨김',
 
   // Intro panel
   'intro.close': '닫기',

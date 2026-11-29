@@ -1,11 +1,9 @@
 <script setup lang="ts">
-import { ToggleLeft, UnfoldVertical, MousePointerClick, Info } from '@lucide/vue'
+import { ToggleLeft, UnfoldVertical, MousePointerClick } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
-import SettingsTagAppearanceSection from './SettingsTagAppearanceSection.vue'
 import {
-  taggingEnhancerEnabled, galleryTaglistExpand, galleryTaglistHeight, galleryTaglistZoom, introPanelPrimaryLang, wikiPreludeExpanded,
+  taggingEnhancerEnabled, galleryTaglistExpand, galleryTaglistHeight, galleryTaglistZoom,
   galleryDblClickLeft, galleryDblClickRight, galleryDblClickLeftNewTabActive, galleryDblClickRightNewTabActive,
-  INTRO_PANEL_PRIMARY_LANGS,
   GALLERY_DBL_CLICK_ACTIONS, type GalleryDblClickAction,
 } from '@/services/store'
 
@@ -31,8 +29,6 @@ const galleryDblClickOptions = [
         {{ t('settings.taggingEnhancerHint') }}
       </p>
     </section>
-
-    <SettingsTagAppearanceSection scene="gallery" />
 
     <section class="eqt-settings__section">
       <h4 class="eqt-settings__subtitle"><UnfoldVertical :size="14" /> {{ t('settings.sectionGallerySize') }}</h4>
@@ -119,33 +115,6 @@ const galleryDblClickOptions = [
           <span class="eqt-settings__label">{{ t('settings.newTabActivate') }}</span>
         </label>
       </div>
-    </section>
-
-    <section class="eqt-settings__section">
-      <h4 class="eqt-settings__subtitle"><Info :size="14" /> {{ t('settings.sectionIntroPanel') }}</h4>
-      <div class="eqt-settings__field-row">
-        <label class="eqt-settings__field-label">{{ t('settings.introPanelPrimaryLang') }}</label>
-        <div class="eqt-settings__locale-row">
-          <button
-            v-for="m in INTRO_PANEL_PRIMARY_LANGS"
-            :key="m.id"
-            type="button"
-            class="eqt-settings__locale-btn"
-            :class="{ 'eqt-settings__locale-btn--active': introPanelPrimaryLang === m.id }"
-            @click="introPanelPrimaryLang = m.id"
-          >{{ t(m.labelKey) }}</button>
-        </div>
-      </div>
-
-      <label class="eqt-settings__row">
-        <input
-          type="checkbox"
-          :checked="wikiPreludeExpanded"
-          :disabled="!taggingEnhancerEnabled"
-          @change="wikiPreludeExpanded = ($event.target as HTMLInputElement).checked"
-        />
-        <span class="eqt-settings__label">{{ t('settings.wikiPreludeExpanded') }}</span>
-      </label>
     </section>
   </div>
 </template>

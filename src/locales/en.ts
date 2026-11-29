@@ -210,6 +210,7 @@ export default {
   'menu.evrSettings': 'Eh View Refined settings',
   'settings.close': 'Close',
   'settings.tabGeneral': 'General',
+  'settings.tabTags': 'Tags',
   'settings.tabTagBar': 'Tag Bar',
   'settings.tabData': 'Data',
   'settings.tabAbout': 'About',
@@ -511,10 +512,9 @@ export default {
   'settings.galleryDblClickRight': 'Right double-click',
 
   'settings.tagAppearance': 'Tag appearance',
-  'settings.appearanceExample': 'Example {n}',
   'settings.appearanceColors': 'Personal colors',
   'settings.appearanceScores': 'Scores',
-  'settings.appearanceMarks': 'Watched and hidden marks',
+  'settings.appearanceMarks': 'Watched & hidden',
 
   // Intro panel
   'intro.close': 'Close',

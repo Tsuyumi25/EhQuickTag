@@ -210,6 +210,7 @@ export default {
   'menu.evrSettings': 'Eh View Refined の設定',
   'settings.close': '閉じる',
   'settings.tabGeneral': '一般',
+  'settings.tabTags': 'タグ',
   'settings.tabTagBar': 'タグバー',
   'settings.tabData': 'データ',
   'settings.tabAbout': 'About',
@@ -511,10 +512,9 @@ export default {
   'settings.galleryDblClickRight': '右ダブルクリック',
 
   'settings.tagAppearance': 'タグの外観',
-  'settings.appearanceExample': 'サンプル {n}',
   'settings.appearanceColors': '個人の色',
   'settings.appearanceScores': 'スコア',
-  'settings.appearanceMarks': 'ウォッチ中と非表示のマーク',
+  'settings.appearanceMarks': 'ウォッチ & 非表示',
 
   // Intro panel
   'intro.close': '閉じる',

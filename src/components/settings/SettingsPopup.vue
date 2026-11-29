@@ -12,6 +12,7 @@ import {
 import ProfileListItem from './ProfileListItem.vue'
 import ProfileJsonEditor from './ProfileJsonEditor.vue'
 import SettingsGeneralTab from './SettingsGeneralTab.vue'
+import SettingsTagsTab from './SettingsTagsTab.vue'
 import SettingsActionsTab from './SettingsActionsTab.vue'
 import SettingsTagBarTab from './SettingsTagBarTab.vue'
 import SettingsGalleryTab from './SettingsGalleryTab.vue'
@@ -34,11 +35,19 @@ const dragOptions = {
 
 // --- tabs ---
 
-const tabKeys = ['general', 'actions', 'tagbar', 'listing', 'gallery', 'reader', 'mytags', 'data', 'about'] as const
-type TabKey = typeof tabKeys[number]
+// 三組：跨頁面的通用設定、各管一個頁面或功能、跟頁面無關的資料與關於。組間畫線，
+// nav 一長才認得出段落
+const tabGroups = [
+  ['general', 'tags', 'actions'],
+  ['tagbar', 'listing', 'gallery', 'reader', 'mytags'],
+  ['data', 'about'],
+] as const
+type TabKey = typeof tabGroups[number][number]
+const tabKeys: readonly TabKey[] = tabGroups.flat()
 
 const tabLabelKeys: Record<TabKey, string> = {
   general: 'settings.tabGeneral',
+  tags: 'settings.tabTags',
   actions: 'settings.tabActions',
   tagbar: 'settings.tabTagBar',
   listing: 'settings.tabListing',
@@ -221,14 +230,17 @@ function onEditorPurge() {
     <div ref="popupEl" class="eqt-popup eqt-settings__layout">
       <nav class="eqt-settings__sidebar">
         <h3 class="eqt-popup__title">{{ t('settings.title') }}</h3>
-        <button
-          v-for="key in tabKeys"
-          :key="key"
-          type="button"
-          class="eqt-settings__tab"
-          :class="{ 'eqt-settings__tab--active': activeTab === key }"
-          @click="activeTab = key; editingProfileIdx = -1"
-        >{{ t(tabLabelKeys[key]) }}</button>
+        <template v-for="(group, gi) in tabGroups" :key="gi">
+          <div v-if="gi > 0" class="eqt-settings__tab-divider" role="separator" />
+          <button
+            v-for="key in group"
+            :key="key"
+            type="button"
+            class="eqt-settings__tab"
+            :class="{ 'eqt-settings__tab--active': activeTab === key }"
+            @click="activeTab = key; editingProfileIdx = -1"
+          >{{ t(tabLabelKeys[key]) }}</button>
+        </template>
         <div class="eqt-settings__sidebar-spacer" />
         <button class="eqt-popup__btn eqt-settings__close-btn" type="button" @click="emit('close')">
           {{ t('settings.close') }}
@@ -244,6 +256,7 @@ function onEditorPurge() {
           <SettingsMyTagsTab v-show="activeTab === 'mytags'" />
           <SettingsDataTab v-show="activeTab === 'data'" />
           <SettingsGeneralTab v-show="activeTab === 'general'" />
+          <SettingsTagsTab v-show="activeTab === 'tags'" />
           <SettingsActionsTab v-show="activeTab === 'actions'" />
           <SettingsAboutTab v-show="activeTab === 'about'" />
         </div>
@@ -390,6 +403,12 @@ function onEditorPurge() {
     background: var(--eqt-bg-active);
     font-weight: bold;
   }
+}
+
+.eqt-settings__tab-divider {
+  flex-shrink: 0;
+  margin: 6px 10px;
+  border-top: var(--eqt-border-width) solid var(--eqt-border);
 }
 
 // scroll 跟 padding 分屬兩個 element (跟 Radix / shadcn / MUI dialog 同 pattern)：
