@@ -1,15 +1,17 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { RotateCcw, Database, ChartColumn, BookOpen, Languages, Archive, Download, Upload } from '@lucide/vue'
+import { RotateCcw, Database, ChartColumn, BookOpen, Languages, Tags, Archive, Download, Upload } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { refreshTagDb, TAG_DB_MIRRORS, type TagDbMirror } from '@/services/tags/tagDb'
 import { refreshTagCount, TAG_COUNT_MIRRORS, type TagCountMirror } from '@/services/tags/tagCount'
 import { refreshTagWiki, TAG_WIKI_MIRRORS, WikiSchemaMismatchError, type TagWikiMirror } from '@/services/tags/tagWiki'
 import { refreshCjkDict, CJK_DICT_MIRRORS, type CjkDictMirror } from '@/services/tags/cjkDict'
+import { refreshLocaleNames, localeTagsUrl, LOCALE_TAGS_MIRRORS, type LocaleTagsMirror } from '@/services/tags/localeNames'
 import {
   tagDbMirror, tagDbTtlDays, tagCountMirror, tagCountTtlDays,
   tagWikiMirror, tagWikiTtlDays, cjkDictMirror, cjkDictTtlDays,
+  localeTagsMirror, effectiveTagLanguage,
 } from '@/services/store'
 import { BackupError, decodeBackup, exportBackup, restoreBackup } from '@/services/backup'
 import { askConfirm } from '@/services/confirmDialog'
@@ -21,6 +23,7 @@ const mirrorOptions = Object.entries(TAG_DB_MIRRORS).map(([k, v]) => ({ value: k
 const tagCountMirrorOptions = Object.entries(TAG_COUNT_MIRRORS).map(([k, v]) => ({ value: k as TagCountMirror, label: v.label }))
 const tagWikiMirrorOptions = Object.entries(TAG_WIKI_MIRRORS).map(([k, v]) => ({ value: k as TagWikiMirror, label: v.label }))
 const cjkDictMirrorOptions = Object.entries(CJK_DICT_MIRRORS).map(([k, v]) => ({ value: k as CjkDictMirror, label: v.label }))
+const localeTagsMirrorOptions = Object.entries(LOCALE_TAGS_MIRRORS).map(([k, v]) => ({ value: k as LocaleTagsMirror, label: v.label }))
 
 // 各 section 第二行顯示的來源網址：跟著選中的 mirror 連動，唯讀給使用者
 // 核對實際抓哪裡
@@ -28,6 +31,8 @@ const tagDbUrl = computed(() => TAG_DB_MIRRORS[tagDbMirror.value].url)
 const tagCountUrl = computed(() => TAG_COUNT_MIRRORS[tagCountMirror.value].url)
 const tagWikiUrl = computed(() => TAG_WIKI_MIRRORS[tagWikiMirror.value].url)
 const cjkDictUrl = computed(() => CJK_DICT_MIRRORS[cjkDictMirror.value].url)
+// 日韓各一份，顯示目前標籤語言那份；不是日韓時顯示日文那份
+const localeTagsShownUrl = computed(() => localeTagsUrl(localeTagsMirror.value, effectiveTagLanguage.value === 'ko' ? 'ko' : 'ja'))
 
 const refreshing = ref(false)
 async function onRefreshTagDb() {
@@ -88,6 +93,20 @@ async function onRefreshCjkDict() {
     console.error('refreshCjkDict failed', e)
   } finally {
     refreshingCjkDict.value = false
+  }
+}
+
+const refreshingLocaleTags = ref(false)
+async function onRefreshLocaleTags() {
+  refreshingLocaleTags.value = true
+  try {
+    await refreshLocaleNames(effectiveTagLanguage, localeTagsMirror.value)
+    toast.success(t('settings.localeTagsRefreshSuccess'))
+  } catch (e) {
+    toast.error(t('settings.localeTagsRefreshFailed'))
+    console.error('refreshLocaleNames failed', e)
+  } finally {
+    refreshingLocaleTags.value = false
   }
 }
 
@@ -209,6 +228,21 @@ async function onImportFile(event: Event) {
       </div>
       <div class="eqt-settings__row">
         <input class="eqt-settings__text-input eqt-settings__text-input--full" :value="cjkDictUrl" readonly />
+      </div>
+    </section>
+
+    <section class="eqt-settings__section">
+      <h4 class="eqt-settings__subtitle"><Tags :size="14" /> {{ t('settings.localeTagsSection') }}</h4>
+      <div class="eqt-settings__row">
+        <select class="eqt-settings__select" v-model="localeTagsMirror" :title="t('settings.localeTagsMirror')">
+          <option v-for="opt in localeTagsMirrorOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
+        </select>
+        <button class="eqt-settings__data-btn" type="button" :disabled="refreshingLocaleTags" @click="onRefreshLocaleTags">
+          <RotateCcw :size="12" /> {{ refreshingLocaleTags ? t('settings.localeTagsRefreshing') : t('settings.localeTagsRefresh') }}
+        </button>
+      </div>
+      <div class="eqt-settings__row">
+        <input class="eqt-settings__text-input eqt-settings__text-input--full" :value="localeTagsShownUrl" readonly />
       </div>
     </section>
   </div>

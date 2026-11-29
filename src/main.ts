@@ -1,7 +1,7 @@
 import { createApp, effectScope } from 'vue'
 import Toast, { POSITION } from 'vue-toastification'
 import App from '@/App.vue'
-import { loadStore, startAutoSave, tagDbMirror, tagDbTtlDays, tagCountMirror, tagCountTtlDays, tagWikiMirror, tagWikiTtlDays, cjkDictMirror, cjkDictTtlDays } from '@/services/store'
+import { loadStore, startAutoSave, tagDbMirror, tagDbTtlDays, tagCountMirror, tagCountTtlDays, tagWikiMirror, tagWikiTtlDays, cjkDictMirror, cjkDictTtlDays, effectiveTagLanguage, localeTagsMirror } from '@/services/store'
 import { loadSessionHistory } from '@/services/search/searchSession'
 import { createAnchor } from '@/utils/createAnchor'
 import { bindFontVariables } from '@/utils/fontVariables'
@@ -61,7 +61,7 @@ import '@/styles/toast-overrides.scss'
   loadTagCount({ mirror: tagCountMirror.value, ttlDays: tagCountTtlDays.value })
   loadCjkDict({ mirror: cjkDictMirror.value, ttlDays: cjkDictTtlDays.value })
     .catch((e) => console.error('[cjkDict] load failed:', e))
-  watchLocaleNames()
+  watchLocaleNames(effectiveTagLanguage, localeTagsMirror)
   loadTagWiki({ mirror: tagWikiMirror.value, ttlDays: tagWikiTtlDays.value })
     .catch((e) => {
       // 初次載入時失敗——schema 錯 (CDN 遲滯) 用專屬提示引導切 mirror；其他錯默默

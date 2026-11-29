@@ -9,13 +9,13 @@ import {
   INTRO_PANEL_PRIMARY_LANGS,
 } from '@/services/store'
 
-// 日韓譯名目前只在 dev 載入（localeNames.ts），build 版不列出選了也沒效果的選項
 const tagLanguageOptions = computed<{ value: TagLanguage; label: string }[]>(() => [
   { value: 'auto', label: t('settings.tagLanguageAuto') },
   { value: 'zh-Hant', label: '繁體中文' },
   { value: 'zh-Hans', label: '简体中文' },
   { value: 'en', label: 'English' },
-  ...(import.meta.env.DEV ? [{ value: 'ja', label: '日本語' }, { value: 'ko', label: '한국어' }] as const : []),
+  { value: 'ja', label: '日本語' },
+  { value: 'ko', label: '한국어' },
 ])
 </script>
 

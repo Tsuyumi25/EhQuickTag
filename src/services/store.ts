@@ -6,6 +6,7 @@ import { TAG_DB_MIRRORS, type TagDbMirror } from '@/services/tags/tagDb'
 import { TAG_COUNT_MIRRORS, type TagCountMirror } from '@/services/tags/tagCount'
 import { TAG_WIKI_MIRRORS, type TagWikiMirror } from '@/services/tags/tagWiki'
 import { CJK_DICT_MIRRORS, type CjkDictMirror } from '@/services/tags/cjkDict'
+import { LOCALE_TAGS_MIRRORS, type LocaleTagsMirror } from '@/services/tags/localeNames'
 import { locale, setLocale, detectLocale, isZhLocale, t, type Locale } from '@/composables/useI18n'
 import { PRESETS_BY_ID, type TagStylePresetId } from '@/composables/useTagStyle'
 import type { Selection } from '@/services/tagPick'
@@ -107,6 +108,7 @@ const INITIAL_SETTINGS = {
   tagWikiTtlDays: 7,
   cjkDictMirror: 'jsdelivr' as CjkDictMirror,
   cjkDictTtlDays: 30,
+  localeTagsMirror: 'jsdelivr' as LocaleTagsMirror,
   tagStylePreset: 'flat' as TagStylePresetId,
   buttonLineTextAlign: 'left' as LineTextAlign,
   separatorLineTextAlign: 'left' as LineTextAlign,
@@ -230,6 +232,7 @@ export const tagWikiMirror     = refs.tagWikiMirror
 export const tagWikiTtlDays    = refs.tagWikiTtlDays
 export const cjkDictMirror     = refs.cjkDictMirror
 export const cjkDictTtlDays    = refs.cjkDictTtlDays
+export const localeTagsMirror  = refs.localeTagsMirror
 export const tagStylePreset    = refs.tagStylePreset
 export const buttonLineTextAlign = refs.buttonLineTextAlign
 export const separatorLineTextAlign = refs.separatorLineTextAlign
@@ -311,6 +314,7 @@ const SETTING_VALIDATORS: Partial<{ [K in SettingKey]: (v: unknown) => boolean }
   tagCountMirror:         v => typeof v === 'string' && v in TAG_COUNT_MIRRORS,
   tagWikiMirror:          v => typeof v === 'string' && v in TAG_WIKI_MIRRORS,
   cjkDictMirror:          v => typeof v === 'string' && v in CJK_DICT_MIRRORS,
+  localeTagsMirror:       v => typeof v === 'string' && v in LOCALE_TAGS_MIRRORS,
 }
 
 function loadAllSettings(persisted: Partial<Settings>): void {
