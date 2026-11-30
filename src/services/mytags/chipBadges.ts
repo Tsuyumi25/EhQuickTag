@@ -32,5 +32,10 @@ export function myTagsVars(style: { color: string; background: string; borderCol
     '--eqt-mytags-background': style.background,
     '--eqt-mytags-text': style.color,
     '--eqt-mytags-border': style.borderColor,
+    // 選取時角落那塊三角形畫的是個人配色；它要當成 background 的其中一層，
+    // 純色得包成 gradient 才能放在最底層以外的位置
+    '--eqt-mytags-layer': /^[a-z-]*gradient\(/.test(style.background.trim())
+      ? style.background
+      : `linear-gradient(${style.background}, ${style.background})`,
   }
 }

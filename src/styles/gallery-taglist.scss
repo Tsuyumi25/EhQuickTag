@@ -189,16 +189,38 @@ $eqt-gallery-column-gap: 6px;
   --eqt-gallery-selection-color: var(--eqt-status-or);
 }
 
+// 選取中的 chip 把選取色、chip 底與個人配色三角形全部畫成 chip 自己的背景圖層，只被 chip 的
+// 圓角裁一次。分散在 chip、body、body::after 各自裁切時，頁面縮放不是整數倍的情況下，每一層
+// 在圓弧與小數位置的邊緣各自反鋸齒，下層的顏色會從上層蓋不滿的地方滲出細縫。
+// 實線 chip 的圖層鋪到邊框底下，邊框內緣下方是連續的顏色；虛線、點線的空隙要露出頁面，
+// 只裁到 padding box。圖層一律從 border box 起算，比 padding box 大一圈，被吸附到整數像素
+// 時短掉的那一點也還在裁切線外
 .eqt-gallery-chip.eqt-gallery-chip--selected {
-  background: var(--eqt-gallery-chip-bg) padding-box;
+  // 角落取 border box 的正方形：斜邊跟 padding box 正方形的對角線落在同一條線上
+  --eqt-gallery-chip-corner: calc(1lh + var(--eqt-gallery-chip-padding-block) * 2 + 2px);
+  --eqt-gallery-chip-selection: color-mix(in srgb, var(--eqt-gallery-selection-color) 55%, transparent);
+  --eqt-gallery-chip-corner-hover: linear-gradient(transparent, transparent);
+  --eqt-gallery-chip-paint-clip: border-box;
+  background:
+    linear-gradient(var(--eqt-gallery-chip-selection), var(--eqt-gallery-chip-selection)) border-box var(--eqt-gallery-chip-paint-clip),
+    linear-gradient(var(--eqt-gallery-chip-bg), var(--eqt-gallery-chip-bg)) border-box var(--eqt-gallery-chip-paint-clip);
+
+  &:is(.eqt-gallery-chip--gtl, .eqt-gallery-chip--gtw) {
+    --eqt-gallery-chip-paint-clip: padding-box;
+  }
+
+  &:has(> .eqt-gallery-chip__body:hover) {
+    --eqt-gallery-chip-selection: color-mix(in srgb, var(--eqt-gallery-selection-color) 70%, transparent);
+    --eqt-gallery-chip-corner-hover: linear-gradient(var(--eqt-bg-hover), var(--eqt-bg-hover));
+  }
 }
 
 .eqt-gallery-chip.eqt-gallery-chip--selected .eqt-gallery-chip__body {
   color: var(--eqt-text);
-  background: color-mix(in srgb, var(--eqt-gallery-selection-color) 55%, transparent);
 
+  &,
   &:hover {
-    background: color-mix(in srgb, var(--eqt-gallery-selection-color) 70%, transparent);
+    background: transparent;
   }
 }
 
@@ -227,6 +249,22 @@ $eqt-gallery-column-gap: 6px;
 
   &:hover::after {
     background: linear-gradient(var(--eqt-bg-hover), var(--eqt-bg-hover)), var(--eqt-mytags-background);
+  }
+}
+
+.eqt-gallery-chip.eqt-gallery-chip--mytags-colored.eqt-gallery-chip--selected {
+  $corner: right top / var(--eqt-gallery-chip-corner) 100% no-repeat border-box var(--eqt-gallery-chip-paint-clip);
+  $rest: left top / calc(100% - var(--eqt-gallery-chip-corner) + 2px) 100% no-repeat border-box var(--eqt-gallery-chip-paint-clip);
+  background:
+    linear-gradient(to bottom left, transparent 50%, var(--eqt-gallery-chip-selection) 50%) $corner,
+    linear-gradient(to bottom left, transparent 50%, var(--eqt-gallery-chip-bg) 50%) $corner,
+    var(--eqt-gallery-chip-corner-hover) $corner,
+    var(--eqt-mytags-layer) $corner,
+    linear-gradient(var(--eqt-gallery-chip-selection), var(--eqt-gallery-chip-selection)) $rest,
+    linear-gradient(var(--eqt-gallery-chip-bg), var(--eqt-gallery-chip-bg)) $rest;
+
+  .eqt-gallery-chip__body::after {
+    display: none;
   }
 }
 

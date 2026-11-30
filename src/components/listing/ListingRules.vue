@@ -11,7 +11,7 @@ import { useFetchedMyTagsHost } from '@/composables/useFetchedMyTagsHost'
 import { useDragSelect } from '@/composables/useDragSelect'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import { useListingRuleHost, type ListingChip } from '@/composables/useListingRuleHost'
-import { CHIP_CLASS, installChipIcons, myTagsLayer, paint, type ChipPaint } from '@/services/listing/listingChipDom'
+import { CHIP_CLASS, installChipIcons, paint, type ChipPaint } from '@/services/listing/listingChipDom'
 import { CARD_MODIFIERS, CARD_VARS, cardStyle, installMosaicFilters, prefixStyle } from '@/services/listing/ruleCardStyle'
 import { chipBadges, myTagsVars } from '@/services/mytags/chipBadges'
 import { useMyTagsColors } from '@/composables/useMyTagsColors'
@@ -106,8 +106,7 @@ function display(full: string): string {
 const tagChipStyle = useMyTagsColors()
 
 function colorVars(personal: NonNullable<MyTagsPalette[string]>): Record<string, string> {
-  const style = tagChipStyle(personal)
-  return { ...myTagsVars(style), '--eqt-mytags-layer': myTagsLayer(style.background) }
+  return myTagsVars(tagChipStyle(personal))
 }
 
 function chipPaint(chip: ListingChip): ChipPaint {

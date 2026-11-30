@@ -122,14 +122,6 @@ export function undecorate(element: HTMLElement): void {
   })
 }
 
-/**
- * 選取時角落那塊三角形畫的是個人配色；它要當成 background 的其中一層，
- * 純色得包成 gradient 才能放在最底層以外的位置
- */
-export function myTagsLayer(background: string): string {
-  return /^[a-z-]*gradient\(/.test(background.trim()) ? background : `linear-gradient(${background}, ${background})`
-}
-
 /** 圖示從 lucide 的 Vue 元件畫一次轉成 mask，chip 用 CSS 變數取用，不必每顆都插一個 svg */
 export function installChipIcons(icons: Record<string, string>): void {
   const id = 'eqt-listing-chip-icons'
