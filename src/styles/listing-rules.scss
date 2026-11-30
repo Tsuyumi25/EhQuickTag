@@ -1,4 +1,5 @@
 @use 'buttons' as *;
+@use 'halo' as *;
 
 :root {
   --eqt-listing-rules-gap: var(--eqt-gallery-chip-content-gap);
@@ -135,10 +136,7 @@
 // 跟 TagChip 一樣，選取中的個人配色 chip 整串字加光暈：右上角還是個人配色，角裡的字可能跟它撞色。
 // 圖示是 mask 畫的，filter 會在 mask 之前套用、光暈被裁掉，所以只有文字與分數有光暈
 .eqt-listing-chip.eqt-listing-chip--mytags-colored.eqt-listing-chip--selected {
-  --eqt-vote-halo: oklch(from currentColor round(1.21 - l) 0 0);
-  text-shadow:
-    0 0 var(--eqt-vote-halo-blur) var(--eqt-vote-halo),
-    0 0 var(--eqt-vote-halo-blur) var(--eqt-vote-halo);
+  @include vote-halo-text;
 }
 .eqt-listing-chip:is(.eqt-listing-chip--mytags-colored, .eqt-listing-chip--selected) {
   background: var(--eqt-listing-chip-paint) !important;

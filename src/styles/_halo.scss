@@ -1,0 +1,39 @@
+// 投票字色與選取中個人配色 chip 共用的黑／白光暈，照字色的 OKLCH 亮度取整。
+// 不用 contrast-color()：其亮度門檻會讓純紅拿到黑色。
+//
+// 只用 `0 0 blur` 時陰影中心落在筆畫正下方，大半被字蓋住，疊層只加濃度、不加寬度。
+// 往八個方向各偏一點再模糊，最濃的部分被推到筆畫邊緣，字外才有一圈實心；斜角的位移
+// 乘上 1/√2，整圈才會等寬。
+
+$-o: var(--eqt-vote-halo-offset);
+$-no: calc(var(--eqt-vote-halo-offset) * -1);
+$-d: calc(var(--eqt-vote-halo-offset) * 0.7071);
+$-nd: calc(var(--eqt-vote-halo-offset) * -0.7071);
+$-c: var(--eqt-vote-halo);
+
+@mixin vote-halo-text {
+  --eqt-vote-halo: oklch(from currentColor round(1.21 - l) 0 0);
+
+  $b: var(--eqt-vote-halo-blur);
+  text-shadow:
+    $-o 0 $b $-c,
+    $-no 0 $b $-c,
+    0 $-o $b $-c,
+    0 $-no $b $-c,
+    $-d $-d $b $-c,
+    $-nd $-d $b $-c,
+    $-d $-nd $b $-c,
+    $-nd $-nd $b $-c;
+}
+
+// SVG 圖示不受 text-shadow 影響，改用 drop-shadow。每一層都會把前一層的結果再投影一次，
+// 四個正方向串起來，斜角就被左右那層補滿了。drop-shadow 的第三個值是標準差，text-shadow
+// 的 blur 是標準差的兩倍，除以 2 每一層才跟文字一樣柔。
+@mixin vote-halo-svg {
+  $s: calc(var(--eqt-vote-halo-blur) / 2);
+  filter:
+    drop-shadow($-o 0 $s $-c)
+    drop-shadow($-no 0 $s $-c)
+    drop-shadow(0 $-o $s $-c)
+    drop-shadow(0 $-no $s $-c);
+}

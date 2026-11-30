@@ -10,6 +10,7 @@
 // --eqt-bg-btn=#edeada、#806769 對應 --eqt-border=#b5a4a4），exhentai dark 自動
 // 走 .eqt-dark 那套
 @use 'buttons' as *;
+@use 'halo' as *;
 
 // 基準高 330 = 原生 meta 區高，是 fallback 的單一來源；實際高由 App.vue 依
 // galleryTaglistHeight 設定寫的 --eqt-gallery-height 決定。
@@ -250,22 +251,13 @@ $eqt-gallery-column-gap: 6px;
 }
 
 // 有底色的 chip（個人配色或選取中）用與投票字色相反的黑／白光暈保留對比。
-// 不用 contrast-color()：其亮度門檻會讓純紅拿到黑色；沿用 OKLCH 亮度取整。
 // 選取中的個人配色 chip 沒投票也要：字換成 --eqt-text，右上角卻還是個人配色，角裡的字可能跟它撞色
 .eqt-gallery-chip:is(.eqt-gallery-chip--voted-up, .eqt-gallery-chip--voted-down):is(.eqt-gallery-chip--mytags-colored, .eqt-gallery-chip--selected) .eqt-gallery-chip__body,
 .eqt-gallery-chip.eqt-gallery-chip--mytags-colored.eqt-gallery-chip--selected .eqt-gallery-chip__body {
-  --eqt-vote-halo: oklch(from currentColor round(1.21 - l) 0 0);
+  @include vote-halo-text;
 
-  text-shadow:
-    0 0 var(--eqt-vote-halo-blur) var(--eqt-vote-halo),
-    0 0 var(--eqt-vote-halo-blur) var(--eqt-vote-halo);
-
-  // SVG 圖示不受 text-shadow 影響，需以 drop-shadow 產生光暈。跟文字一樣疊兩層：
-  // 圖示是 1px 左右的細線，只有一層時光暈淡到看不出來
   svg {
-    filter:
-      drop-shadow(0 0 var(--eqt-vote-halo-blur) var(--eqt-vote-halo))
-      drop-shadow(0 0 var(--eqt-vote-halo-blur) var(--eqt-vote-halo));
+    @include vote-halo-svg;
   }
 }
 
