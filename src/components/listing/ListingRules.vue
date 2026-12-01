@@ -462,6 +462,11 @@ function clearAfterOpen(event: MouseEvent): void {
   if (event.type === 'auxclick' && event.button !== 1) return
   setTimeout(clearSelection)
 }
+// 跟搜尋一樣，送出這次選取就清掉；網址先交出去再清，清完 searchHref 就變 null 了
+function glanceAndClear(): void {
+  if (searchHref.value) openGlance(searchHref.value)
+  clearSelection()
+}
 function openRulesEditor() {
   openRules(selectedTerms.value)
   clearSelection()
@@ -643,12 +648,15 @@ onBeforeUnmount(() => {
               <ExternalLink aria-hidden="true" />{{ selection.size }}
             </button>
             <span class="eqt-listing-rules__separator" aria-hidden="true" />
-            <a v-if="searchHref" class="eqt-listing-rules__search" :href="searchHref" target="_blank" rel="noopener noreferrer"><Search aria-hidden="true" />{{ t('tagbar.search') }}</a>
+            <a
+              v-if="searchHref" class="eqt-listing-rules__search" :href="searchHref" target="_blank" rel="noopener noreferrer"
+              @click="clearAfterOpen" @auxclick="clearAfterOpen"
+            ><Search aria-hidden="true" />{{ t('tagbar.search') }}</a>
             <button v-else type="button" class="eqt-listing-rules__search" disabled><Search aria-hidden="true" />{{ t('tagbar.search') }}</button>
             <!-- 預覽框裡的列表也有 dock，那裡不給預覽入口，免得一層套一層 -->
             <button
               v-if="!inGlanceFrame" type="button" class="eqt-listing-rules__glance" :disabled="!searchHref"
-              :title="t('gallery.glanceHint')" :aria-label="t('gallery.glanceHint')" @click="searchHref && openGlance(searchHref)"
+              :title="t('gallery.glanceHint')" :aria-label="t('gallery.glanceHint')" @click="glanceAndClear"
             ><Eye aria-hidden="true" /></button>
           </template>
         </div>
