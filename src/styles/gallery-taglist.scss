@@ -342,6 +342,7 @@ $eqt-gallery-column-gap: 6px;
   &--clear {
     @include actions-module-top;
     grid-area: clear;
+    color: var(--eqt-danger-text);
   }
 
   // vote 方塊：狀態在上，動作在下
