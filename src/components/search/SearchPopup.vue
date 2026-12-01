@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch, onMounted, computed } from 'vue'
 import { loadTagDb, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
-import { nsFormat, defaultExactMatch, dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, type DblClickAction } from '@/services/store'
+import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, type DblClickAction } from '@/services/store'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
 import { parseTerm, serializeEntry } from '@/services/search/searchSyntax'
@@ -124,22 +124,13 @@ function entryStateOf(entry: TagEntry): TagState {
   return TagState.Include
 }
 
-// 把 entry 序列化成 e站合法 search token——細節（quoting / nsFormat / exactMatch）
-// 集中在 serializeEntry 內，跟 useSearchTerm.applySuggestionPick 走同一條路徑。
-// entry.fullTag 是裸 `ns:raw` 不夠用：含空格的 raw 餵 setTagState 會被空格切開
-// 成兩個 token、進 misc row（symptom：search panel 看到孤兒 chip）
-function tokenForEntry(entry: TagEntry): string {
-  return serializeEntry(entry, {
-    nsFormat: nsFormat.value,
-    exactMatch: defaultExactMatch.value,
-  })
-}
-
 // === toggle 路徑：跟 SearchTermRows / TagBar 同邏輯 ===
 // Off 直接呼 dismissTerms → markEntriesOff + push history + emit update。
-// 其他態走 setTermsState（in-place 替換、保留位置）；筆刷一個事件裡會連改好幾筆，不能拿 prop 算
+// 其他態走 setTermsState（in-place 替換、保留位置）；筆刷一個事件裡會連改好幾筆，不能拿 prop 算。
+// token 走 serializeEntry 而不是裸 entry.fullTag：含空格的 raw 餵 setTagState 會被空格切開
+// 成兩個 token、進 misc row（symptom：search panel 看到孤兒 chip）
 function applyEntryState(entry: TagEntry, next: TagState): void {
-  const token = tokenForEntry(entry)
+  const token = serializeEntry(entry)
   if (next === TagState.Off) dismissTerms([token])
   else setTermsState([token], next)
 }

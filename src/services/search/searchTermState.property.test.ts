@@ -240,7 +240,7 @@ describe('applySuggestionPick', () => {
   )
 
   test.prop([searchTermArb, nsValueArb, fc.string({ minLength: 1, maxLength: 10 })])(
-    'defaultExactMatch=true (default) 且原 suffix=null → 補 $',
+    '原 suffix=null → 補 $',
     (token, ns, raw) => {
       fc.pre(token.suffix === null)
       const next = applySuggestionPick(token, { ns, raw })
@@ -249,9 +249,10 @@ describe('applySuggestionPick', () => {
   )
 
   test.prop([searchTermArb, nsValueArb, fc.string({ minLength: 1, maxLength: 10 })])(
-    'defaultExactMatch=false → 不補 suffix',
+    '原本就有 suffix → 保留',
     (token, ns, raw) => {
-      const next = applySuggestionPick(token, { ns, raw }, { defaultExactMatch: false })
+      fc.pre(token.suffix !== null)
+      const next = applySuggestionPick(token, { ns, raw })
       expect(next.suffix).toBe(token.suffix)
     },
   )

@@ -214,22 +214,12 @@ export function serializeTerm(token: SearchTerm, opts?: SerializeOptions): strin
 
 // ---- entry-to-token helper ----
 
-export interface SerializeEntryOptions {
-  /** namespace 顯示形式（'long'=`female:`、'short'=`f:`）。預設 'long' */
-  nsFormat?: 'long' | 'short'
-  /** 是否補 `$` 後綴（精確匹配）。預設 false */
-  exactMatch?: boolean
-}
-
 /**
- * 把 TagEntry-like 物件序列化成合法 search token——SearchPopup toggle 路徑跟
- * useSearchTerm.applySuggestionPick 的 nsFormat / exactMatch / quoting 規則統一
- * 集中在這。raw 含空格時 serializeTerm needsQuotes 分支會自動包引號
+ * 把 TagEntry-like 物件序列化成合法 search token：namespace 一律縮寫、補 `$` 精確匹配。
+ * 從資料庫或 taglist 挑出來的都是確切標籤，不補 `$` 會連開頭相同的其他標籤一起搜進來。
+ * raw 含空格時 serializeTerm needsQuotes 分支會自動包引號
  */
-export function serializeEntry(
-  entry: { ns: string; raw: string },
-  opts: SerializeEntryOptions = {},
-): string {
+export function serializeEntry(entry: { ns: string; raw: string }): string {
   return serializeTerm({
     raw: '',
     prefix: null,
@@ -238,8 +228,8 @@ export function serializeEntry(
     namespaceRaw: null,
     tag: entry.raw,
     quoted: false,
-    suffix: opts.exactMatch ? '$' : null,
-  }, { nsFormat: opts.nsFormat ?? 'long' })
+    suffix: '$',
+  }, { nsFormat: 'short' })
 }
 
 // ---- query-level functions ----

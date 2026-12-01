@@ -36,8 +36,8 @@ import { loadMyTagsPalette, type MyTagsPalette } from '@/services/mytags/mytagsP
 import { useMyTagsPickLink } from '@/composables/useMyTagsPickLink'
 import { openRule, openRules, openSettings, rulesCollapsed, showRules } from '@/services/appOverlays'
 import {
-  defaultExactMatch, lines, listingDockAlwaysVisible, listingMyTagsColorsEnabled, listingMyTagsMarksEnabled,
-  listingMyTagsScoresEnabled, listingRulesPaused, listingTagSelectEnabled, listingTagsEnabled, nsFormat,
+  lines, listingDockAlwaysVisible, listingMyTagsColorsEnabled, listingMyTagsMarksEnabled,
+  listingMyTagsScoresEnabled, listingRulesPaused, listingTagSelectEnabled, listingTagsEnabled,
 } from '@/services/store'
 import { useEqtToast } from '@/composables/useEqtToast'
 import '@/styles/listing-rules.scss'
@@ -449,9 +449,7 @@ function keydown(event: KeyboardEvent) {
   if (event.key === 'Escape') closeSearchMenu()
 }
 const selectedTerms = computed(() => [...selection.value].map(([tag, state]) =>
-  `${prefixOf(state)}${serializeEntry(entryForTag(tag), {
-    nsFormat: nsFormat.value, exactMatch: defaultExactMatch.value,
-  })}`))
+  `${prefixOf(state)}${serializeEntry(entryForTag(tag))}`))
 const searchDraft = computed(() => selectedTerms.value.join(' '))
 watch(searchDraft, text => {
   dockSessionTerms.value = syncFromSearchPure(text, dockSessionTerms.value)

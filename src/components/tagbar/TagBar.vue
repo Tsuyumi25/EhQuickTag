@@ -10,7 +10,7 @@ import TagConfigPopup from './TagConfigPopup.vue'
 import UrlConfigPopup from './UrlConfigPopup.vue'
 import SearchGlance from '@/components/SearchGlance.vue'
 import type { Line, SpacerButton } from '@/types'
-import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarEnabled, showSearchPanel, separatorLineTextAlign, nsFormat, defaultExactMatch, type DblClickAction } from '@/services/store'
+import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarEnabled, showSearchPanel, separatorLineTextAlign, type DblClickAction } from '@/services/store'
 import { openSettings, openSearchPopup } from '@/services/appOverlays'
 import { baseDragOptions, EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { recordSubmitAndFlush } from '@/services/search/searchSession'
@@ -316,8 +316,6 @@ const dragToolNames = computed(() => [
       :tag="tagPopupValue"
       :line-color="editingLineColor"
       :is-add="pendingAdd"
-      :ns-format="nsFormat"
-      :default-exact-match="defaultExactMatch"
       @save="onSave"
       @close="onClose"
     />

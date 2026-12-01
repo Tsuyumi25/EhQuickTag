@@ -44,7 +44,7 @@ import {
 import { setUserTag, pageCredentials } from '@/services/mytags/mytagsApi'
 import { patchConfig } from '@/services/ehConfig'
 import { serializeEntry } from '@/services/search/searchSyntax'
-import { myTagsPanelZoom, myTagsLayouts, nsFormat } from '@/services/store'
+import { myTagsPanelZoom, myTagsLayouts } from '@/services/store'
 import { openSettings } from '@/services/appOverlays'
 import { askConfirm } from '@/services/confirmDialog'
 import { colorUsage, tagColors, type TagColors } from '@/services/mytags/mytagsColors'
@@ -616,10 +616,7 @@ async function massNow(target: MyTagRow[], to: string): Promise<void> {
 
 function term(full: string): string {
   const colon = full.indexOf(':')
-  return serializeEntry(
-    { ns: full.slice(0, colon), raw: full.slice(colon + 1) },
-    { nsFormat: nsFormat.value, exactMatch: true },
-  )
+  return serializeEntry({ ns: full.slice(0, colon), raw: full.slice(colon + 1) })
 }
 
 async function grabTag(tag: string, expunged = false): Promise<void> {

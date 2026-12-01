@@ -19,8 +19,6 @@ const props = defineProps<{
   tag: TagButton
   lineColor?: string
   isAdd?: boolean
-  nsFormat?: 'long' | 'short'
-  defaultExactMatch?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -242,8 +240,6 @@ const simOutput = computed(() => {
           <SearchTermEditor
             ref="editorRefs"
             :row-state="row"
-            :default-exact-match="defaultExactMatch"
-            :ns-format="nsFormat"
             :db-ready="dbReady"
             :active="activeRow === i"
             @update:active="(val: boolean) => onChildActive(i, val)"

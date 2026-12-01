@@ -8,8 +8,6 @@ import { t } from '@/composables/useI18n'
 
 const props = defineProps<{
   rowState: RowState
-  defaultExactMatch?: boolean
-  nsFormat?: 'long' | 'short'
   dbReady: boolean
   active: boolean
 }>()
@@ -22,10 +20,7 @@ const emit = defineEmits<{
 const rawEl = ref<HTMLElement | null>(null)
 const tagInputEl = ref<HTMLInputElement | null>(null)
 
-const term = useSearchTerm(props.rowState, rawEl, {
-  defaultExactMatch: props.defaultExactMatch,
-  nsFormat: props.nsFormat,
-})
+const term = useSearchTerm(props.rowState, rawEl)
 
 onMounted(() => {
   term.refreshHighlight()

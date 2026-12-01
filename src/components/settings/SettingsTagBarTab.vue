@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import {
-  Eye, LayoutPanelTop, Palette, Tag, MousePointerClick, ExternalLink,
+  Eye, LayoutPanelTop, Palette, MousePointerClick, ExternalLink,
 } from '@lucide/vue'
 import { textAlignToJustify } from '@/utils/align'
 import type { LineTextAlign } from '@/types'
@@ -9,7 +9,6 @@ import { t } from '@/composables/useI18n'
 import {
   getDefaultLines,
   dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive,
-  nsFormat, defaultExactMatch,
   tagStylePreset, buttonLineTextAlign, separatorLineTextAlign, useAccentOnInclude, type DblClickAction,
   tagBarEnabled, showSearchPanel, enableHistory, followCurrentSite,
 } from '@/services/store'
@@ -58,36 +57,6 @@ const previewLines = computed(() => getDefaultLines())
           @change="enableHistory = ($event.target as HTMLInputElement).checked"
         />
         <span class="eqt-settings__label">{{ t('settings.enableHistory') }}</span>
-      </label>
-    </section>
-
-    <section class="eqt-settings__section">
-      <h4 class="eqt-settings__subtitle"><Tag :size="14" /> {{ t('settings.sectionTagFormat') }}</h4>
-      <div class="eqt-settings__field-row">
-        <label class="eqt-settings__field-label">{{ t('settings.nsFormat') }}</label>
-        <div class="eqt-settings__locale-row">
-          <button
-            type="button"
-            class="eqt-settings__locale-btn"
-            :class="{ 'eqt-settings__locale-btn--active': nsFormat === 'long' }"
-            @click="nsFormat = 'long'"
-          >{{ t('settings.nsFormatLong') }}</button>
-          <button
-            type="button"
-            class="eqt-settings__locale-btn"
-            :class="{ 'eqt-settings__locale-btn--active': nsFormat === 'short' }"
-            @click="nsFormat = 'short'"
-          >{{ t('settings.nsFormatShort') }}</button>
-        </div>
-      </div>
-
-      <label class="eqt-settings__row">
-        <input
-          type="checkbox"
-          :checked="defaultExactMatch"
-          @change="defaultExactMatch = ($event.target as HTMLInputElement).checked"
-        />
-        <span class="eqt-settings__label">{{ t('settings.defaultExactMatch') }}</span>
       </label>
     </section>
 

@@ -111,14 +111,7 @@ function renderHighlight(el: HTMLElement, row: RowState): void {
 // rawEl 由 caller 透過 template ref 提供。hook 內負責 token ↔ rawText 同步、
 // undo/redo、highlight render 排程、structured field setter。
 
-export function useSearchTerm(
-  row: RowState,
-  rawEl: Ref<HTMLElement | null>,
-  options: {
-    defaultExactMatch?: boolean
-    nsFormat?: 'long' | 'short'
-  } = {},
-) {
+export function useSearchTerm(row: RowState, rawEl: Ref<HTMLElement | null>) {
   let syncing = false
 
   function refreshHighlight(): void {
@@ -169,19 +162,13 @@ export function useSearchTerm(
     applyText(row.redoStack.pop()!)
   }
 
-  const nsFormat = options.nsFormat ?? 'long'
-  const suggestionOpts = {
-    defaultExactMatch: options.defaultExactMatch,
-    defaultNsFormat: nsFormat,
-  }
-
   function setPrefix(prefix: Prefix): void {
     row.token = applyPrefix(row.token, prefix)
     updateFromStructured()
   }
 
   function setColonPrefix(value: string): void {
-    row.token = applyColonPrefix(row.token, value, nsFormat)
+    row.token = applyColonPrefix(row.token, value)
     updateFromStructured()
   }
 
@@ -201,7 +188,7 @@ export function useSearchTerm(
   }
 
   function applyPickSuggestion(entry: SuggestionEntry): void {
-    row.token = applySuggestionPick(row.token, entry, suggestionOpts)
+    row.token = applySuggestionPick(row.token, entry)
     updateFromStructured()
   }
 

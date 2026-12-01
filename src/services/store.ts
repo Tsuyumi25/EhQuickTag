@@ -92,8 +92,6 @@ const INITIAL_SETTINGS = {
   // 左右雙擊各自的「新分頁搜尋時切換過去」開關——同為 searchNewTab 也可各自配
   dblClickLeftNewTabActive: true,
   dblClickRightNewTabActive: true,
-  nsFormat: 'short' as 'long' | 'short',
-  defaultExactMatch: true,
   tagDbMirror: 'jsdelivr' as TagDbMirror,
   tagDbTtlDays: 7,
   tagCountMirror: 'jsdelivr' as TagCountMirror,
@@ -209,8 +207,6 @@ export const dblClickLeft      = refs.dblClickLeft
 export const dblClickRight     = refs.dblClickRight
 export const dblClickLeftNewTabActive  = refs.dblClickLeftNewTabActive
 export const dblClickRightNewTabActive = refs.dblClickRightNewTabActive
-export const nsFormat          = refs.nsFormat
-export const defaultExactMatch = refs.defaultExactMatch
 export const tagDbMirror       = refs.tagDbMirror
 export const tagDbTtlDays      = refs.tagDbTtlDays
 export const tagCountMirror    = refs.tagCountMirror

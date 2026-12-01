@@ -12,7 +12,7 @@ import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, inject } 
 import { GM } from '$'
 import { serializeEntry } from '@/services/search/searchSyntax'
 import { findEntryByNsTag, DEFAULT_NS_ORDER, tagDbVersion } from '@/services/tags/tagDb'
-import { nsFormat, defaultExactMatch, galleryDblClickLeft, galleryDblClickRight, galleryDblClickLeftNewTabActive, galleryDblClickRightNewTabActive, type GalleryDblClickAction } from '@/services/store'
+import { galleryDblClickLeft, galleryDblClickRight, galleryDblClickLeftNewTabActive, galleryDblClickRightNewTabActive, type GalleryDblClickAction } from '@/services/store'
 import { loadMyTagsPalette, type MyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { useMyTagsPickLink } from '@/composables/useMyTagsPickLink'
 import { bestTier, evidenceOf, parseGalleryUrl, withImport, type Imports } from '@/services/gallery/galleryImport'
@@ -186,10 +186,7 @@ const candidates = computed<GalleryTag[]>(() => {
 const allTags = computed(() => [...currentTags.value, ...candidates.value])
 
 function buildChipView(tag: GalleryTag, isCandidate: boolean): GalleryTagListChip {
-  const token = serializeEntry(
-    { ns: tag.ns, raw: tag.raw },
-    { nsFormat: nsFormat.value, exactMatch: defaultExactMatch.value },
-  )
+  const token = serializeEntry({ ns: tag.ns, raw: tag.raw })
   const entry = findEntryByNsTag(tag.ns, tag.raw)
   const sources = imports.value.get(tag.nsRaw) ?? []
   const tier = tierOf(tag.tierClass)
