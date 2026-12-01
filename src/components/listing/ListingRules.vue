@@ -656,8 +656,8 @@ onBeforeUnmount(() => {
             <!-- 預覽框裡的列表也有 dock，那裡不給預覽入口，免得一層套一層 -->
             <button
               v-if="!inGlanceFrame" type="button" class="eqt-listing-rules__glance" :disabled="!searchHref"
-              :title="t('gallery.glanceHint')" :aria-label="t('gallery.glanceHint')" @click="glanceAndClear"
-            ><Eye aria-hidden="true" /></button>
+              :title="t('gallery.glanceHint')" @click="glanceAndClear"
+            ><Eye aria-hidden="true" />{{ t('gallery.glance') }}</button>
           </template>
         </div>
         <!-- 規則頁開著時關的是規則頁，showRules 的 watch 會接著關 dock；兩種情況選取都會清掉。
