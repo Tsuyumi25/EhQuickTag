@@ -147,33 +147,60 @@
 
   // button 區的 framed 卡片：「+」按鈕住在框內當新增入口，整個框視覺上就是
   // 「我這次搜的東西 + 怎麼新增」這件事的容器。
-  // legend 風格的左上角標題，騎在 border 上指示「這是進階搜尋面板」
+  // 左上角嵌著標題、右上角嵌著譯名／原文切換，兩格都從卡片外框裡切出來
   &__search-area {
     position: relative;
-    // top padding 加大讓內容跟 legend 標題拉開距離（label 中線壓在 border 上，
-    // 半個 label 探進卡片內 ~5.5px，6px padding 太貼）
-    padding: 14px 6px 6px;
-    // 跟上方 TagBar 主體拉開——legend label 騎在 border 上需要 vertical
-    // breathing room、否則上面的按鈕牆會把 label 壓得太近
+    // top padding 讓出兩個角落格子的高度（再留一點間距），內容從它們下面開始排，
+    // 第一排標籤再長也不會被蓋住
+    padding: 24px 6px 6px;
     margin-top: 6px;
     border: var(--eqt-border-width) solid var(--eqt-border);
     border-radius: 6px;
     background: var(--eqt-bg);
   }
 
-  // legend 風：標題框絕對定位、垂直中線壓在 border 上、底色蓋掉穿過的邊框線
+  // 標題嵌在卡片左上角：只畫下緣與內側兩條框，朝外的角跟著卡片的圓角收、朝內的右下角收大圓角。
+  // 不能點，用卡片底色加淡色字，跟右上角那顆按鈕分得出來
   &__search-area-label {
     position: absolute;
     top: 0;
-    left: 10px;
-    transform: translateY(-50%);
-    padding: 0 6px;
-    background: var(--eqt-bg);
+    left: 0;
+    display: flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 10px;
+    border: 0 solid var(--eqt-border);
+    border-right-width: var(--eqt-border-width);
+    border-bottom-width: var(--eqt-border-width);
+    border-radius: calc(6px - var(--eqt-border-width)) 0 var(--eqt-radius-lg) 0;
     color: var(--eqt-text-hint);
-    font-size: 11px;
+    font-size: var(--eqt-fs-sm);
     line-height: 1;
     user-select: none;
     pointer-events: none;
+  }
+
+  // 譯名／原文切換嵌在卡片右上角：只畫下緣與內側兩條框，朝外的角跟著卡片的圓角收，
+  // 朝內的左下角收大圓角。浮在卡片底色上，hover 用不透明的底色
+  &__search-area-corner {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 20px;
+    padding: 0 10px;
+    border: 0 solid var(--eqt-border);
+    border-bottom-width: var(--eqt-border-width);
+    border-left-width: var(--eqt-border-width);
+    border-radius: 0 calc(6px - var(--eqt-border-width)) 0 var(--eqt-radius-lg);
+    background: var(--eqt-bg-btn);
+    color: var(--eqt-text);
+    font-size: var(--eqt-fs-sm);
+    cursor: pointer;
+    transition: var(--eqt-transition-base);
+
+    &:hover {
+      background: var(--eqt-bg-btn-hover);
+    }
   }
 
   &__line-wrap {

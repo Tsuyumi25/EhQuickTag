@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
 import { BrushCleaning, Search, X } from '@lucide/vue'
-import { searchPanelShowZh as showZh, enableHistory, effectiveTagLanguage } from '@/services/store'
+import { enableHistory } from '@/services/store'
 import { clearSearch, clearHistory, recordSubmitAndFlush } from '@/services/search/searchSession'
-import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { t } from '@/composables/useI18n'
+import TagNameModeToggle from './TagNameModeToggle.vue'
 
-// 共用 controls：lang toggle / clearHistory / addToSearch / clearSearch / search。
-// caller 用 prop 控制顯示哪些——SearchPanel 全顯示、SearchPopup 顯示 lang toggle
-// + clearSearch + search（不要 addToSearch 因為自己就是 add 模式、不要
-// clearHistory 因為 popup 內沒 history 視覺呈現）。
+// 共用 controls：譯名／原文切換 / clearHistory / addToSearch / clearSearch / search。
+// caller 用 prop 控制顯示哪些——SearchPanel 的切換在標籤列搜尋區的角落，這裡不顯示；
+// SearchPopup 顯示切換 + clearSearch + search（不要 addToSearch 因為自己就是 add 模式、
+// 不要 clearHistory 因為 popup 內沒 history 視覺呈現）。
 defineProps<{
   showLangToggle?: boolean
   showClearHistory?: boolean
@@ -23,15 +23,6 @@ const emit = defineEmits<{
   addToSearch: []
   search: []
 }>()
-
-// lang toggle 只在 resolvedMode 是 'toggle'、而且標籤語言真的有譯名可切時出現；
-// English 或譯名沒載入時兩邊都是原文，按了沒有變化
-const { resolvedMode, tagNameLang } = useDisplayConfig()
-
-// 按鈕寫譯名語言本身的名字，跟 EN 對照；只有日韓有在地譯名
-const LOCAL_LANG_LABEL: Record<string, string> = { ja: '日本語', ko: '한국어' }
-
-function toggleLang(): void { showZh.value = !showZh.value }
 
 // 搜尋做成連結：中鍵、Ctrl 點、右鍵選單都能開新分頁。href 讀的是原生表單，分類與進階選項
 // 不是 reactive，游標移上去、focus、按下時各重讀一次，送出去的永遠是當下的表單
@@ -65,13 +56,7 @@ function onSearchAuxClick(e: MouseEvent): void {
 <template>
   <div class="eqt-search-controls">
     <div class="eqt-search-controls__group">
-      <button
-        v-if="showLangToggle && resolvedMode === 'toggle' && tagNameLang !== null"
-        class="eqt-search-controls__lang-toggle"
-        type="button"
-        :title="t('tagbar.toggleLang')"
-        @click="toggleLang"
-      ><span :class="{ 'eqt-search-controls__lang-hidden': !showZh }">{{ tagNameLang === 'local' ? LOCAL_LANG_LABEL[effectiveTagLanguage] : '中文' }}</span><span :class="{ 'eqt-search-controls__lang-hidden': showZh }">EN</span></button>
+      <TagNameModeToggle v-if="showLangToggle" class="eqt-search-controls__lang-toggle" />
       <button
         v-if="showClearHistory && enableHistory"
         class="eqt-search-controls__text-btn"
@@ -133,18 +118,8 @@ function onSearchAuxClick(e: MouseEvent): void {
 .eqt-search-controls__lang-toggle {
   @include btn-toned;
   display: inline-grid;
-  justify-items: center;
   height: 36px;
   padding: 0 10px;
-  line-height: 1;
-
-  > span {
-    grid-area: 1 / 1;
-  }
-}
-
-.eqt-search-controls__lang-hidden {
-  visibility: hidden;
 }
 
 // 「瀏覽標籤」按鈕：兩側 control group 之間撐滿剩餘寬度——SearchPanel 場景下

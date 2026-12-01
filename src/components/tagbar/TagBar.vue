@@ -5,6 +5,7 @@ import { AlignHorizontalSpaceBetween, ArrowLeftRight, ExternalLink, GripVertical
 import TagBarProfileSwitcher from './TagBarProfileSwitcher.vue'
 import TagBarLines from './TagBarLines.vue'
 import SearchPanel from '@/components/search/SearchPanel.vue'
+import TagNameModeToggle from '@/components/search/TagNameModeToggle.vue'
 import TagConfigPopup from './TagConfigPopup.vue'
 import UrlConfigPopup from './UrlConfigPopup.vue'
 import SearchGlance from '@/components/SearchGlance.vue'
@@ -210,6 +211,7 @@ const dragToolNames = computed(() => [
 
       <div v-if="showSearchPanel" class="eqt-tag-bar__search-area">
         <span class="eqt-tag-bar__search-area-label">{{ t('tagbar.searchPanel') }}</span>
+        <TagNameModeToggle class="eqt-tag-bar__search-area-corner" />
         <SearchPanel
           v-model="searchText"
           :editing="editing && tagBarEnabled"

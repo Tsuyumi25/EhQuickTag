@@ -1,14 +1,11 @@
 import { computed } from 'vue'
-import { searchPanelLangMode, searchPanelShowZh, effectiveTagLanguage } from '@/services/store'
+import { effectiveTagLanguage } from '@/services/store'
 import { toTW } from '@/services/tags/cjkDict'
 import { localeNamesLanguage, type TagEntry } from '@/services/tags/tagDb'
 
-// === 標籤名稱顯示邏輯：解析標籤語言 + SearchPanel 的 langMode / showZh ===
+// === 標籤名稱顯示邏輯：解析標籤語言 ===
 //
 // 所有顯示標籤名的 consumer 都走 translatedName，標籤語言的解析只有這一處。
-//
-// resolvedMode + effectiveShowZh 是 SearchPanel 特有需求（其他 consumer 純由標籤
-// 語言決定、沒 toggle 控制），但同源於「resolve 顯示語言」邏輯、放在一起讀著清楚。
 
 export function useDisplayConfig() {
   // 譯名來源：中文出自 EhTagTranslation DB，日韓等 localeNames.ts 的譯名載入後才有，
@@ -19,16 +16,6 @@ export function useDisplayConfig() {
     if (lang !== 'en' && localeNamesLanguage.value === lang) return 'local'
     return null
   })
-
-  // 'auto'：有譯名可顯示 → 'toggle'、其他 → 'english-only'。
-  // 使用者換標籤語言時自動跟著變，不需要再回 settings 手動調
-  const resolvedMode = computed<'toggle' | 'english-only'>(() => {
-    if (searchPanelLangMode.value === 'auto') return tagNameLang.value ? 'toggle' : 'english-only'
-    return searchPanelLangMode.value
-  })
-
-  // english-only 模式強制忽略 showZh 偏好；toggle 模式才看 showZh ref
-  const effectiveShowZh = computed(() => resolvedMode.value === 'toggle' && searchPanelShowZh.value)
 
   // EhTagTranslation DB 原文是簡體中文，繁體才需要 toTW
   function zhDisplay(name: string): string {
@@ -43,5 +30,13 @@ export function useDisplayConfig() {
     return null
   }
 
-  return { tagNameLang, resolvedMode, effectiveShowZh, zhDisplay, translatedName }
+  /** 給人讀的標籤名：有譯名用譯名，沒有就把英文 tag 整理成首字大寫、底線換空白 */
+  function friendlyName(entry: TagEntry | undefined, tag: string): string {
+    const translated = translatedName(entry)
+    if (translated) return translated
+    const spaced = tag.replace(/_/g, ' ')
+    return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+  }
+
+  return { tagNameLang, zhDisplay, translatedName, friendlyName }
 }

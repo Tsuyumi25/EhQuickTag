@@ -11,8 +11,7 @@ import {
   dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive,
   nsFormat, defaultExactMatch,
   tagStylePreset, buttonLineTextAlign, separatorLineTextAlign, useAccentOnInclude, type DblClickAction,
-  tagBarEnabled, showSearchPanel, searchPanelLangMode, enableHistory, followCurrentSite,
-  SEARCH_PANEL_LANG_MODES,
+  tagBarEnabled, showSearchPanel, enableHistory, followCurrentSite,
 } from '@/services/store'
 import { TAG_STYLE_PRESETS, currentTagStyleClass } from '@/composables/useTagStyle'
 import { buttonPreviewLabel } from '@/utils/buttonPreview'
@@ -50,21 +49,6 @@ const previewLines = computed(() => getDefaultLines())
         />
         <span class="eqt-settings__label">{{ t('settings.showSearchPanel') }}</span>
       </label>
-
-      <div class="eqt-settings__field-row eqt-settings__field-row--sub">
-        <label class="eqt-settings__field-label">{{ t('settings.searchPanelLang') }}</label>
-        <div class="eqt-settings__locale-row">
-          <button
-            v-for="m in SEARCH_PANEL_LANG_MODES"
-            :key="m.id"
-            type="button"
-            class="eqt-settings__locale-btn"
-            :class="{ 'eqt-settings__locale-btn--active': searchPanelLangMode === m.id }"
-            :disabled="!showSearchPanel"
-            @click="searchPanelLangMode = m.id"
-          >{{ t(m.labelKey) }}</button>
-        </div>
-      </div>
 
       <label class="eqt-settings__row eqt-settings__row--sub">
         <input

@@ -134,7 +134,7 @@ test('history 跨 reload 還留在 SearchPanel', async ({ page }) => {
   // loadHistory async；row 出現代表 storage round-trip + reclaim 後仍有 term 殘留
   await expect(page.locator('.eqt-search-panel__label', { hasText: '歷史' })).toBeVisible()
   await expect(
-    page.locator('.eqt-search-panel').getByRole('button', { name: 'artist:e2etest', exact: true }),
+    page.locator('.eqt-search-panel').getByRole('button', { name: '繪師:E2etest', exact: true }),
   ).toBeVisible()
 })
 
@@ -458,7 +458,7 @@ test('mount 初始已有 f_search、未 off、回主頁後 visible history 仍�
   // sessionTerms 空 ⇒ visibleHistory 投影出 e2einitial 為 ghost chip
   await expect(page.locator('.eqt-search-panel__label', { hasText: '歷史' })).toBeVisible()
   await expect(
-    page.locator('.eqt-search-panel').getByRole('button', { name: 'artist:e2einitial', exact: true }),
+    page.locator('.eqt-search-panel').getByRole('button', { name: '繪師:E2einitial', exact: true }),
   ).toBeVisible()
 })
 
@@ -479,23 +479,23 @@ test('逐字 typing 完整 token 不污染 history（中間態 a:e2t / a:e2te �
 
   // 中間態 a:e2t → syncFromSearch 出 entry [a:e2t, active]
   await input.fill('a:e2t')
-  await expect(firstChip).toContainText('e2t')
+  await expect(firstChip).toContainText('E2t')
   expect(await storageState()).toBeNull()  // syncFromSearch 不該誤 push
 
   // 中間態 a:e2te → 前 entry 不在 T 被丟、新 entry [a:e2te] append
   // 若 syncFromSearch 在「丟舊 entry」路徑上誤 push H，這裡會看到 a:e2t 進 storage
   await input.fill('a:e2te')
-  await expect(firstChip).toContainText('e2te')
+  await expect(firstChip).toContainText('E2te')
   expect(await storageState()).toBeNull()
 
   // 中間態 a:e2tes
   await input.fill('a:e2tes')
-  await expect(firstChip).toContainText('e2tes')
+  await expect(firstChip).toContainText('E2tes')
   expect(await storageState()).toBeNull()
 
   // 完整 token a:e2test
   await input.fill('a:e2test')
-  await expect(firstChip).toContainText('e2test')
+  await expect(firstChip).toContainText('E2test')
   expect(await storageState()).toBeNull()
 
   // 再 append 第二個 token，中間態 a:e2test a:e2b
@@ -505,12 +505,12 @@ test('逐字 typing 完整 token 不污染 history（中間態 a:e2t / a:e2te �
   })
   const chips = artistRow.getByRole('button')
   await expect(chips).toHaveCount(2)
-  await expect(artistRow.getByRole('button', { name: 'e2b', exact: true })).toBeVisible()
+  await expect(artistRow.getByRole('button', { name: 'E2b', exact: true })).toBeVisible()
   expect(await storageState()).toBeNull()
 
   // 完整態 a:e2test a:e2bar
   await input.fill('a:e2test a:e2bar')
-  await expect(artistRow.getByRole('button', { name: 'e2bar', exact: true })).toBeVisible()
+  await expect(artistRow.getByRole('button', { name: 'E2bar', exact: true })).toBeVisible()
   expect(await storageState()).toBeNull()
 
   // 等過 schedulePersist debounce 視窗（100ms）確認真的沒人觸發 persist
@@ -535,7 +535,7 @@ test('mount 後立刻 typing 中間態不被 mount-initial recordSubmit 推進 H
   await page.locator('#f_search').fill('artist:e2mid')
 
   // 等 chip 同步到 mid + storage 完成寫入（mount-initial recordSubmit 跑完）
-  await expect(page.locator('.eqt-search-panel').getByRole('button', { name: 'e2mid', exact: true })).toBeVisible()
+  await expect(page.locator('.eqt-search-panel').getByRole('button', { name: 'E2mid', exact: true })).toBeVisible()
   await page.waitForFunction(() => localStorage.getItem('eqt-test:eqt-search-history') !== null)
   await page.waitForTimeout(150)  // 跨過 schedulePersist debounce 窗
 
@@ -559,7 +559,7 @@ test('mount 後立刻 typing 中間態不被 mount-initial recordSubmit 推進 H
 // 體感像「清掉怎麼又出來」。修法：clearHistory 改回只保留 O 對應條目
 test('清歷史後 backspace 掉 active token 不會浮出 ghost chip', async ({ page }) => {
   await injectUserscript(page, 'artist:e2clr')
-  await expect(page.locator('.eqt-search-panel').getByRole('button', { name: 'e2clr', exact: true })).toBeVisible()
+  await expect(page.locator('.eqt-search-panel').getByRole('button', { name: 'E2clr', exact: true })).toBeVisible()
 
   // 等 mount initial recordSubmit + persist 完成
   await page.waitForFunction(() => {
@@ -577,7 +577,7 @@ test('清歷史後 backspace 掉 active token 不會浮出 ghost chip', async ({
 
   // ghost chip 不該出現——舊版會冒出 artist:e2clr，新版 clearHistory 已把它清掉
   await expect(
-    page.locator('.eqt-search-panel').getByRole('button', { name: 'artist:e2clr', exact: true }),
+    page.locator('.eqt-search-panel').getByRole('button', { name: '繪師:E2clr', exact: true }),
   ).not.toBeVisible()
   await expect(page.locator('.eqt-search-panel__label', { hasText: '歷史' })).not.toBeVisible()
 })
@@ -597,7 +597,7 @@ test('search submit 後 history 同步寫入 GM storage（不等 debounce）', a
   })
 
   await page.locator('#f_search').fill('artist:e2nav')
-  await expect(page.locator('.eqt-search-panel').getByRole('button', { name: 'e2nav', exact: true })).toBeVisible()
+  await expect(page.locator('.eqt-search-panel').getByRole('button', { name: 'E2nav', exact: true })).toBeVisible()
 
   // 點 submit；onSearchClick 是 async，await recordSubmitAndFlush 確保 cacheSet 已 resolve
   await page.getByTestId('search-submit').click()
@@ -619,8 +619,8 @@ test('chip 切 Off 後在原位殘留、不跑到末尾', async ({ page }) => {
   await page.locator('#f_search').fill('artist:alpha artist:beta')
 
   const panel = page.locator('.eqt-search-panel')
-  const alphaChip = panel.getByRole('button', { name: 'alpha', exact: true })
-  const betaChip = panel.getByRole('button', { name: 'beta', exact: true })
+  const alphaChip = panel.getByRole('button', { name: 'Alpha', exact: true })
+  const betaChip = panel.getByRole('button', { name: 'Beta', exact: true })
   await expect(alphaChip).toHaveClass(/eqt-search-panel__button--include/)
   await expect(betaChip).toHaveClass(/eqt-search-panel__button--include/)
 

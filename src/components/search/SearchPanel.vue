@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import Draggable from 'vuedraggable'
 import { parseTerm } from '@/services/search/searchSyntax'
 import { tokenize, tokenIdentity, nextTagState } from '@/services/search/tagState'
-import { lines, enableHistory } from '@/services/store'
+import { lines, enableHistory, searchPanelShowRaw } from '@/services/store'
 import { findEntryByNsTag, tagDbVersion } from '@/services/tags/tagDb'
 import { t } from '@/composables/useI18n'
 import { baseDragOptions, EQT_TAGS_GROUP } from '@/utils/drag'
@@ -35,8 +35,8 @@ const emit = defineEmits<{
   'drag-end': []
 }>()
 
-// effectiveShowZh 跟 SuggestionList / SearchTermRows 共用一份解析邏輯（useDisplayConfig）
-const { effectiveShowZh, translatedName } = useDisplayConfig()
+// 譯名解析跟 SuggestionList / SearchTermRows 共用一份邏輯（useDisplayConfig）
+const { friendlyName } = useDisplayConfig()
 
 // loadTagDb 不在這呼叫——App.vue 已經 setup 階段觸發。historyDisplays computed
 // 用 tagDb.tagDbVersion 當 reactive signal，DB ready 時自動 recompute
@@ -73,11 +73,11 @@ const visibleHistory = computed(() => {
   })
 })
 
-// 解析 history positive → 兩語言版本（display 跟著 showZh 切換）。
+// 解析 history positive → 譯名、原文兩個版本（display 跟著 searchPanelShowRaw 切換）。
 // 無條件算兩種文字：display 給 v-render，zh/en 給 chunkByMaxWidth 量測對齊
 //
-// English 模式 = literal（保 suffix）徹底復現原生搜索欄字面。
-// 中文模式 = `ns_label:zh_name`（無 suffix）給中文使用者讀的友善形式。
+// 原文 = literal（保 suffix）徹底復現原生搜索欄字面。
+// 譯名 = `ns_label:名稱`（無 suffix），沒有譯名時名稱是首字大寫的英文。
 // literal 額外存著給 drag-clone 用
 function historyEntryTexts(positive: string): { display: string; zh: string; en: string; literal: string } {
   const parsed = parseTerm(positive)
@@ -90,11 +90,8 @@ function historyEntryTexts(positive: string): { display: string; zh: string; en:
   }
   const zhEntry = findEntryByNsTag(parsed.namespace, parsed.tag)
   const enText = literal
-  const zhName = translatedName(zhEntry)
-  const zhText = zhName
-    ? `${t(`ns.${parsed.namespace}`)}:${zhName}`
-    : enText
-  const display = effectiveShowZh.value ? zhText : enText
+  const zhText = `${t(`ns.${parsed.namespace}`)}:${friendlyName(zhEntry, parsed.tag)}`
+  const display = searchPanelShowRaw.value ? enText : zhText
   return {
     display,
     zh: zhText,
@@ -245,7 +242,6 @@ function historyClass(positive: string): string {
 
     <SearchControls
       class="eqt-search-panel__controls"
-      show-lang-toggle
       show-clear-history
       show-add-to-search
       show-clear-search

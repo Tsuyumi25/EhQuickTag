@@ -223,7 +223,7 @@ watch(() => props.selectedIdx, () => {
 })
 
 // 跟 SearchPanel 共用 useDisplayConfig 的譯名邏輯。SuggestionList 不參考 SearchPanel 的
-// showZh toggle——下拉建議純由 UI locale 決定要不要顯示譯名，與 chip 顯示語言獨立。
+// 譯名／原文切換——下拉建議純由標籤語言決定要不要顯示譯名，與 chip 顯示獨立。
 // 有譯名的列在旁邊附原文 tag，沒譯名的列名稱欄本身就是原文
 const { translatedName } = useDisplayConfig()
 </script>

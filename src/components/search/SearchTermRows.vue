@@ -31,6 +31,7 @@ import { t } from '@/composables/useI18n'
 import { baseDragOptions, EQT_TAGS_GROUP } from '@/utils/drag'
 import { useBilingualWrap } from '@/composables/useBilingualWrap'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
+import { searchPanelShowRaw } from '@/services/store'
 import type { TermEntry } from '@/services/search/sessionState'
 import type { IntroTag } from '@/composables/useIntroPanel'
 import type { TagButton } from '@/types'
@@ -59,14 +60,14 @@ const emit = defineEmits<{
 // 強迫每個 consumer 顯式 handle 而不是被「e站新增名為 __misc__ 的 namespace」偷襲
 const MISC_KEY = null
 
-const { effectiveShowZh, translatedName } = useDisplayConfig()
+const { friendlyName } = useDisplayConfig()
 
 const identityIndex = computed(() => props.identityIndex ?? buildIdentityIndex(tokenize(props.modelValue)))
 
 interface TermInfo {
   positive: string
   state: TagState
-  displayShort: string  // namespace row 用：中文 = 翻譯名稱（無 ns）、English = 原生 token literal
+  displayShort: string  // namespace row 用：譯名狀態 = 譯名或首字大寫名稱（無 ns）、原文狀態 = 原生 token literal
   displayFull: string   // misc row 用：原生 token literal（state prefix + tag + suffix）
   literal: string       // raw search-syntax token，給 drag-clone 用
   cloneLabel: string    // chip 當前顯示文字
@@ -116,9 +117,10 @@ const groups = computed<TermGroup[]>(() => {
     const zhEntry = parsed.namespace
       ? findEntryByNsTag(parsed.namespace, parsed.tag)
       : undefined
-    const zhText = prefixStr + (translatedName(zhEntry) ?? parsed.tag)
+    // 沒有 namespace 的是自由文字或 uploader: 這類 qualifier，照原樣顯示
+    const zhText = prefixStr + (parsed.namespace ? friendlyName(zhEntry, parsed.tag) : parsed.tag)
     const enText = literal
-    const displayShort = effectiveShowZh.value ? zhText : enText
+    const displayShort = searchPanelShowRaw.value ? enText : zhText
     const displayFull = literal
 
     const isMisc = groupKey === MISC_KEY

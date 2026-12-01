@@ -7,7 +7,7 @@ import { TAG_COUNT_MIRRORS, type TagCountMirror } from '@/services/tags/tagCount
 import { TAG_WIKI_MIRRORS, type TagWikiMirror } from '@/services/tags/tagWiki'
 import { CJK_DICT_MIRRORS, type CjkDictMirror } from '@/services/tags/cjkDict'
 import { LOCALE_TAGS_MIRRORS, type LocaleTagsMirror } from '@/services/tags/localeNames'
-import { locale, setLocale, detectLocale, isZhLocale, t, type Locale } from '@/composables/useI18n'
+import { locale, setLocale, detectLocale, t, type Locale } from '@/composables/useI18n'
 import { PRESETS_BY_ID, type TagStylePresetId } from '@/composables/useTagStyle'
 import type { Selection } from '@/services/tagPick'
 import { MOUSE_BUTTONS, type MouseRoles } from '@/services/mouseRoles'
@@ -42,13 +42,6 @@ export type DblClickAction = 'search' | 'searchNewTab' | 'glance' | 'clearSearch
 //   - inline union → 純型別 / 沒 runtime iterate 需求
 //   - 物件陣列 + 派生 type → runtime 需要 iterate id 集合 (validation, v-for)
 //                            且每個 id 綁定固定 metadata (i18n key 等)
-
-export const SEARCH_PANEL_LANG_MODES = [
-  { id: 'auto',         labelKey: 'settings.searchPanelLangAuto' },
-  { id: 'toggle',       labelKey: 'settings.searchPanelLangToggle' },
-  { id: 'english-only', labelKey: 'settings.searchPanelLangEnglishOnly' },
-] as const
-export type SearchPanelLangMode = typeof SEARCH_PANEL_LANG_MODES[number]['id']
 
 // 標籤名稱用哪種語言顯示，跟 UI 語言分開設定。'auto' 照 UI 語言推（AUTO_TAG_LANGUAGE）
 export const TAG_LANGUAGES = ['auto', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'en'] as const
@@ -115,10 +108,9 @@ const INITIAL_SETTINGS = {
   separatorLineTextAlign: 'left' as LineTextAlign,
   // on: include 狀態用 status 綠色（忽略自定義 line-color）；off: 沿用 line-color（預設沿用既有行為）
   useAccentOnInclude: false,
-  // SearchPanel chip 顯示語言（true = 中文翻譯名稱、false = 原生英文 token literal）。
-  // 預設跟著 browser locale 走，使用者用 controls-row 的「中文/EN」toggle 覆蓋。
-  // 持久化：跨頁／重開瀏覽器後維持上次選擇，不再回退到 browser locale
-  searchPanelShowZh: isZhLocale(),
+  // SearchPanel chip 顯示原文（`f:futanari$` 這種 token literal）還是譯名。沒有譯名的標籤
+  // 在譯名狀態顯示首字大寫的乾淨名稱，所以英文也有兩種狀態可切。預設譯名狀態
+  searchPanelShowRaw: false,
   // 搜尋頁／收藏頁的標籤列（分組、按鈕行、編輯工具），跟下面的搜尋面板各自開關。
   // 兩個都關時原生搜尋列不被接管，設定改從 userscript manager 選單進；
   // 接管只在載入時決定，從兩個都關的狀態打開要重新整理才生效
@@ -126,16 +118,10 @@ const INITIAL_SETTINGS = {
   // SearchPanel 進階面板（legend-style 卡片）顯示開關，對應 SettingsPopup
   // 'tagbar' tab 的 checkbox
   showSearchPanel: true,
-  // SearchPanel chip 顯示語言模式：
-  //   'auto'         → 跟著 UI locale 走（中文 → toggle、其他 → english-only）
-  //   'toggle'       → 顯示中/EN 切換按鈕，使用者用 searchPanelShowZh 控制當下選項
-  //   'english-only' → 隱藏切換按鈕，chip 一律顯示英文 token literal
-  // 預設 'auto'：使用者切 UI 語言時自動跟著變、不需要再去這邊手動調
-  searchPanelLangMode: 'auto' as SearchPanelLangMode,
   // 標籤名稱的顯示語言。中文兩種都出自 EhTagTranslation DB（原文簡體）：繁體是過
   // cjkDict.toTW 字面繁化（一對多取第一個、沒考慮地區慣用詞，譬如「软件」→「軟件」
   // 而非「軟體」）。日韓用 localeNames.ts 載入的譯名，沒譯名的退回英文原文
-  // 預設 'auto'，跟 searchPanelLangMode 同 pattern——locale 變動會自動跟上
+  // 預設 'auto'，locale 變動會自動跟上
   tagLanguage: 'auto' as TagLanguage,
   // SearchPanel 是否記錄 history（dismissTerms / clearSearch 推到 history 列表
   // 並持久化到 GM storage）。隱私考量可關。關掉後 history row 隱藏、不再 push，
@@ -238,10 +224,9 @@ export const tagStylePreset    = refs.tagStylePreset
 export const buttonLineTextAlign = refs.buttonLineTextAlign
 export const separatorLineTextAlign = refs.separatorLineTextAlign
 export const useAccentOnInclude = refs.useAccentOnInclude
-export const searchPanelShowZh = refs.searchPanelShowZh
+export const searchPanelShowRaw = refs.searchPanelShowRaw
 export const tagBarEnabled      = refs.tagBarEnabled
 export const showSearchPanel    = refs.showSearchPanel
-export const searchPanelLangMode = refs.searchPanelLangMode
 export const tagLanguage = refs.tagLanguage
 
 const AUTO_TAG_LANGUAGE: Record<Locale, Exclude<TagLanguage, 'auto'>> = {
@@ -301,7 +286,6 @@ const SETTING_VALIDATORS: Partial<{ [K in SettingKey]: (v: unknown) => boolean }
     const roles = MOUSE_BUTTONS.map(button => (v as Record<string, unknown>)[button])
     return new Set(roles).size === roles.length && roles.every(role => SELECTIONS.includes(role as Selection))
   },
-  searchPanelLangMode:    v => SEARCH_PANEL_LANG_MODES.some(m => m.id === v),
   tagLanguage:            v => TAG_LANGUAGES.includes(v as TagLanguage),
   introPanelPrimaryLang:  v => INTRO_PANEL_PRIMARY_LANGS.some(m => m.id === v),
   readerPanelPosition:    v => READER_PANEL_POSITIONS.some(m => m.id === v),
@@ -631,10 +615,7 @@ export async function loadStore(): Promise<void> {
   loadAllSettings(parsed)
   // legacy migration：舊版單一 newTabActive / galleryNewTabActive 拆成左右各自
   // 的開關。首次以新版載入時把舊值播種到同 scope 兩側；新 key 一旦被存過就不再看舊值
-  const legacy = parsed as { newTabActive?: unknown; galleryNewTabActive?: unknown; searchPanelShowCJK?: unknown }
-  if (typeof legacy.searchPanelShowCJK === 'boolean' && !('searchPanelShowZh' in parsed)) {
-    refs.searchPanelShowZh.value = legacy.searchPanelShowCJK
-  }
+  const legacy = parsed as { newTabActive?: unknown; galleryNewTabActive?: unknown }
   if (typeof legacy.newTabActive === 'boolean' && !('dblClickLeftNewTabActive' in parsed)) {
     refs.dblClickLeftNewTabActive.value = legacy.newTabActive
     refs.dblClickRightNewTabActive.value = legacy.newTabActive
