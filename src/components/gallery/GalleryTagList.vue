@@ -24,11 +24,10 @@ import { batchVote, type VoteState } from '@/services/gallery/galleryVote'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { useGalleryHost, parseTaglistRoot, type GalleryTag } from '@/composables/useEhGalleryHost'
 import { useGalleryIntroPanel } from '@/composables/useIntroPanel'
-import { Settings, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp, X, ExternalLink } from '@lucide/vue'
+import { Settings, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp, X, ExternalLink, Search, Eye } from '@lucide/vue'
 import { countSelections, pickOf, selectionOf, stepPick, prefixOf, type TagPick, type Selection } from '@/services/tagPick'
 import GalleryAddInline from './GalleryAddInline.vue'
 import MyTagsEditor from '@/components/mytags/MyTagsEditor.vue'
-import GallerySearchBlock from './GallerySearchBlock.vue'
 import { inGlanceFrame, siteLinkTarget } from '@/utils/glanceFrame'
 import { useFetchedMyTagsHost } from '@/composables/useFetchedMyTagsHost'
 import GalleryIntroPanel from './GalleryIntroPanel.vue'
@@ -243,6 +242,11 @@ function nsRank(ns: string): number {
 
 const selectionCounts = computed(() => countSelections(selection.value.values()))
 const selectedCount = computed(() => selection.value.size)
+const selectionBadges = computed(() => [
+  { kind: 'positive', text: `+${selectionCounts.value.positive}`, n: selectionCounts.value.positive },
+  { kind: 'or', text: `~${selectionCounts.value.or}`, n: selectionCounts.value.or },
+  { kind: 'negative', text: `-${selectionCounts.value.negative}`, n: selectionCounts.value.negative },
+].filter(b => b.n > 0))
 
 const votePending = ref(false)
 
@@ -534,17 +538,74 @@ watch(selection, () => {
     @update:tag="pickMyTagsTarget"
     @close="leaveMyTags"
   />
-  <!-- Action 區：search 左跨 2 列、vote 右跨 2 列（兩個大方塊，物理距離把誤觸代價較高的
-       vote 跟 search 隔開）。search 那塊右上角切出預覽；中間上排是新增＋導入 / wiki，
-       下排是 My Tags / settings，clear 夾在 search 與它們之間。導入讀剪貼簿裡的圖庫網址 -->
+  <!-- Action 區：排法與分組寫在 gallery-taglist.scss 的 .eqt-gallery-actions；導入讀剪貼簿裡的圖庫網址 -->
   <div v-else class="eqt-gallery-actions">
-    <GallerySearchBlock
-      :href="searchHref"
-      :counts="selectionCounts"
-      :show-glance="!inGlanceFrame"
-      @open="clearAfterOpen"
-      @open-glance="glanceAndClear"
-    />
+    <div class="eqt-gallery-actions__split eqt-gallery-actions__split--search">
+      <component
+        :is="searchHref ? 'a' : 'button'"
+        class="eqt-gallery-actions__split-btn eqt-gallery-actions__split-btn--search"
+        v-bind="searchHref ? { href: searchHref, target: siteLinkTarget, rel: 'noopener' } : { type: 'button', disabled: true }"
+        @click="clearAfterOpen"
+        @auxclick="clearAfterOpen"
+      >
+        <span class="eqt-gallery-actions__icon-label">
+          <Search :size="14" />
+          <span>{{ t('tagbar.search') }}</span>
+        </span>
+        <span v-if="selectionBadges.length" class="eqt-gallery-actions__badges">
+          <span
+            v-for="b in selectionBadges"
+            :key="b.kind"
+            class="eqt-gallery-actions__badge"
+            :class="`eqt-gallery-actions__badge--${b.kind}`"
+          >{{ b.text }}</span>
+        </span>
+      </component>
+      <button
+        v-if="!inGlanceFrame"
+        type="button"
+        class="eqt-gallery-actions__split-btn eqt-gallery-actions__split-btn--glance"
+        :title="t('gallery.glanceHint')"
+        :disabled="!searchHref"
+        @click="glanceAndClear"
+      >
+        <Eye :size="14" />
+        <span>{{ t('gallery.glance') }}</span>
+      </button>
+    </div>
+
+    <button
+      type="button"
+      class="eqt-gallery-actions__btn eqt-gallery-actions__btn--clear"
+      :title="t('gallery.clearSelection')"
+      :disabled="selectedCount === 0"
+      @click="onClearSelection"
+    >
+      <X :size="14" />
+      <span>{{ t('common.clear') }}</span>
+    </button>
+
+    <div class="eqt-gallery-actions__split eqt-gallery-actions__split--tools">
+      <a
+        class="eqt-gallery-actions__split-btn eqt-gallery-actions__split-btn--wiki"
+        :href="wikiUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        :title="t('gallery.wiki')"
+      >
+        <BookOpen :size="14" />
+        <span>{{ t('gallery.wiki') }}</span>
+      </a>
+      <button
+        type="button"
+        class="eqt-gallery-actions__split-btn eqt-gallery-actions__split-btn--settings"
+        :title="t('settings.title')"
+        @click="openSettings(settingsTab)"
+      >
+        <Settings :size="14" />
+        <span>{{ t('settings.title') }}</span>
+      </button>
+    </div>
 
     <!-- 新增與導入都是往這本加標籤，切成同一格的兩半，跟下排 My Tags 那格對齊 -->
     <div class="eqt-gallery-actions__split eqt-gallery-actions__split--add">
@@ -568,17 +629,6 @@ watch(selection, () => {
         <span>{{ t('gallery.importShort') }}</span>
       </button>
     </div>
-
-    <button
-      type="button"
-      class="eqt-gallery-actions__btn eqt-gallery-actions__btn--clear"
-      :title="t('gallery.clearSelection')"
-      :disabled="selectedCount === 0"
-      @click="onClearSelection"
-    >
-      <X :size="14" />
-      <span>{{ t('common.clear') }}</span>
-    </button>
 
     <!-- My Tags 一格兩用：左邊在封面位開編輯區，右邊照舊帶著選取開 /mytags -->
     <div class="eqt-gallery-actions__split eqt-gallery-actions__split--mytags">
@@ -618,27 +668,6 @@ watch(selection, () => {
       </button>
     </div>
 
-    <a
-      class="eqt-gallery-actions__btn eqt-gallery-actions__btn--wiki"
-      :href="wikiUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-      :title="t('gallery.wiki')"
-    >
-      <BookOpen :size="14" />
-      <span>{{ t('gallery.wiki') }}</span>
-    </a>
-
-    <button
-      type="button"
-      class="eqt-gallery-actions__btn eqt-gallery-actions__btn--settings"
-      :title="t('settings.title')"
-      @click="openSettings(settingsTab)"
-    >
-      <Settings :size="14" />
-      <span>{{ t('settings.title') }}</span>
-    </button>
-
     <button
       type="button"
       class="eqt-gallery-actions__btn eqt-gallery-actions__btn--vote"
@@ -646,10 +675,10 @@ watch(selection, () => {
       @click="onSendBatchVotes"
     >
       <span class="eqt-gallery-actions__tally">
-        <span class="eqt-gallery-actions__status">
+        <span class="eqt-gallery-actions__icon-label">
           <ThumbsUp :size="13" /><span class="eqt-gallery-actions__count">{{ selectionCounts.positive }}</span>
         </span>
-        <span class="eqt-gallery-actions__status">
+        <span class="eqt-gallery-actions__icon-label">
           <ThumbsDown :size="13" /><span class="eqt-gallery-actions__count">{{ selectionCounts.negative }}</span>
         </span>
       </span>

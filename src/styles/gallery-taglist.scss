@@ -299,27 +299,38 @@ $eqt-gallery-column-gap: 6px;
   }
 }
 
-// search / vote 兩個大方塊跨兩列，把誤觸代價較高的 vote 從 search 拉開。search 那塊右上角
-// 切出預覽，寬度是新增／導入那欄的 0.8，左邊固定一個方塊寬，縮掉的部分全由預覽吸收；clear 夾在
-// search 旁邊，中間上排新增／導入 + wiki，下排 My Tags + settings
+// 四組模組各佔一欄：搜尋｜預覽、取消／Wiki｜設定、新增｜導入／My Tags、投票。誤觸代價較高的
+// 投票跟搜尋分在兩端。組內上下兩顆列距 0、下排拿掉上框，共用一條框線；每組外側是大圓角，
+// 跟 E 站圖庫頁上的元件同一種圓角
 .eqt-gallery-actions {
-  // 縫寬與方塊寬：GallerySearchBlock 讀同一組值去切 L 形，改這裡兩邊一起變
-  --eqt-gallery-actions-gap: 5px;
+  --eqt-gallery-actions-gap: 8px;
   --eqt-gallery-actions-block: 64px;
 
   flex: none;
   display: grid;
   grid-template-columns:
-    minmax(0, 0.8fr) var(--eqt-gallery-actions-block) minmax(0, 1fr) auto var(--eqt-gallery-actions-block);
+    minmax(0, 0.8fr) max-content minmax(0, 1fr) var(--eqt-gallery-actions-block);
   grid-template-areas:
-    "search clear add wiki vote"
-    "search clear mytags settings vote";
-  gap: var(--eqt-gallery-actions-gap);
+    "search clear add vote"
+    "search tools mytags vote";
+  column-gap: var(--eqt-gallery-actions-gap);
+  row-gap: 0;
   margin: 6px 6px 0 0;
+}
+
+// 組內上下兩顆：上排留上方兩個大圓角，下排拿掉上框、接在上排的下框底下
+@mixin actions-module-top {
+  border-radius: var(--eqt-radius-lg) var(--eqt-radius-lg) 0 0;
+}
+
+@mixin actions-module-bottom {
+  border-top: 0;
+  border-radius: 0 0 var(--eqt-radius-lg) var(--eqt-radius-lg);
 }
 
 .eqt-gallery-actions__btn {
   @include btn-toned;
+  @include btn-disabled-content;
   padding: 4px 12px;
   font-size: var(--eqt-fs-md);
   display: inline-flex;
@@ -328,101 +339,23 @@ $eqt-gallery-column-gap: 6px;
   gap: 4px;
   text-decoration: none;
 
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  &--clear {
+    @include actions-module-top;
+    grid-area: clear;
   }
 
-  // clear / vote 方塊：圖示或狀態在上，動作在下
-  &--clear,
+  // vote 方塊：狀態在上，動作在下
   &--vote {
+    grid-area: vote;
     flex-direction: column;
     padding: 6px;
     gap: 2px;
-  }
-
-  &--vote { grid-area: vote; }
-  &--wiki { grid-area: wiki; }
-  &--clear { grid-area: clear; }
-  &--settings { grid-area: settings; }
-}
-
-// 搜尋塊：外框是 GallerySearchBlock 依尺寸算出來的 path，兩片都鋪滿整塊，
-// 靠 clip-path 裁成各自的形狀，點擊範圍也跟著裁
-.eqt-gallery-actions__search {
-  grid-area: search;
-  position: relative;
-  min-width: 0;
-}
-
-.eqt-gallery-actions__shape {
-  position: absolute;
-  inset: 0;
-  display: block;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--eqt-text);
-  font-family: inherit;
-  font-weight: inherit;
-  font-size: var(--eqt-fs-md);
-  line-height: 1.4;
-  text-decoration: none;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  &:focus-visible {
-    outline: none;
+    border-radius: var(--eqt-radius-lg);
   }
 }
 
-// stroke 畫兩倍寬，外側那一半被 clip-path 裁掉，剩下的剛好是 border 寬、而且畫在形狀內側
-.eqt-gallery-actions__shape-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-
-  path {
-    fill: var(--eqt-bg-btn);
-    stroke: var(--eqt-border);
-    stroke-width: calc(var(--eqt-border-width) * 2);
-    transition: fill 0.15s, stroke 0.15s;
-  }
-
-  .eqt-gallery-actions__shape:hover:not(:disabled) > & path {
-    fill: var(--eqt-btn-toned-hover);
-  }
-
-  .eqt-gallery-actions__shape:focus-visible > & path {
-    stroke: var(--eqt-text);
-  }
-}
-
-.eqt-gallery-actions__shape-content {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  // safe：放不下時往右溢出被裁掉，而不是兩頭各裁一截
-  justify-content: safe center;
-  gap: 4px;
-  overflow: hidden;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.eqt-gallery-actions__search-label {
-  flex-direction: column;
-  gap: 2px;
-}
-
-.eqt-gallery-actions__search-counts {
-  justify-content: flex-start;
+.eqt-gallery-actions__badges {
+  display: inline-flex;
   gap: 3px;
 }
 
@@ -438,40 +371,80 @@ $eqt-gallery-column-gap: 6px;
   &--negative { background: var(--eqt-status-exclude); }
 }
 
-// 一格切兩半：上排新增／導入，下排 My Tags（左邊把動作列翻成 My Tags 編輯列，
-// 右邊帶著選取開 /mytags）
+// 一格切兩半：My Tags 左邊把動作列翻成 My Tags 編輯列，右邊帶著選取開 /mytags
 .eqt-gallery-actions__split {
   @include btn-split-group;
   min-width: 0;
   background: var(--eqt-bg-btn);
 
-  &--add { grid-area: add; }
-  &--mytags { grid-area: mytags; }
+  &--search {
+    grid-area: search;
+    border-radius: var(--eqt-radius-lg);
+  }
+
+  &--add {
+    @include actions-module-top;
+    grid-area: add;
+  }
+
+  &--tools {
+    @include actions-module-bottom;
+    grid-area: tools;
+  }
+
+  &--mytags {
+    @include actions-module-bottom;
+    grid-area: mytags;
+  }
 }
 
 .eqt-gallery-actions__split-btn {
   @include btn-split-item;
+  @include btn-disabled-content;
   gap: 4px;
   padding: 4px 8px;
   color: var(--eqt-text);
   font-size: var(--eqt-fs-md);
   text-decoration: none;
 
-  // 一格切兩半時固定比例，不跟著字數長短：新增／導入對分，My Tags 跟開啟 /mytags 是 3:1
+  // 外框的 overflow: hidden 會把畫在外側的預設 outline 裁掉，改成往內縮一個框寬
+  &:focus-visible {
+    outline: var(--eqt-border-width) solid var(--eqt-text);
+    outline-offset: calc(-1 * var(--eqt-border-width));
+  }
+
+  // 一格切兩半時固定比例，不跟著字數長短：新增／導入對分，My Tags 跟開啟 /mytags 是 3:1，
+  // 搜尋跟預覽是 3:2
   &--half,
   &--open {
     flex: 1 1 0;
     min-width: 0;
   }
 
-  &--panel {
+  &--panel,
+  &--search {
     flex: 3 1 0;
     min-width: 0;
   }
 
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  &--glance {
+    flex: 2 1 0;
+    min-width: 0;
+  }
+
+  // 搜尋｜預覽跨兩列，內容上下疊
+  &--search,
+  &--glance {
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+  }
+
+  // Wiki｜設定那欄是 max-content，用 flex-basis 0 的話欄寬會被算窄、字折成兩行
+  &--wiki,
+  &--settings {
+    flex: 1 1 auto;
+    white-space: nowrap;
   }
 }
 
@@ -480,7 +453,7 @@ $eqt-gallery-column-gap: 6px;
   margin: 6px 6px 0 0;
 }
 
-.eqt-gallery-actions__status {
+.eqt-gallery-actions__icon-label {
   display: inline-flex;
   align-items: center;
   gap: 3px;

@@ -39,7 +39,7 @@ export function prefixOf(selection: Selection): '' | '-' | '~' {
   return ''
 }
 
-export type SelectionCounts = Record<Selection, number>
+type SelectionCounts = Record<Selection, number>
 
 export function countSelections(selections: Iterable<Selection>): SelectionCounts {
   const counts: SelectionCounts = { positive: 0, negative: 0, or: 0 }
