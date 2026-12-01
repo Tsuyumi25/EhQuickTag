@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { ExternalLink, X } from '@lucide/vue'
+import { ExternalLink, Maximize, X } from '@lucide/vue'
 import { GLANCE_CLOSE_MESSAGE, GLANCE_FRAME_NAME } from '@/utils/glanceFrame'
 import { t } from '@/composables/useI18n'
 
-defineProps<{ src: string }>()
+const props = defineProps<{ src: string }>()
 const emit = defineEmits<{ close: [] }>()
 
 const frameEl = ref<HTMLIFrameElement | null>(null)
@@ -23,6 +23,17 @@ function onMessage(event: MessageEvent): void {
 function closeAfterOpen(event: MouseEvent): void {
   if (event.type === 'auxclick' && event.button !== 1) return
   setTimeout(() => emit('close'))
+}
+
+// 框裡翻過頁或點進圖庫的話，取代成框裡現在那一頁。框還沒載完時是 about:blank、
+// 框被導到別的網域時讀不到網址，這兩種都退回一開始的搜尋網址。只能重新導航，框裡的頁面搬不出來
+function openHere(): void {
+  let href = props.src
+  try {
+    const current = frameEl.value?.contentWindow?.location.href
+    if (current?.startsWith('http')) href = current
+  } catch { /* 跨網域，沿用一開始的網址 */ }
+  location.href = href
 }
 
 onMounted(() => {
@@ -44,6 +55,9 @@ onBeforeUnmount(() => {
     <nav class="eqt-glance__actions">
       <button type="button" class="eqt-glance__action" :title="t('gallery.glanceClose')" @click="emit('close')">
         <X :size="14" />
+      </button>
+      <button type="button" class="eqt-glance__action" :title="t('gallery.glanceOpenHere')" @click="openHere">
+        <Maximize :size="14" />
       </button>
       <a
         class="eqt-glance__action"

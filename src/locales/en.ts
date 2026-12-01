@@ -456,6 +456,7 @@ export default {
   'gallery.glance': 'Glance at results',
   'gallery.glanceLabel': 'Peek',
   'gallery.glanceClose': 'Close preview',
+  'gallery.glanceOpenHere': 'Open in this tab',
   'panel.gallerySourceInvalid': 'This gallery link requires a valid eqt_gid and eqt_token.',
   'gallery.myTagsOpenFailed': 'Could not open My Tags. Your selection has been kept.',
   'panel.pickMissing': 'This selection snapshot is unavailable or has expired. Save the selection again on the source page.',

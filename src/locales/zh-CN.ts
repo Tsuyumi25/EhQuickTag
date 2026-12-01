@@ -456,6 +456,7 @@ export default {
   'gallery.glance': '预览结果',
   'gallery.glanceLabel': '预览',
   'gallery.glanceClose': '关闭预览',
+  'gallery.glanceOpenHere': '在当前标签页打开',
   'panel.gallerySourceInvalid': '图库链接需要有效的 eqt_gid 与 eqt_token。',
   'gallery.myTagsOpenFailed': '无法打开 My Tags，已保留当前选取。',
   'panel.pickMissing': '选取快照不存在或已清理，请回来源页重新保存选取。',

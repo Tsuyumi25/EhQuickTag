@@ -456,6 +456,7 @@ export default {
   'gallery.glance': '결과 미리 보기',
   'gallery.glanceLabel': '엿보기',
   'gallery.glanceClose': '미리 보기 닫기',
+  'gallery.glanceOpenHere': '현재 탭에서 열기',
   'panel.gallerySourceInvalid': '갤러리 링크에는 유효한 eqt_gid와 eqt_token이 필요합니다.',
   'gallery.myTagsOpenFailed': 'My Tags를 열지 못했습니다. 현재 선택은 유지됩니다.',
   'panel.pickMissing': '선택 스냅샷이 없거나 정리되었습니다. 원래 페이지에서 선택 내용을 다시 저장하세요.',
