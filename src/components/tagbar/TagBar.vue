@@ -7,6 +7,7 @@ import TagBarLines from './TagBarLines.vue'
 import SearchPanel from '@/components/search/SearchPanel.vue'
 import TagConfigPopup from './TagConfigPopup.vue'
 import UrlConfigPopup from './UrlConfigPopup.vue'
+import SearchGlance from '@/components/SearchGlance.vue'
 import type { Line, SpacerButton } from '@/types'
 import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarEnabled, showSearchPanel, separatorLineTextAlign, nsFormat, defaultExactMatch, type DblClickAction } from '@/services/store'
 import { openSettings, openSearchPopup } from '@/services/appOverlays'
@@ -22,6 +23,7 @@ import { DEFAULT_SPACER_WIDTH } from '@/services/tagbar/spacerResize'
 const ACTION_KEYS: Record<DblClickAction, string> = {
   search: 'tagbar.search',
   searchNewTab: 'tagbar.searchNewTab',
+  glance: 'settings.actionSearchGlance',
   clearSearch: 'tagbar.clearSearch',
   toggleEdit: 'tagbar.toggleEdit',
   openSearchPopup: 'tagbar.browseTag',
@@ -32,7 +34,8 @@ const host = useEhTagBarHost()!
 // 按鈕行左右那欄的寬度是 TagBarLines 量出來寫到宿主上的；當下關掉標籤列時它不會再更新，
 // 歸零才不會讓搜尋面板與原生搜尋列一直縮著
 watch(tagBarEnabled, (on) => { if (!on) host.setControlsWidth(0) })
-const { searchText, search } = usePageSearch()
+const { searchText, search, href: searchHref } = usePageSearch()
+const glanceSrc = ref<string | null>(null)
 
 const {
   tagPopupValue,
@@ -110,6 +113,11 @@ async function execDblClickAction(action: DblClickAction, newTabActive?: boolean
   }
   if (action === 'openSearchPopup') {
     openSearchPopup()
+    return
+  }
+  // 預覽不換頁，搜尋框的內容留著；網址照原生表單組，分類與進階選項跟真的送出時一樣
+  if (action === 'glance') {
+    glanceSrc.value = searchHref()
     return
   }
   if (action === 'clearSearch') {
@@ -320,4 +328,5 @@ const dragToolNames = computed(() => [
       @close="onClose"
     />
   </Teleport>
+  <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 </template>

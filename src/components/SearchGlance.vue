@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
 </template>
 
 <style lang="scss">
-@use '../../styles/buttons' as *;
+@use '../styles/buttons' as *;
 
 .eqt-glance__backdrop {
   position: fixed;

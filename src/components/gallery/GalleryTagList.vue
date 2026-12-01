@@ -28,7 +28,7 @@ import { Settings, Search, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, 
 import { pickOf, selectionOf, stepPick, prefixOf, type TagPick, type Selection } from '@/services/tagPick'
 import GalleryAddInline from './GalleryAddInline.vue'
 import MyTagsEditor from '@/components/mytags/MyTagsEditor.vue'
-import GalleryGlance from './GalleryGlance.vue'
+import SearchGlance from '@/components/SearchGlance.vue'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 import { useFetchedMyTagsHost } from '@/composables/useFetchedMyTagsHost'
 import GalleryIntroPanel from './GalleryIntroPanel.vue'
@@ -695,5 +695,5 @@ watch(selection, () => {
     @close="showAddPopup = false"
   />
   <GalleryIntroPanel />
-  <GalleryGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
+  <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 </template>

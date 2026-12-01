@@ -122,6 +122,7 @@ const previewLines = computed(() => getDefaultLines())
         >
           <option value="search">{{ t('settings.actionSearchCurrent') }}</option>
           <option value="searchNewTab">{{ t('settings.actionSearchNewTab') }}</option>
+          <option value="glance">{{ t('settings.actionSearchGlance') }}</option>
           <option value="clearSearch">{{ t('settings.actionClear') }}</option>
           <option value="toggleEdit">{{ t('settings.actionToggleEdit') }}</option>
           <option value="openSearchPopup">{{ t('settings.actionOpenSearchPopup') }}</option>
