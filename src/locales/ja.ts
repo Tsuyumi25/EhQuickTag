@@ -460,6 +460,7 @@ export default {
   'gallery.openInMyTags': 'My Tags で表示',
   'gallery.myTagsAll': 'All',
   'gallery.glance': 'チラ見',
+  'gallery.glanceHint': '検索結果をチラ見',
   'gallery.glanceClose': 'プレビューを閉じる',
   'gallery.glanceOpenHere': 'このタブで開く',
   'gallery.glanceOpenNewTab': '新しいタブで開く',

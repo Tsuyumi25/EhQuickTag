@@ -17,7 +17,7 @@ import { loadMyTagsPalette, type MyTagsPalette } from '@/services/mytags/mytagsP
 import { useMyTagsPickLink } from '@/composables/useMyTagsPickLink'
 import { bestTier, evidenceOf, parseGalleryUrl, withImport, type Imports } from '@/services/gallery/galleryImport'
 import { fetchGallery } from '@/composables/useEhGalleryPreview'
-import { openSettings, GALLERY_SETTINGS_TAB } from '@/services/appOverlays'
+import { openSettings, openGlance, GALLERY_SETTINGS_TAB } from '@/services/appOverlays'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { t, isZhLocale, locale } from '@/composables/useI18n'
 import { batchVote, type VoteState } from '@/services/gallery/galleryVote'
@@ -28,7 +28,6 @@ import { Settings, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp
 import { pickOf, selectionOf, stepPick, prefixOf, type TagPick, type Selection } from '@/services/tagPick'
 import GalleryAddInline from './GalleryAddInline.vue'
 import MyTagsEditor from '@/components/mytags/MyTagsEditor.vue'
-import SearchGlance from '@/components/SearchGlance.vue'
 import GallerySearchBlock from './GallerySearchBlock.vue'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 import { useFetchedMyTagsHost } from '@/composables/useFetchedMyTagsHost'
@@ -375,7 +374,7 @@ function execGalleryDblClickAction(action: GalleryDblClickAction, newTabActive: 
     case 'none': return
     case 'search': onSearchCurrent(); return
     case 'searchNewTab': doSearchNewTab(newTabActive); return
-    case 'glance': if (showGlanceTrigger && searchHref.value) openGlance(); return
+    case 'glance': if (!inGlanceFrame && searchHref.value) glanceAndClear(); return
     case 'vote': onSendBatchVotes(); return
     case 'clearSelection': onClearSelection(); return
     case 'openAdd': showAddPopup.value = !showAddPopup.value; return
@@ -416,13 +415,9 @@ function clearAfterOpen(event: MouseEvent): void {
   setTimeout(onClearSelection)
 }
 
-// 搜尋預覽：框內也是圖庫頁時不給入口，免得一層套一層
-const showGlanceTrigger = !inGlanceFrame
-const glanceSrc = ref<string | null>(null)
-
-// 跟搜尋一樣，送出這次選取就清掉；網址先存下來再清，清完 searchHref 就變 null 了
-function openGlance(): void {
-  glanceSrc.value = searchHref.value
+// 跟搜尋一樣，送出這次選取就清掉；網址先交出去再清，清完 searchHref 就變 null 了
+function glanceAndClear(): void {
+  if (searchHref.value) openGlance(searchHref.value)
   onClearSelection()
 }
 
@@ -553,9 +548,9 @@ watch(selection, () => {
       :positive="positiveCount"
       :or="orCount"
       :negative="negativeCount"
-      :glance="showGlanceTrigger"
+      :glance="!inGlanceFrame"
       @open="clearAfterOpen"
-      @glance="openGlance"
+      @glance="glanceAndClear"
     />
 
     <!-- 新增與導入都是往這本加標籤，切成同一格的兩半，跟下排 My Tags 那格對齊 -->
@@ -676,5 +671,4 @@ watch(selection, () => {
     @close="showAddPopup = false"
   />
   <GalleryIntroPanel />
-  <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 </template>

@@ -14,7 +14,8 @@ import { useEhTagBarHost } from '@/composables/useEhFormHost'
 import { useEhGalleryHost } from '@/composables/useEhGalleryHost'
 import { useEhMyTagsHost } from '@/composables/useEhMyTagsHost'
 import { usePageSearch } from '@/composables/usePageSearch'
-import { showSettings, initialSettingsTab, showSearchPopup, showRules } from '@/services/appOverlays'
+import { showSettings, initialSettingsTab, showSearchPopup, showRules, glanceSrc } from '@/services/appOverlays'
+import SearchGlance from '@/components/SearchGlance.vue'
 import { taggingEnhancerEnabled, myTagsEnhancerEnabled, tagBarEnabled, showSearchPanel } from '@/services/store'
 import { refreshMyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { useEqtToast } from '@/composables/useEqtToast'
@@ -68,6 +69,8 @@ onMounted(() => {
     @search="pageSearch.search"
     @close="showSearchPopup = false"
   />
+
+  <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 
   <ConfirmDialog />
   <MpvGalleryOverlay v-if="mpvGallery" :gallery-url="mpvGallery" />

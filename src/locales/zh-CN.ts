@@ -460,6 +460,7 @@ export default {
   'gallery.openInMyTags': '到 My Tags 查看',
   'gallery.myTagsAll': 'All',
   'gallery.glance': '预览',
+  'gallery.glanceHint': '预览搜索结果',
   'gallery.glanceClose': '关闭预览',
   'gallery.glanceOpenHere': '在当前标签页打开',
   'gallery.glanceOpenNewTab': '在新标签页打开',

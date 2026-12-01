@@ -74,7 +74,7 @@ const clip = (d: string) => ({ clipPath: `path('${d}')` })
         type="button"
         class="eqt-gallery-actions__shape eqt-gallery-actions__shape--glance"
         :style="clip(shape.glance)"
-        :title="t('gallery.glance')"
+        :title="t('gallery.glanceHint')"
         :disabled="!href"
         @click="emit('glance')"
       >

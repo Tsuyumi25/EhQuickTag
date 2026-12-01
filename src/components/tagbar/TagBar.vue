@@ -8,10 +8,9 @@ import SearchPanel from '@/components/search/SearchPanel.vue'
 import TagNameModeToggle from '@/components/search/TagNameModeToggle.vue'
 import TagConfigPopup from './TagConfigPopup.vue'
 import UrlConfigPopup from './UrlConfigPopup.vue'
-import SearchGlance from '@/components/SearchGlance.vue'
 import type { Line, SpacerButton } from '@/types'
 import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarEnabled, showSearchPanel, separatorLineTextAlign, searchPanelShowRaw, searchPanelTitleCase, type DblClickAction } from '@/services/store'
-import { openSettings, openSearchPopup } from '@/services/appOverlays'
+import { openSettings, openSearchPopup, openGlance } from '@/services/appOverlays'
 import { baseDragOptions, EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { recordSubmitAndFlush } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
@@ -36,7 +35,6 @@ const host = useEhTagBarHost()!
 // 歸零才不會讓搜尋面板與原生搜尋列一直縮著
 watch(tagBarEnabled, (on) => { if (!on) host.setControlsWidth(0) })
 const { searchText, search, href: searchHref } = usePageSearch()
-const glanceSrc = ref<string | null>(null)
 
 const {
   tagPopupValue,
@@ -118,7 +116,7 @@ async function execDblClickAction(action: DblClickAction, newTabActive?: boolean
   }
   // 預覽不換頁，搜尋框的內容留著；網址照原生表單組，分類與進階選項跟真的送出時一樣
   if (action === 'glance') {
-    glanceSrc.value = searchHref()
+    openGlance(searchHref())
     return
   }
   if (action === 'clearSearch') {
@@ -342,5 +340,4 @@ const dragToolNames = computed(() => [
       @close="onClose"
     />
   </Teleport>
-  <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 </template>

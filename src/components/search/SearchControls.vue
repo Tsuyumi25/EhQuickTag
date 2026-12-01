@@ -6,7 +6,7 @@ import { clearSearch, clearHistory, recordSubmitAndFlush } from '@/services/sear
 import { usePageSearch } from '@/composables/usePageSearch'
 import { t } from '@/composables/useI18n'
 import TagNameModeToggle from './TagNameModeToggle.vue'
-import SearchGlance from '@/components/SearchGlance.vue'
+import { openGlance } from '@/services/appOverlays'
 
 // 共用 controls：譯名／原文切換 / clearHistory / addToSearch / clearSearch / search。
 // caller 用 prop 控制顯示哪些——SearchPanel 的切換在標籤列搜尋區的角落，這裡不顯示；
@@ -31,8 +31,7 @@ const emit = defineEmits<{
 const pageSearch = usePageSearch()
 const searchHref = ref('')
 // 預覽不換頁，搜尋框的內容留著；跟搜尋一樣按下當下才讀表單
-const glanceSrc = ref<string | null>(null)
-function openGlance(): void { glanceSrc.value = pageSearch.href() }
+function onGlance(): void { openGlance(pageSearch.href()) }
 function refreshHref(): void { searchHref.value = pageSearch.href() }
 watch(pageSearch.searchText, refreshHref, { immediate: true })
 
@@ -104,12 +103,11 @@ function onSearchAuxClick(e: MouseEvent): void {
         class="eqt-search-controls__text-btn eqt-search-controls__text-btn--icon"
         type="button"
         data-testid="search-glance"
-        :title="t('gallery.glance')"
-        :aria-label="t('gallery.glance')"
-        @click="openGlance"
+        :title="t('gallery.glanceHint')"
+        :aria-label="t('gallery.glanceHint')"
+        @click="onGlance"
       ><Eye aria-hidden="true" /></button>
     </div>
-    <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
   </div>
 </template>
 

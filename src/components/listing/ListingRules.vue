@@ -34,14 +34,13 @@ import { markEntriesOffPure, syncFromSearchPure, type TermEntry } from '@/servic
 import { prefixOf, pickOf, selectionOf, stepPick, type Selection } from '@/services/tagPick'
 import { loadMyTagsPalette, type MyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { useMyTagsPickLink } from '@/composables/useMyTagsPickLink'
-import { openRule, openRules, openSettings, rulesCollapsed, showRules } from '@/services/appOverlays'
+import { openGlance, openRule, openRules, openSettings, rulesCollapsed, showRules } from '@/services/appOverlays'
 import {
   lines, listingDockAlwaysVisible, listingMyTagsColorsEnabled, listingMyTagsMarksEnabled,
   listingMyTagsScoresEnabled, listingRulesPaused, listingTagSelectEnabled, listingTagsEnabled,
 } from '@/services/store'
 import { useEqtToast } from '@/composables/useEqtToast'
 import '@/styles/listing-rules.scss'
-import SearchGlance from '@/components/SearchGlance.vue'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 
 const { items, chips } = useListingRuleHost({ tagsEnabled: () => listingTagsEnabled.value })
@@ -473,9 +472,6 @@ const searchHref = computed(() => {
   url.searchParams.set('f_search', searchDraft.value)
   return url.href
 })
-// 預覽框裡的列表也有 dock，那裡不給預覽入口，免得一層套一層
-const showGlance = !inGlanceFrame
-const glanceSrc = ref<string | null>(null)
 // 關掉標籤選取時不攔任何事件，點標籤照原生行為；已經選了的一併清掉，不然標籤上的選取色會留著
 function listenTagEvents(enabled: boolean) {
   for (const name of capturedEvents) {
@@ -649,9 +645,10 @@ onBeforeUnmount(() => {
             <span class="eqt-listing-rules__separator" aria-hidden="true" />
             <a v-if="searchHref" class="eqt-listing-rules__search" :href="searchHref" target="_blank" rel="noopener noreferrer"><Search aria-hidden="true" />{{ t('tagbar.search') }}</a>
             <button v-else type="button" class="eqt-listing-rules__search" disabled><Search aria-hidden="true" />{{ t('tagbar.search') }}</button>
+            <!-- 預覽框裡的列表也有 dock，那裡不給預覽入口，免得一層套一層 -->
             <button
-              v-if="showGlance" type="button" class="eqt-listing-rules__glance" :disabled="!searchHref"
-              :title="t('gallery.glance')" :aria-label="t('gallery.glance')" @click="glanceSrc = searchHref"
+              v-if="!inGlanceFrame" type="button" class="eqt-listing-rules__glance" :disabled="!searchHref"
+              :title="t('gallery.glanceHint')" :aria-label="t('gallery.glanceHint')" @click="searchHref && openGlance(searchHref)"
             ><Eye aria-hidden="true" /></button>
           </template>
         </div>
@@ -666,5 +663,4 @@ onBeforeUnmount(() => {
       </div>
     </aside>
   </Teleport>
-  <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 </template>

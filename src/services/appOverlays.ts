@@ -1,5 +1,6 @@
 import { nextTick, ref, type InjectionKey } from 'vue'
 import { conditionsFromTerms, type MaterialCondition } from '@/services/listing/galleryRules'
+import { inGlanceFrame } from '@/utils/glanceFrame'
 
 export const showSettings = ref(false)
 export const initialSettingsTab = ref<string | null>(null)
@@ -44,4 +45,13 @@ export async function openEvrSettings(): Promise<void> {
 
 export function openSearchPopup(): void {
   showSearchPopup.value = true
+}
+
+/** 搜尋預覽框載入的網址；null 是關著 */
+export const glanceSrc = ref<string | null>(null)
+
+// 預覽框裡的頁面不再開預覽，免得一層套一層；入口按鈕在框內另外藏起來
+export function openGlance(href: string): void {
+  if (inGlanceFrame) return
+  glanceSrc.value = href
 }

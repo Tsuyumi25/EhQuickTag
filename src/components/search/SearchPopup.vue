@@ -2,6 +2,8 @@
 import { ref, shallowRef, watch, onMounted, computed } from 'vue'
 import { loadTagDb, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
 import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, type DblClickAction } from '@/services/store'
+import { openGlance } from '@/services/appOverlays'
+import { usePageSearch } from '@/composables/usePageSearch'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
 import { parseTerm, serializeEntry } from '@/services/search/searchSyntax'
@@ -64,6 +66,7 @@ const popupNsList = computed(() => selectedNs.value ? [selectedNs.value] : undef
 // 跟其他 popup 同套：onClickOutside + Escape + useScrollLock 一條龍，
 // 避免 SearchPopup 開啟時滾輪穿透到背景 EH 列表
 usePopupBehavior({ popupEl, onClose: () => emit('close') })
+const pageSearch = usePageSearch()
 
 // 自己一份說明面板狀態：在圖庫頁打開時，跟頁面 #gd5 那份互不干擾
 const intro = createIntroPanel()
@@ -143,7 +146,7 @@ function pressEntry(entry: TagEntry, key: Selection): void {
 }
 
 // === 背景雙擊 action ===
-// 白名單只走 search / searchNewTab / clearSearch；toggleEdit / openSearchPopup
+// 白名單只走 search / searchNewTab / glance / clearSearch；toggleEdit / openSearchPopup
 // 在 SearchPopup 內無語意（沒有 editing 態、已開啟），none 不動。
 //
 // 「背景」= popup 內非互動區域。用 closest(INTERACTIVE_SELECTOR) 過濾——
@@ -153,7 +156,7 @@ function pressEntry(entry: TagEntry, key: Selection): void {
 // dblclick 預設會選下層文字，即使 action 不執行也要 preventDefault 殺掉，
 // 否則背景雙擊冒出劃詞選單。contextmenu 同理對稱處理
 const BG_DBL_ALLOWED: ReadonlySet<DblClickAction> = new Set<DblClickAction>([
-  'search', 'searchNewTab', 'clearSearch',
+  'search', 'searchNewTab', 'glance', 'clearSearch',
 ])
 
 const INTERACTIVE_SELECTOR =
@@ -170,6 +173,10 @@ async function execBgDblClick(action: DblClickAction, newTabActive?: boolean): P
   if (!BG_DBL_ALLOWED.has(action)) return
   if (action === 'clearSearch') {
     emit('update:modelValue', '')
+  } else if (action === 'glance') {
+    // 預覽框蓋上來時點到的地方都在 popup 外面，本來就會把 popup 關掉；直接先關，讓預覽接手
+    openGlance(pageSearch.href())
+    emit('close')
   } else {
     await recordSubmitAndFlush()
     // 同 TagBar：旗標只跟 searchNewTab 走，其他 action 不帶
