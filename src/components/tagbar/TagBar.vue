@@ -10,7 +10,7 @@ import TagConfigPopup from './TagConfigPopup.vue'
 import UrlConfigPopup from './UrlConfigPopup.vue'
 import SearchGlance from '@/components/SearchGlance.vue'
 import type { Line, SpacerButton } from '@/types'
-import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarEnabled, showSearchPanel, separatorLineTextAlign, type DblClickAction } from '@/services/store'
+import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarEnabled, showSearchPanel, separatorLineTextAlign, searchPanelShowRaw, searchPanelTitleCase, type DblClickAction } from '@/services/store'
 import { openSettings, openSearchPopup } from '@/services/appOverlays'
 import { baseDragOptions, EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { recordSubmitAndFlush } from '@/services/search/searchSession'
@@ -211,7 +211,21 @@ const dragToolNames = computed(() => [
 
       <div v-if="showSearchPanel" class="eqt-tag-bar__search-area">
         <span class="eqt-tag-bar__search-area-label">{{ t('tagbar.searchPanel') }}</span>
-        <TagNameModeToggle class="eqt-tag-bar__search-area-corner" />
+        <!-- 原文狀態顯示的是搜尋語法本身，大小寫不能動，大小寫切換跟著停用。
+             兩種字疊在同一格，切換時寬度不跳 -->
+        <div class="eqt-tag-bar__search-area-corner">
+          <button
+            type="button"
+            class="eqt-tag-bar__search-area-corner-btn eqt-tag-bar__case-toggle"
+            :disabled="searchPanelShowRaw"
+            :title="t('tagbar.titleCase')"
+            @click="searchPanelTitleCase = !searchPanelTitleCase"
+          >
+            <span :class="{ 'eqt-tag-bar__case-hidden': !searchPanelTitleCase }">{{ t('tagbar.caseUpper') }}</span>
+            <span :class="{ 'eqt-tag-bar__case-hidden': searchPanelTitleCase }">{{ t('tagbar.caseLower') }}</span>
+          </button>
+          <TagNameModeToggle class="eqt-tag-bar__search-area-corner-btn" />
+        </div>
         <SearchPanel
           v-model="searchText"
           :editing="editing && tagBarEnabled"

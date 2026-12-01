@@ -180,27 +180,58 @@
     pointer-events: none;
   }
 
-  // 譯名／原文切換嵌在卡片右上角：只畫下緣與內側兩條框，朝外的角跟著卡片的圓角收，
-  // 朝內的左下角收大圓角。浮在卡片底色上，hover 用不透明的底色
+  // Caps 與譯名／原文切換嵌在卡片右上角：只畫下緣與內側兩條框，朝外的角跟著卡片的圓角收，
+  // 朝內的左下角收大圓角。兩顆共用這個外框，中間一條分隔線
   &__search-area-corner {
     position: absolute;
     top: 0;
     right: 0;
+    display: flex;
     height: 20px;
-    padding: 0 10px;
     border: 0 solid var(--eqt-border);
     border-bottom-width: var(--eqt-border-width);
     border-left-width: var(--eqt-border-width);
     border-radius: 0 calc(6px - var(--eqt-border-width)) 0 var(--eqt-radius-lg);
+    overflow: hidden;
+  }
+
+  // 浮在卡片底色上，hover 用不透明的底色
+  &__search-area-corner-btn {
+    padding: 0 10px;
+    border: 0;
     background: var(--eqt-bg-btn);
     color: var(--eqt-text);
+    font: inherit;
     font-size: var(--eqt-fs-sm);
     cursor: pointer;
     transition: var(--eqt-transition-base);
 
-    &:hover {
+    & + & {
+      border-left: var(--eqt-border-width) solid var(--eqt-border);
+    }
+
+    &:hover:not(:disabled) {
       background: var(--eqt-bg-btn-hover);
     }
+
+    &:disabled {
+      color: var(--eqt-text-hint);
+      cursor: default;
+    }
+  }
+
+  &__case-toggle {
+    display: inline-grid;
+    place-items: center;
+    line-height: 1;
+
+    > span {
+      grid-area: 1 / 1;
+    }
+  }
+
+  &__case-hidden {
+    visibility: hidden;
   }
 
   &__line-wrap {

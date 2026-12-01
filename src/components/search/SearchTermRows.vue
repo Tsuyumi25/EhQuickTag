@@ -31,7 +31,7 @@ import { t } from '@/composables/useI18n'
 import { baseDragOptions, EQT_TAGS_GROUP } from '@/utils/drag'
 import { useBilingualWrap } from '@/composables/useBilingualWrap'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
-import { searchPanelShowRaw } from '@/services/store'
+import { searchPanelShowRaw, searchPanelTitleCase } from '@/services/store'
 import type { TermEntry } from '@/services/search/sessionState'
 import type { IntroTag } from '@/composables/useIntroPanel'
 import type { TagButton } from '@/types'
@@ -118,7 +118,7 @@ const groups = computed<TermGroup[]>(() => {
       ? findEntryByNsTag(parsed.namespace, parsed.tag)
       : undefined
     // 沒有 namespace 的是自由文字或 uploader: 這類 qualifier，照原樣顯示
-    const zhText = prefixStr + (parsed.namespace ? friendlyName(zhEntry, parsed.tag) : parsed.tag)
+    const zhText = prefixStr + (parsed.namespace ? friendlyName(zhEntry, parsed.tag, searchPanelTitleCase.value ? 'title' : 'lower') : parsed.tag)
     const enText = literal
     const displayShort = searchPanelShowRaw.value ? enText : zhText
     const displayFull = literal

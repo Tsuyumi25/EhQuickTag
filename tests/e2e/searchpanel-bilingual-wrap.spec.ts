@@ -59,7 +59,7 @@ test('較寬的語言不一致時，整行不該提早換行', async ({ page }) 
   ).toBeVisible()
 
   const zh = await page.evaluate(READ_GROUP, '全年齡向作品')
-  const toggle = page.locator('.eqt-tag-bar__search-area-corner')
+  const toggle = page.locator('.eqt-tag-name-toggle')
   await toggle.click()
   await expect(page.locator(`.eqt-search-panel ${CHIP}`, { hasText: 'other:non-h' })).toBeVisible()
   const en = await page.evaluate(READ_GROUP, 'other:non-h')

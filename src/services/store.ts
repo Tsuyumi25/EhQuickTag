@@ -107,8 +107,11 @@ const INITIAL_SETTINGS = {
   // on: include 狀態用 status 綠色（忽略自定義 line-color）；off: 沿用 line-color（預設沿用既有行為）
   useAccentOnInclude: false,
   // SearchPanel chip 顯示原文（`f:futanari$` 這種 token literal）還是譯名。沒有譯名的標籤
-  // 在譯名狀態顯示首字大寫的乾淨名稱，所以英文也有兩種狀態可切。預設譯名狀態
+  // 在譯名狀態顯示底線換空白的乾淨名稱，所以英文也有兩種狀態可切。預設譯名狀態
   searchPanelShowRaw: false,
+  // 搜尋區目前的搜尋詞（不含歷史）用乾淨名稱顯示時，在全小寫與每個字首大寫之間切換；
+  // 拖到標籤列時按鈕名也跟著是這個寫法
+  searchPanelTitleCase: false,
   // 搜尋頁／收藏頁的標籤列（分組、按鈕行、編輯工具），跟下面的搜尋面板各自開關。
   // 兩個都關時原生搜尋列不被接管，設定改從 userscript manager 選單進；
   // 接管只在載入時決定，從兩個都關的狀態打開要重新整理才生效
@@ -221,6 +224,7 @@ export const buttonLineTextAlign = refs.buttonLineTextAlign
 export const separatorLineTextAlign = refs.separatorLineTextAlign
 export const useAccentOnInclude = refs.useAccentOnInclude
 export const searchPanelShowRaw = refs.searchPanelShowRaw
+export const searchPanelTitleCase = refs.searchPanelTitleCase
 export const tagBarEnabled      = refs.tagBarEnabled
 export const showSearchPanel    = refs.showSearchPanel
 export const tagLanguage = refs.tagLanguage

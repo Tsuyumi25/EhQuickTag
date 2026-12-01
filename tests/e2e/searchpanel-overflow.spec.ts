@@ -128,7 +128,7 @@ test('history + namespace group cells 不橫向溢出', async ({ page }) => {
   await expect(historyRow).toBeVisible()
   await expect(historyRow.getByRole('button')).toHaveCount(HISTORY_SEED.length)
   // active term chip mount 完才能保證 namespace group cells 在 DOM 內
-  await expect(page.locator('.eqt-search-panel').getByRole('button', { name: 'Demo active', exact: true })).toBeVisible()
+  await expect(page.locator('.eqt-search-panel').getByRole('button', { name: 'demo active', exact: true })).toBeVisible()
 
   await assertCellsFitsPanel(page, 'initial')
 })

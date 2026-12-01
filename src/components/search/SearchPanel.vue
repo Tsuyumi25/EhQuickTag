@@ -77,7 +77,7 @@ const visibleHistory = computed(() => {
 // 無條件算兩種文字：display 給 v-render，zh/en 給 chunkByMaxWidth 量測對齊
 //
 // 原文 = literal（保 suffix）徹底復現原生搜索欄字面。
-// 譯名 = `ns_label:名稱`（無 suffix），沒有譯名時名稱是首字大寫的英文。
+// 譯名 = `ns_label:名稱`（無 suffix），沒有譯名時名稱是全小寫的英文，不跟 Caps 切換。
 // literal 額外存著給 drag-clone 用
 function historyEntryTexts(positive: string): { display: string; zh: string; en: string; literal: string } {
   const parsed = parseTerm(positive)

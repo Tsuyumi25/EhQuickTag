@@ -7,6 +7,8 @@ import { localeNamesLanguage, type TagEntry } from '@/services/tags/tagDb'
 //
 // 所有顯示標籤名的 consumer 都走 translatedName，標籤語言的解析只有這一處。
 
+export type NameCase = 'lower' | 'title'
+
 export function useDisplayConfig() {
   // 譯名來源：中文出自 EhTagTranslation DB，日韓等 localeNames.ts 的譯名載入後才有，
   // English 不翻
@@ -30,12 +32,16 @@ export function useDisplayConfig() {
     return null
   }
 
-  /** 給人讀的標籤名：有譯名用譯名，沒有就把英文 tag 整理成首字大寫、底線換空白 */
-  function friendlyName(entry: TagEntry | undefined, tag: string): string {
+  /**
+   * 給人讀的標籤名：有譯名用譯名，沒有就把英文 tag 的底線換空白。
+   * lower 照 EH 原樣全小寫，title 每個字首都大寫
+   */
+  function friendlyName(entry: TagEntry | undefined, tag: string, nameCase: NameCase = 'lower'): string {
     const translated = translatedName(entry)
     if (translated) return translated
     const spaced = tag.replace(/_/g, ' ')
-    return spaced.charAt(0).toUpperCase() + spaced.slice(1)
+    if (nameCase === 'lower') return spaced
+    return spaced.split(' ').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ')
   }
 
   return { tagNameLang, zhDisplay, translatedName, friendlyName }
