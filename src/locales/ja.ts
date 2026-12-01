@@ -452,7 +452,6 @@ export default {
   'gallery.importNotGallery': 'ギャラリーの URL ではありません：{text}',
   'gallery.importClipboardEmpty': 'クリップボードが空です。',
   'gallery.clearSelection': '選択解除',
-  'gallery.clearShort': 'Clear',
   'gallery.addTags': 'タグを追加',
   'gallery.addShort': '追加',
   'gallery.sessionExpired': 'セッションの有効期限が切れました。ページを再読み込みして再ログインしてください。',

@@ -452,7 +452,6 @@ export default {
   'gallery.importNotGallery': 'Not a gallery URL: {text}',
   'gallery.importClipboardEmpty': 'The clipboard is empty.',
   'gallery.clearSelection': 'Clear selection',
-  'gallery.clearShort': 'Clear',
   'gallery.addTags': 'Add tags',
   'gallery.addShort': 'Add',
   'gallery.sessionExpired': 'Your session has expired. Please refresh the page to log in again.',

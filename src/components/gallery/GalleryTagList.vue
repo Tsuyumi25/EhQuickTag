@@ -584,7 +584,7 @@ watch(selection, () => {
       @click="onClearSelection"
     >
       <X :size="14" />
-      <span>{{ t('gallery.clearShort') }}</span>
+      <span>{{ t('common.clear') }}</span>
     </button>
 
     <!-- My Tags 一格兩用：左邊在封面位開編輯區，右邊照舊帶著選取開 /mytags -->

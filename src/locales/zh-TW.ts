@@ -452,7 +452,6 @@ export default {
   'gallery.importNotGallery': '剪貼簿裡的不是圖庫網址：{text}',
   'gallery.importClipboardEmpty': '剪貼簿是空的。',
   'gallery.clearSelection': '取消選取',
-  'gallery.clearShort': 'Clear',
   'gallery.addTags': '新增標籤',
   'gallery.addShort': '新增',
   'gallery.sessionExpired': '登入狀態已過期，請重新整理頁面後再試。',

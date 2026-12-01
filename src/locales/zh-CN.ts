@@ -452,7 +452,6 @@ export default {
   'gallery.importNotGallery': '剪贴板里的不是图库网址：{text}',
   'gallery.importClipboardEmpty': '剪贴板是空的。',
   'gallery.clearSelection': '取消选取',
-  'gallery.clearShort': 'Clear',
   'gallery.addTags': '新增标签',
   'gallery.addShort': '新增',
   'gallery.sessionExpired': '登录状态已过期，请刷新页面后重试。',

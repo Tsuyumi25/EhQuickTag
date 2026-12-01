@@ -452,7 +452,6 @@ export default {
   'gallery.importNotGallery': '갤러리 URL이 아닙니다: {text}',
   'gallery.importClipboardEmpty': '클립보드가 비어 있습니다.',
   'gallery.clearSelection': '선택 해제',
-  'gallery.clearShort': 'Clear',
   'gallery.addTags': '태그 추가',
   'gallery.addShort': '추가',
   'gallery.sessionExpired': '세션이 만료되었습니다. 페이지를 새로고침하여 다시 로그인하세요.',
