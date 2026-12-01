@@ -132,6 +132,7 @@ export default {
   // Common
   'common.itemColor': 'Button color',
   'common.back': 'Back',
+  'common.clear': 'Clear',
   'confirm.title': 'Confirm',
   'confirm.keep': 'Keep',
   'confirm.delete': 'Delete',

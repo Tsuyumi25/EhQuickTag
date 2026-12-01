@@ -132,6 +132,7 @@ export default {
   // Common
   'common.itemColor': 'ボタンの色',
   'common.back': '戻る',
+  'common.clear': 'クリア',
   'confirm.title': '確認',
   'confirm.keep': '残す',
   'confirm.delete': '削除',

@@ -132,6 +132,7 @@ export default {
   // Common
   'common.itemColor': '按鈕顏色',
   'common.back': '返回',
+  'common.clear': '取消',
   'confirm.title': '確認',
   'confirm.keep': '保留',
   'confirm.delete': '刪除',

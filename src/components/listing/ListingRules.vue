@@ -554,8 +554,11 @@ onBeforeUnmount(() => {
             <span class="eqt-listing-rules__separator" aria-hidden="true" />
           </template>
           <!-- 兩種 dock 都把取消選取放在選取數的左邊，跟它操作的東西貼在一起 -->
-          <button type="button" class="eqt-listing-rules__deselect" :disabled="selection.size === 0" @click="clearSelection">
-            <X aria-hidden="true" />{{ t('gallery.clearSelection') }}
+          <button
+            type="button" class="eqt-listing-rules__deselect" :title="t('gallery.clearSelection')"
+            :disabled="selection.size === 0" @click="clearSelection"
+          >
+            <X aria-hidden="true" />{{ t('common.clear') }}
           </button>
           <div
             class="eqt-listing-rules__search-menu"

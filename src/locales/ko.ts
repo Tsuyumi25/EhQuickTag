@@ -132,6 +132,7 @@ export default {
   // Common
   'common.itemColor': '버튼 색상',
   'common.back': '뒤로',
+  'common.clear': '지우기',
   'confirm.title': '확인',
   'confirm.keep': '유지',
   'confirm.delete': '삭제',
