@@ -246,6 +246,7 @@ function historyClass(positive: string): string {
       show-add-to-search
       show-clear-search
       show-search
+      show-glance
       @add-to-search="emit('addToSearch')"
       @search="emit('search')"
     />

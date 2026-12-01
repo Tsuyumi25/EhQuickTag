@@ -91,10 +91,12 @@ onBeforeUnmount(() => {
 <style lang="scss">
 @use '../styles/buttons' as *;
 
+// 列表 dock 也是 overlay 層、而且 teleport 到 body，排在 #eqt-app 後面；同一層會被它壓住，
+// 從 dock 打開的預覽得高一層
 .eqt-glance__backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--eqt-z-overlay);
+  z-index: var(--eqt-z-popover);
   background: var(--eqt-overlay);
 }
 
@@ -106,7 +108,7 @@ $glance-width: 90vw;
   top: 0;
   bottom: 0;
   left: 50%;
-  z-index: var(--eqt-z-overlay);
+  z-index: var(--eqt-z-popover);
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -124,7 +126,7 @@ $glance-width: 90vw;
   position: fixed;
   top: 8px;
   right: max(4px, calc((100vw - #{$glance-width}) / 4 - 15px));
-  z-index: var(--eqt-z-overlay);
+  z-index: var(--eqt-z-popover);
   display: flex;
   flex-direction: column;
   gap: 6px;

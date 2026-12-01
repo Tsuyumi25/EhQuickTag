@@ -41,6 +41,8 @@ import {
 } from '@/services/store'
 import { useEqtToast } from '@/composables/useEqtToast'
 import '@/styles/listing-rules.scss'
+import SearchGlance from '@/components/SearchGlance.vue'
+import { inGlanceFrame } from '@/utils/glanceFrame'
 
 const { items, chips } = useListingRuleHost({ tagsEnabled: () => listingTagsEnabled.value })
 // 圖庫規則是圖庫列表強化的一部分：關掉時規則也不套用，跟暫停一樣
@@ -471,6 +473,9 @@ const searchHref = computed(() => {
   url.searchParams.set('f_search', searchDraft.value)
   return url.href
 })
+// 預覽框裡的列表也有 dock，那裡不給預覽入口，免得一層套一層
+const showGlance = !inGlanceFrame
+const glanceSrc = ref<string | null>(null)
 // 關掉標籤選取時不攔任何事件，點標籤照原生行為；已經選了的一併清掉，不然標籤上的選取色會留著
 function listenTagEvents(enabled: boolean) {
   for (const name of capturedEvents) {
@@ -641,6 +646,10 @@ onBeforeUnmount(() => {
             <span class="eqt-listing-rules__separator" aria-hidden="true" />
             <a v-if="searchHref" class="eqt-listing-rules__search" :href="searchHref" target="_blank" rel="noopener noreferrer"><Search aria-hidden="true" />{{ t('tagbar.search') }}</a>
             <button v-else type="button" class="eqt-listing-rules__search" disabled><Search aria-hidden="true" />{{ t('tagbar.search') }}</button>
+            <button
+              v-if="showGlance" type="button" class="eqt-listing-rules__glance" :disabled="!searchHref"
+              :title="t('gallery.glance')" :aria-label="t('gallery.glance')" @click="glanceSrc = searchHref"
+            ><Eye aria-hidden="true" /></button>
           </template>
         </div>
         <!-- 規則頁開著時關的是規則頁，showRules 的 watch 會接著關 dock；兩種情況選取都會清掉。
@@ -654,4 +663,5 @@ onBeforeUnmount(() => {
       </div>
     </aside>
   </Teleport>
+  <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 </template>

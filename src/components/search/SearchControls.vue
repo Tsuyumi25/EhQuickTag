@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { BrushCleaning, Search, X } from '@lucide/vue'
+import { BrushCleaning, Eye, Search, X } from '@lucide/vue'
 import { enableHistory } from '@/services/store'
 import { clearSearch, clearHistory, recordSubmitAndFlush } from '@/services/search/searchSession'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { t } from '@/composables/useI18n'
 import TagNameModeToggle from './TagNameModeToggle.vue'
+import SearchGlance from '@/components/SearchGlance.vue'
 
 // 共用 controls：譯名／原文切換 / clearHistory / addToSearch / clearSearch / search。
 // caller 用 prop 控制顯示哪些——SearchPanel 的切換在標籤列搜尋區的角落，這裡不顯示；
@@ -17,6 +18,7 @@ defineProps<{
   showAddToSearch?: boolean
   showClearSearch?: boolean
   showSearch?: boolean
+  showGlance?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -28,6 +30,9 @@ const emit = defineEmits<{
 // 不是 reactive，游標移上去、focus、按下時各重讀一次，送出去的永遠是當下的表單
 const pageSearch = usePageSearch()
 const searchHref = ref('')
+// 預覽不換頁，搜尋框的內容留著；跟搜尋一樣按下當下才讀表單
+const glanceSrc = ref<string | null>(null)
+function openGlance(): void { glanceSrc.value = pageSearch.href() }
 function refreshHref(): void { searchHref.value = pageSearch.href() }
 watch(pageSearch.searchText, refreshHref, { immediate: true })
 
@@ -93,7 +98,17 @@ function onSearchAuxClick(e: MouseEvent): void {
         @click="onSearchClick"
         @auxclick="onSearchAuxClick"
       ><Search aria-hidden="true" /><span>{{ t('tagbar.search') }}</span></a>
+      <button
+        v-if="showGlance"
+        class="eqt-search-controls__text-btn eqt-search-controls__text-btn--icon"
+        type="button"
+        data-testid="search-glance"
+        :title="t('gallery.glance')"
+        :aria-label="t('gallery.glance')"
+        @click="openGlance"
+      ><Eye aria-hidden="true" /></button>
     </div>
+    <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
   </div>
 </template>
 
@@ -156,6 +171,11 @@ function onSearchAuxClick(e: MouseEvent): void {
     width: var(--eqt-fs-md);
     height: var(--eqt-fs-md);
     flex-shrink: 0;
+  }
+
+  &--icon {
+    width: 36px;
+    padding: 0;
   }
 }
 </style>
