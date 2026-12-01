@@ -615,7 +615,22 @@ export async function loadStore(): Promise<void> {
   loadAllSettings(parsed)
   // legacy migration：舊版單一 newTabActive / galleryNewTabActive 拆成左右各自
   // 的開關。首次以新版載入時把舊值播種到同 scope 兩側；新 key 一旦被存過就不再看舊值
-  const legacy = parsed as { newTabActive?: unknown; galleryNewTabActive?: unknown }
+  const legacy = parsed as {
+    newTabActive?: unknown
+    galleryNewTabActive?: unknown
+    searchPanelLangMode?: unknown
+    searchPanelShowZh?: unknown
+    searchPanelShowCJK?: unknown
+  }
+  // 舊版的搜尋面板分「跟著 UI 語言／中英切換／只顯示英文」三種模式，英文那面就是現在的原文。
+  // 明確選過只顯示英文、或在切換模式下停在英文的，升級後留在原文；
+  // 非中文介面沒動過的 auto 本來就只能看英文，改成新的乾淨名稱
+  if (!('searchPanelShowRaw' in parsed)) {
+    const showZh = typeof legacy.searchPanelShowZh === 'boolean' ? legacy.searchPanelShowZh : legacy.searchPanelShowCJK
+    const zhUi = (parsed.locale || detectLocale()).startsWith('zh')
+    const toggled = legacy.searchPanelLangMode === 'toggle' || (legacy.searchPanelLangMode !== 'english-only' && zhUi)
+    if (legacy.searchPanelLangMode === 'english-only' || (toggled && showZh === false)) refs.searchPanelShowRaw.value = true
+  }
   if (typeof legacy.newTabActive === 'boolean' && !('dblClickLeftNewTabActive' in parsed)) {
     refs.dblClickLeftNewTabActive.value = legacy.newTabActive
     refs.dblClickRightNewTabActive.value = legacy.newTabActive
