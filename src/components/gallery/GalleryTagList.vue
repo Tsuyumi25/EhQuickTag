@@ -24,10 +24,12 @@ import { batchVote, type VoteState } from '@/services/gallery/galleryVote'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { useGalleryHost, parseTaglistRoot, type GalleryTag } from '@/composables/useEhGalleryHost'
 import { useGalleryIntroPanel } from '@/composables/useIntroPanel'
-import { Settings, Search, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp, X, ExternalLink } from '@lucide/vue'
+import { Settings, Search, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp, X, ExternalLink, Eye } from '@lucide/vue'
 import { pickOf, selectionOf, stepPick, prefixOf, type TagPick, type Selection } from '@/services/tagPick'
 import GalleryAddInline from './GalleryAddInline.vue'
 import MyTagsEditor from '@/components/mytags/MyTagsEditor.vue'
+import GalleryGlance from './GalleryGlance.vue'
+import { inGlanceFrame } from '@/utils/glanceFrame'
 import { useFetchedMyTagsHost } from '@/composables/useFetchedMyTagsHost'
 import GalleryIntroPanel from './GalleryIntroPanel.vue'
 import GalleryTagListRows, { type GalleryTagListChip, type GalleryTagListGroup } from './GalleryTagListRows.vue'
@@ -373,6 +375,7 @@ function execGalleryDblClickAction(action: GalleryDblClickAction, newTabActive: 
     case 'none': return
     case 'search': onSearchCurrent(); return
     case 'searchNewTab': doSearchNewTab(newTabActive); return
+    case 'glance': if (showGlanceTrigger && searchHref.value) openGlance(); return
     case 'vote': onSendBatchVotes(); return
     case 'clearSelection': onClearSelection(); return
     case 'openAdd': showAddPopup.value = !showAddPopup.value; return
@@ -411,6 +414,16 @@ const searchHref = computed(buildSearchUrl)
 function clearAfterOpen(event: MouseEvent): void {
   if (event.type === 'auxclick' && event.button !== 1) return
   setTimeout(onClearSelection)
+}
+
+// 搜尋預覽：框內也是圖庫頁時不給入口，免得一層套一層
+const showGlanceTrigger = !inGlanceFrame
+const glanceSrc = ref<string | null>(null)
+
+// 跟搜尋一樣，送出這次選取就清掉；網址先存下來再清，清完 searchHref 就變 null 了
+function openGlance(): void {
+  glanceSrc.value = searchHref.value
+  onClearSelection()
 }
 
 function onSearchCurrent(): void {
@@ -535,26 +548,37 @@ watch(selection, () => {
        vote 跟 search 隔開），中間夾 add / 導入 / wiki 與 clear / My Tags / settings。
        導入讀剪貼簿裡的圖庫網址 -->
   <div v-else class="eqt-gallery-actions">
-    <a
-      v-if="searchHref"
-      class="eqt-gallery-actions__btn eqt-gallery-actions__btn--search"
-      :href="searchHref"
-      target="_blank"
-      rel="noopener"
-      @click="clearAfterOpen"
-      @auxclick="clearAfterOpen"
-    >
-      <span class="eqt-gallery-actions__status">
-        <Search :size="16" /><span class="eqt-gallery-actions__count">{{ selectedCount }}</span>
-      </span>
-      <span>{{ t('tagbar.search') }}</span>
-    </a>
-    <button v-else type="button" class="eqt-gallery-actions__btn eqt-gallery-actions__btn--search" disabled>
-      <span class="eqt-gallery-actions__status">
-        <Search :size="16" /><span class="eqt-gallery-actions__count">0</span>
-      </span>
-      <span>{{ t('tagbar.search') }}</span>
-    </button>
+    <!-- 搜尋格是一顆上下切兩半的按鈕：上半預覽、下半搜尋；選取數量是掛在右上角的 badge。
+         外層多包一層，badge 才能超出按鈕外框，不被按鈕裁圓角用的 overflow 切掉 -->
+    <div class="eqt-gallery-actions__search">
+      <div class="eqt-gallery-actions__search-group" :class="{ 'eqt-gallery-actions__search-group--disabled': !searchHref }">
+        <button
+          v-if="showGlanceTrigger"
+          type="button"
+          class="eqt-gallery-actions__glance"
+          :title="t('gallery.glance')"
+          :disabled="!searchHref"
+          @click="openGlance"
+        >
+          <Eye :size="14" />{{ t('gallery.glanceLabel') }}
+        </button>
+        <a
+          v-if="searchHref"
+          class="eqt-gallery-actions__search-main"
+          :href="searchHref"
+          target="_blank"
+          rel="noopener"
+          @click="clearAfterOpen"
+          @auxclick="clearAfterOpen"
+        >
+          <Search :size="14" />{{ t('tagbar.search') }}
+        </a>
+        <button v-else type="button" class="eqt-gallery-actions__search-main" disabled>
+          <Search :size="14" />{{ t('tagbar.search') }}
+        </button>
+      </div>
+      <span v-if="selectedCount" class="eqt-gallery-actions__search-badge">{{ selectedCount }}</span>
+    </div>
 
     <button
       type="button"
@@ -671,4 +695,5 @@ watch(selection, () => {
     @close="showAddPopup = false"
   />
   <GalleryIntroPanel />
+  <GalleryGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 </template>

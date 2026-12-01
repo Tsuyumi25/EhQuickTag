@@ -76,10 +76,11 @@ const SELECTIONS: readonly Selection[] = ['positive', 'negative', 'or']
 // 完全不同的分派器）
 // vote / clearSelection / openAdd 直接引用 action bar 按鈕已有的 gallery.* label
 // key，避免 dropdown 選項跟按鈕本身翻譯不一致；search / searchNewTab / none 沿用
-// tagbar dblclick 已有的通用 key
+// tagbar dblclick 已有的通用 key，glance 跟它們排成同一組「搜尋（…）」
 export const GALLERY_DBL_CLICK_ACTIONS = [
   { id: 'search',         labelKey: 'settings.actionSearchCurrent' },
   { id: 'searchNewTab',   labelKey: 'settings.actionSearchNewTab' },
+  { id: 'glance',         labelKey: 'settings.actionSearchGlance' },
   { id: 'vote',           labelKey: 'gallery.vote' },
   { id: 'clearSelection', labelKey: 'gallery.clearSelection' },
   { id: 'openAdd',        labelKey: 'gallery.addTags' },

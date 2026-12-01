@@ -5,7 +5,7 @@ test('搜尋是帶著選取詞的連結，中鍵在背景開新分頁後才清�
   await injectGalleryUserscript(page)
   const chips = page.locator('.eqt-gallery-chip')
   await expect(chips.first()).toBeVisible()
-  const search = page.locator('.eqt-gallery-actions__btn--search')
+  const search = page.locator('.eqt-gallery-actions__search-main')
   await expect(search).toBeDisabled()
 
   await chips.nth(0).locator('.eqt-gallery-chip__body').click()
