@@ -50,8 +50,12 @@ export function openSearchPopup(): void {
 /** 搜尋預覽框載入的網址；null 是關著 */
 export const glanceSrc = ref<string | null>(null)
 
-// 預覽框裡的頁面不再開預覽，免得一層套一層；入口按鈕在框內另外藏起來
+// 預覽框裡不再開一層框：已經是在看預覽了，「預覽」就等於在框裡直接搜過去。
+// 雙擊動作、搜尋 popup 背景雙擊在框裡也走得到這裡；可見的預覽按鈕在框內另外藏起來
 export function openGlance(href: string): void {
-  if (inGlanceFrame) return
+  if (inGlanceFrame) {
+    location.href = href
+    return
+  }
   glanceSrc.value = href
 }

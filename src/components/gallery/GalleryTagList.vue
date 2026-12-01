@@ -369,7 +369,7 @@ function execGalleryDblClickAction(action: GalleryDblClickAction, newTabActive: 
     case 'none': return
     case 'search': onSearchCurrent(); return
     case 'searchNewTab': doSearchNewTab(newTabActive); return
-    case 'glance': if (!inGlanceFrame && searchHref.value) glanceAndClear(); return
+    case 'glance': if (searchHref.value) glanceAndClear(); return
     case 'vote': onSendBatchVotes(); return
     case 'clearSelection': onClearSelection(); return
     case 'openAdd': showAddPopup.value = !showAddPopup.value; return
