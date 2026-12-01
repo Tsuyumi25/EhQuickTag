@@ -35,7 +35,7 @@ test('導入標籤按命名空間分列、去重，候選不預先選取且只�
     route.fulfill({ contentType: 'text/html', body: other })
   ))
 
-  const importBtn = page.locator('.eqt-gallery-actions__btn--import')
+  const importBtn = page.locator('.eqt-gallery-actions__split-btn--import')
   await setClipboard(page, 'https://e-hentai.org/g/1002/bbbbbbbbbb/')
   await importBtn.click()
 
@@ -86,15 +86,16 @@ test('剪貼簿裡不是圖庫網址時，toast 回顯實際讀到的文字，�
     return route.abort()
   })
   await setClipboard(page, '  not a gallery link  ')
-  await page.locator('.eqt-gallery-actions__btn--import').click()
+  await page.locator('.eqt-gallery-actions__split-btn--import').click()
   await expect(page.locator('.Vue-Toastification__toast')).toContainText('剪貼簿裡的不是圖庫網址：not a gallery link')
   expect(fetched).toBe(false)
 })
 
-test('導入按鈕跟新增標籤同一列、均分寬度', async ({ page }) => {
+test('導入跟新增是同一格的兩半、均分寬度', async ({ page }) => {
   await injectGalleryUserscript(page)
-  const importBox = (await page.locator('.eqt-gallery-actions__btn--import').boundingBox())!
-  const add = (await page.locator('.eqt-gallery-actions__btn--add').boundingBox())!
-  expect(importBox.width).toBeCloseTo(add.width, 0)
+  const importBox = (await page.locator('.eqt-gallery-actions__split-btn--import').boundingBox())!
+  const add = (await page.locator('.eqt-gallery-actions__split-btn--add').boundingBox())!
+  // 後半多一條 2px 的分隔線（btn-split-item 的左框），其餘均分
+  expect(Math.abs(importBox.width - add.width)).toBeLessThanOrEqual(2)
   expect(importBox.y).toBeCloseTo(add.y, 0)
 })

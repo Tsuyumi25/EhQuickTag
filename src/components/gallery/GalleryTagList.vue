@@ -24,11 +24,12 @@ import { batchVote, type VoteState } from '@/services/gallery/galleryVote'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { useGalleryHost, parseTaglistRoot, type GalleryTag } from '@/composables/useEhGalleryHost'
 import { useGalleryIntroPanel } from '@/composables/useIntroPanel'
-import { Settings, Search, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp, X, ExternalLink, Eye } from '@lucide/vue'
+import { Settings, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp, X, ExternalLink } from '@lucide/vue'
 import { pickOf, selectionOf, stepPick, prefixOf, type TagPick, type Selection } from '@/services/tagPick'
 import GalleryAddInline from './GalleryAddInline.vue'
 import MyTagsEditor from '@/components/mytags/MyTagsEditor.vue'
 import SearchGlance from '@/components/SearchGlance.vue'
+import GallerySearchBlock from './GallerySearchBlock.vue'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 import { useFetchedMyTagsHost } from '@/composables/useFetchedMyTagsHost'
 import GalleryIntroPanel from './GalleryIntroPanel.vue'
@@ -245,6 +246,8 @@ const positiveCount = computed(() =>
   [...selection.value.values()].filter(v => v === 'positive').length)
 const negativeCount = computed(() =>
   [...selection.value.values()].filter(v => v === 'negative').length)
+const orCount = computed(() =>
+  [...selection.value.values()].filter(v => v === 'or').length)
 const selectedCount = computed(() => selection.value.size)
 
 const votePending = ref(false)
@@ -542,74 +545,55 @@ watch(selection, () => {
     @close="leaveMyTags"
   />
   <!-- Action 區：search 左跨 2 列、vote 右跨 2 列（兩個大方塊，物理距離把誤觸代價較高的
-       vote 跟 search 隔開），中間夾 add / 導入 / wiki 與 clear / My Tags / settings。
-       導入讀剪貼簿裡的圖庫網址 -->
+       vote 跟 search 隔開）。search 那塊右上角切出預覽；中間上排是新增＋導入 / wiki，
+       下排是 My Tags / settings，clear 夾在 search 與它們之間。導入讀剪貼簿裡的圖庫網址 -->
   <div v-else class="eqt-gallery-actions">
-    <!-- 搜尋格是一顆上下切兩半的按鈕：上半預覽、下半搜尋；選取數量是掛在右上角的 badge。
-         外層多包一層，badge 才能超出按鈕外框，不被按鈕裁圓角用的 overflow 切掉 -->
-    <div class="eqt-gallery-actions__search">
-      <div class="eqt-gallery-actions__search-group" :class="{ 'eqt-gallery-actions__search-group--disabled': !searchHref }">
-        <button
-          v-if="showGlanceTrigger"
-          type="button"
-          class="eqt-gallery-actions__glance"
-          :title="t('gallery.glance')"
-          :disabled="!searchHref"
-          @click="openGlance"
-        >
-          <Eye :size="14" />{{ t('gallery.glanceLabel') }}
-        </button>
-        <a
-          v-if="searchHref"
-          class="eqt-gallery-actions__search-main"
-          :href="searchHref"
-          target="_blank"
-          rel="noopener"
-          @click="clearAfterOpen"
-          @auxclick="clearAfterOpen"
-        >
-          <Search :size="14" />{{ t('tagbar.search') }}
-        </a>
-        <button v-else type="button" class="eqt-gallery-actions__search-main" disabled>
-          <Search :size="14" />{{ t('tagbar.search') }}
-        </button>
-      </div>
-      <span v-if="selectedCount" class="eqt-gallery-actions__search-badge">{{ selectedCount }}</span>
+    <GallerySearchBlock
+      :href="searchHref"
+      :positive="positiveCount"
+      :or="orCount"
+      :negative="negativeCount"
+      :glance="showGlanceTrigger"
+      @open="clearAfterOpen"
+      @glance="openGlance"
+    />
+
+    <!-- 新增與導入都是往這本加標籤，切成同一格的兩半，跟下排 My Tags 那格對齊 -->
+    <div class="eqt-gallery-actions__split eqt-gallery-actions__split--add">
+      <button
+        type="button"
+        class="eqt-gallery-actions__split-btn eqt-gallery-actions__split-btn--half eqt-gallery-actions__split-btn--add"
+        :title="t('gallery.addTags')"
+        @click="showAddPopup = !showAddPopup"
+      >
+        <TagPlus :size="14" />
+        <span>{{ t('gallery.addShort') }}</span>
+      </button>
+      <button
+        type="button"
+        class="eqt-gallery-actions__split-btn eqt-gallery-actions__split-btn--half eqt-gallery-actions__split-btn--import"
+        :title="t('gallery.importHint')"
+        :disabled="importBusy"
+        @click="importFromClipboard"
+      >
+        <ClipboardPaste :size="14" />
+        <span>{{ t('gallery.importShort') }}</span>
+      </button>
     </div>
 
     <button
       type="button"
-      class="eqt-gallery-actions__btn eqt-gallery-actions__btn--add"
-      :title="t('gallery.addTags')"
-      @click="showAddPopup = !showAddPopup"
-    >
-      <TagPlus :size="14" />
-      <span>{{ t('gallery.addTags') }}</span>
-    </button>
-
-    <button
-      type="button"
-      class="eqt-gallery-actions__btn eqt-gallery-actions__btn--import"
-      :title="t('gallery.importHint')"
-      :disabled="importBusy"
-      @click="importFromClipboard"
-    >
-      <ClipboardPaste :size="14" />
-      <span>{{ t('gallery.import') }}</span>
-    </button>
-
-    <button
-      type="button"
       class="eqt-gallery-actions__btn eqt-gallery-actions__btn--clear"
+      :title="t('gallery.clearSelection')"
       :disabled="selectedCount === 0"
       @click="onClearSelection"
     >
       <X :size="14" />
-      <span>{{ t('gallery.clearSelection') }}</span>
+      <span>{{ t('gallery.clearShort') }}</span>
     </button>
 
     <!-- My Tags 一格兩用：左邊在封面位開編輯區，右邊照舊帶著選取開 /mytags -->
-    <div class="eqt-gallery-actions__split">
+    <div class="eqt-gallery-actions__split eqt-gallery-actions__split--mytags">
       <button
         type="button"
         class="eqt-gallery-actions__split-btn eqt-gallery-actions__split-btn--panel"
