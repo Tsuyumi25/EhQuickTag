@@ -149,13 +149,17 @@
   // 「我這次搜的東西 + 怎麼新增」這件事的容器。
   // 左上角嵌著標題、右上角嵌著譯名／原文切換，兩格都從卡片外框裡切出來
   &__search-area {
+    // 卡片圓角與角落格子的高度：兩個角落都要跟著這兩個值收，集中在這裡
+    --eqt-search-area-radius: calc(var(--eqt-radius-sm) * 2);
+    --eqt-search-area-corner-h: calc(var(--eqt-row-h) - 4px);
+
     position: relative;
     // top padding 讓出兩個角落格子的高度（再留一點間距），內容從它們下面開始排，
     // 第一排標籤再長也不會被蓋住
-    padding: 24px 6px 6px;
+    padding: var(--eqt-row-h) 6px 6px;
     margin-top: 6px;
     border: var(--eqt-border-width) solid var(--eqt-border);
-    border-radius: 6px;
+    border-radius: var(--eqt-search-area-radius);
     background: var(--eqt-bg);
   }
 
@@ -167,12 +171,12 @@
     left: 0;
     display: flex;
     align-items: center;
-    height: 20px;
+    height: var(--eqt-search-area-corner-h);
     padding: 0 10px;
     border: 0 solid var(--eqt-border);
     border-right-width: var(--eqt-border-width);
     border-bottom-width: var(--eqt-border-width);
-    border-radius: calc(6px - var(--eqt-border-width)) 0 var(--eqt-radius-lg) 0;
+    border-radius: calc(var(--eqt-search-area-radius) - var(--eqt-border-width)) 0 var(--eqt-radius-lg) 0;
     color: var(--eqt-text-hint);
     font-size: var(--eqt-fs-sm);
     line-height: 1;
@@ -180,18 +184,18 @@
     pointer-events: none;
   }
 
-  // Caps 與譯名／原文切換嵌在卡片右上角：只畫下緣與內側兩條框，朝外的角跟著卡片的圓角收，
+  // 大小寫與譯名／原文切換嵌在卡片右上角：只畫下緣與內側兩條框，朝外的角跟著卡片的圓角收，
   // 朝內的左下角收大圓角。兩顆共用這個外框，中間一條分隔線
   &__search-area-corner {
     position: absolute;
     top: 0;
     right: 0;
     display: flex;
-    height: 20px;
+    height: var(--eqt-search-area-corner-h);
     border: 0 solid var(--eqt-border);
     border-bottom-width: var(--eqt-border-width);
     border-left-width: var(--eqt-border-width);
-    border-radius: 0 calc(6px - var(--eqt-border-width)) 0 var(--eqt-radius-lg);
+    border-radius: 0 calc(var(--eqt-search-area-radius) - var(--eqt-border-width)) 0 var(--eqt-radius-lg);
     overflow: hidden;
   }
 

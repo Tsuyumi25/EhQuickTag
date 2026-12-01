@@ -36,12 +36,12 @@ export const nsToShort = (ns: string): string | undefined => NS_TO_SHORT[ns] as 
 
 /**
  * 判斷 row 該採用 short 或 long 命名空間表記。
- * 既有 namespaceRaw 不同於 namespace（顯式短碼）→ short；否則 fallback default。
+ * 既有 namespaceRaw 不同於 namespace（顯式短碼）→ short；同形 → long；還沒有表記時一律 short。
  */
-export function rowPrefersShort(token: SearchTerm, defaultNsFormat: 'long' | 'short'): boolean {
+export function rowPrefersShort(token: SearchTerm): boolean {
   return token.namespace && token.namespaceRaw
     ? token.namespaceRaw !== token.namespace
-    : defaultNsFormat === 'short'
+    : true
 }
 
 export function applyPrefix(token: SearchTerm, prefix: Prefix): SearchTerm {
@@ -66,7 +66,7 @@ export function applyColonPrefix(token: SearchTerm, value: string): SearchTerm {
   }
   if (value.startsWith('ns:')) {
     const ns = value.slice(3)
-    const prefersShort = rowPrefersShort(token, 'short')
+    const prefersShort = rowPrefersShort(token)
     return {
       ...token,
       qualifier: null,
@@ -97,7 +97,7 @@ export interface SuggestionEntry { ns: string; raw: string }
 
 /** 從建議清單挑標籤：沿用 row 既有的 namespace 表記（沒有就縮寫），沒有後綴時補 `$` */
 export function applySuggestionPick(token: SearchTerm, entry: SuggestionEntry): SearchTerm {
-  const prefersShort = rowPrefersShort(token, 'short')
+  const prefersShort = rowPrefersShort(token)
   return {
     ...token,
     namespace: entry.ns,

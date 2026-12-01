@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { searchPanelShowRaw, effectiveTagLanguage } from '@/services/store'
+import { searchPanelShowRaw, effectiveTagLanguage, type TagLanguage } from '@/services/store'
 import { t } from '@/composables/useI18n'
 
 // 按鈕寫標籤語言本身的名字，對照「原文」；兩種狀態疊在同一格，切換時寬度不跳。
 // 外觀由使用的地方給 class 決定
-const LANG_LABEL: Record<string, string> = { 'zh-Hans': '中文', 'zh-Hant': '中文', ja: '日本語', ko: '한국어', en: 'English' }
+const LANG_LABEL: Record<Exclude<TagLanguage, 'auto'>, string> = { 'zh-Hans': '中文', 'zh-Hant': '中文', ja: '日本語', ko: '한국어', en: 'English' }
 
 function toggle(): void {
   searchPanelShowRaw.value = !searchPanelShowRaw.value

@@ -299,29 +299,26 @@ describe('getColonPrefixValue', () => {
 
 describe('rowPrefersShort', () => {
   test.prop([searchTermArb])(
-    'namespace 為 null 時跟著 defaultNsFormat 走',
+    'namespace 為 null 時一律縮寫',
     (token) => {
       fc.pre(!token.namespace)
-      expect(rowPrefersShort(token, 'long')).toBe(false)
-      expect(rowPrefersShort(token, 'short')).toBe(true)
+      expect(rowPrefersShort(token)).toBe(true)
     },
   )
 
   test.prop([searchTermArb])(
-    'namespace = namespaceRaw（同 form）→ 永遠 false（不論 defaultNsFormat）',
+    'namespace = namespaceRaw（同 form）→ false',
     (token) => {
       fc.pre(!!token.namespace && token.namespace === token.namespaceRaw)
-      expect(rowPrefersShort(token, 'long')).toBe(false)
-      expect(rowPrefersShort(token, 'short')).toBe(false)
+      expect(rowPrefersShort(token)).toBe(false)
     },
   )
 
   test.prop([searchTermArb])(
-    'namespace ≠ namespaceRaw（用 short alias）→ 永遠 true',
+    'namespace ≠ namespaceRaw（用 short alias）→ true',
     (token) => {
       fc.pre(!!token.namespace && !!token.namespaceRaw && token.namespace !== token.namespaceRaw)
-      expect(rowPrefersShort(token, 'long')).toBe(true)
-      expect(rowPrefersShort(token, 'short')).toBe(true)
+      expect(rowPrefersShort(token)).toBe(true)
     },
   )
 })
