@@ -18,6 +18,7 @@ import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import type { Selection } from '@/services/tagPick'
 import SearchTermRows, { TERM_STATE_CLASS } from '@/components/search/SearchTermRows.vue'
 import SearchControls from '@/components/search/SearchControls.vue'
+import { inGlanceFrame } from '@/utils/glanceFrame'
 import { TagState, type TagButton } from '@/types'
 
 const props = defineProps<{
@@ -246,7 +247,7 @@ function historyClass(positive: string): string {
       show-add-to-search
       show-clear-search
       show-search
-      show-glance
+      :show-glance="!inGlanceFrame"
       @add-to-search="emit('addToSearch')"
       @search="emit('search')"
     />

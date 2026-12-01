@@ -6,6 +6,7 @@ import { loadSessionHistory } from '@/services/search/searchSession'
 import { createAnchor } from '@/utils/createAnchor'
 import { bindFontVariables } from '@/utils/fontVariables'
 import { loadTagDb } from '@/services/tags/tagDb'
+import { inGlanceFrame } from '@/utils/glanceFrame'
 import { loadTagCount } from '@/services/tags/tagCount'
 import { loadTagWiki, WikiSchemaMismatchError } from '@/services/tags/tagWiki'
 import { loadCjkDict } from '@/services/tags/cjkDict'
@@ -75,5 +76,7 @@ import '@/styles/toast-overrides.scss'
   app.mount(appContainer)
   registerMenuCommands()
 
-  startAutoSave()
+  // 設定與標籤列配置是整包寫回同一份存檔、各頁之間不同步。預覽框裡也掛著標籤列，
+  // 讓它也存的話，框裡跟外層頁面誰後寫誰就把另一邊整包蓋掉；框裡的改動只活到框關掉為止
+  if (!inGlanceFrame) startAutoSave()
 })()

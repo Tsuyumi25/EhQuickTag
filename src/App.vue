@@ -21,14 +21,14 @@ import { refreshMyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { t } from '@/composables/useI18n'
 import { evrInstalled } from '@/utils/evr'
-import { inGlanceFrame, forwardGlanceEscape } from '@/utils/glanceFrame'
+import { inGlanceFrame, forwardGlanceEscape, keepResultsInView } from '@/utils/glanceFrame'
 import { mpvGalleryUrl } from '@/services/reader/mpvGallery'
 
 useGalleryRuleStore()
-// 標籤列與搜尋面板各自開關，共用同一個接管點；兩個都關才讓原生搜尋列原封不動。
-// 預覽框只是瞄一眼結果，不掛標籤列，也少一個會把配置整包寫回存檔的實例
-const tagBarHost = !inGlanceFrame && (tagBarEnabled.value || showSearchPanel.value) ? useEhTagBarHost() : null
+// 標籤列與搜尋面板各自開關，共用同一個接管點；兩個都關才讓原生搜尋列原封不動
+const tagBarHost = tagBarEnabled.value || showSearchPanel.value ? useEhTagBarHost() : null
 if (inGlanceFrame) forwardGlanceEscape()
+if (inGlanceFrame && tagBarHost) keepResultsInView(tagBarHost.anchor)
 const galleryHost = taggingEnhancerEnabled.value ? useEhGalleryHost() : null
 const myTagsHost = myTagsEnhancerEnabled.value ? useEhMyTagsHost() : null
 const pageSearch = usePageSearch()

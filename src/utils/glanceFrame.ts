@@ -18,3 +18,28 @@ export function forwardGlanceEscape(): void {
     window.parent.postMessage(GLANCE_CLOSE_MESSAGE, location.origin)
   })
 }
+
+const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'mousedown'] as const
+// 標籤列掛上之後，譯名、歷史陸續載入還會再長高幾次；過了這段時間還在變高的，多半是使用者自己展開了什麼
+const SETTLE_MS = 5000
+
+/**
+ * 框內的搜尋頁：標籤列晚一拍才長出來，會把結果列表往下擠。框是拿來看結果的，
+ * 所以 grower 每次長高都把列表（.itg，縮圖、列表各種顯示模式都是這個 class）重新對齊到框頂，
+ * 直到使用者自己捲動或點了頁面、或是過了 SETTLE_MS 為止。只捲框自己的 window，scrollIntoView 會連外層頁面一起捲
+ */
+export function keepResultsInView(grower: HTMLElement): void {
+  const list = document.querySelector<HTMLElement>('.itg')
+  if (!list) return
+  const observer = new ResizeObserver(() => {
+    window.scrollTo({ top: list.getBoundingClientRect().top + window.scrollY })
+  })
+  observer.observe(grower)
+  const timer = setTimeout(stop, SETTLE_MS)
+  function stop(): void {
+    clearTimeout(timer)
+    observer.disconnect()
+    for (const name of USER_SCROLL_EVENTS) window.removeEventListener(name, stop, true)
+  }
+  for (const name of USER_SCROLL_EVENTS) window.addEventListener(name, stop, { capture: true, passive: true })
+}
