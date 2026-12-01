@@ -38,3 +38,11 @@ export function prefixOf(selection: Selection): '' | '-' | '~' {
   if (selection === 'or') return '~'
   return ''
 }
+
+export type SelectionCounts = Record<Selection, number>
+
+export function countSelections(selections: Iterable<Selection>): SelectionCounts {
+  const counts: SelectionCounts = { positive: 0, negative: 0, or: 0 }
+  for (const s of selections) counts[s]++
+  return counts
+}

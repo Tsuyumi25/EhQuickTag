@@ -25,7 +25,7 @@ import { useEqtToast } from '@/composables/useEqtToast'
 import { useGalleryHost, parseTaglistRoot, type GalleryTag } from '@/composables/useEhGalleryHost'
 import { useGalleryIntroPanel } from '@/composables/useIntroPanel'
 import { Settings, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp, X, ExternalLink } from '@lucide/vue'
-import { pickOf, selectionOf, stepPick, prefixOf, type TagPick, type Selection } from '@/services/tagPick'
+import { countSelections, pickOf, selectionOf, stepPick, prefixOf, type TagPick, type Selection } from '@/services/tagPick'
 import GalleryAddInline from './GalleryAddInline.vue'
 import MyTagsEditor from '@/components/mytags/MyTagsEditor.vue'
 import GallerySearchBlock from './GallerySearchBlock.vue'
@@ -241,12 +241,7 @@ function nsRank(ns: string): number {
   return at < 0 ? DEFAULT_NS_ORDER.length : at
 }
 
-const positiveCount = computed(() =>
-  [...selection.value.values()].filter(v => v === 'positive').length)
-const negativeCount = computed(() =>
-  [...selection.value.values()].filter(v => v === 'negative').length)
-const orCount = computed(() =>
-  [...selection.value.values()].filter(v => v === 'or').length)
+const selectionCounts = computed(() => countSelections(selection.value.values()))
 const selectedCount = computed(() => selection.value.size)
 
 const votePending = ref(false)
@@ -545,12 +540,10 @@ watch(selection, () => {
   <div v-else class="eqt-gallery-actions">
     <GallerySearchBlock
       :href="searchHref"
-      :positive="positiveCount"
-      :or="orCount"
-      :negative="negativeCount"
-      :glance="!inGlanceFrame"
+      :counts="selectionCounts"
+      :show-glance="!inGlanceFrame"
       @open="clearAfterOpen"
-      @glance="glanceAndClear"
+      @open-glance="glanceAndClear"
     />
 
     <!-- 新增與導入都是往這本加標籤，切成同一格的兩半，跟下排 My Tags 那格對齊 -->
@@ -654,10 +647,10 @@ watch(selection, () => {
     >
       <span class="eqt-gallery-actions__tally">
         <span class="eqt-gallery-actions__status">
-          <ThumbsUp :size="13" /><span class="eqt-gallery-actions__count">{{ positiveCount }}</span>
+          <ThumbsUp :size="13" /><span class="eqt-gallery-actions__count">{{ selectionCounts.positive }}</span>
         </span>
         <span class="eqt-gallery-actions__status">
-          <ThumbsDown :size="13" /><span class="eqt-gallery-actions__count">{{ negativeCount }}</span>
+          <ThumbsDown :size="13" /><span class="eqt-gallery-actions__count">{{ selectionCounts.negative }}</span>
         </span>
       </span>
       <span>{{ t('gallery.vote') }}</span>

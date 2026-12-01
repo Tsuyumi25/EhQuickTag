@@ -300,16 +300,21 @@ $eqt-gallery-column-gap: 6px;
 }
 
 // search / vote 兩個大方塊跨兩列，把誤觸代價較高的 vote 從 search 拉開。search 那塊右上角
-// 切出預覽，寬度是新增／導入那欄的 0.8，左邊固定 64px，縮掉的部分全由預覽吸收；clear 夾在
+// 切出預覽，寬度是新增／導入那欄的 0.8，左邊固定一個方塊寬，縮掉的部分全由預覽吸收；clear 夾在
 // search 旁邊，中間上排新增／導入 + wiki，下排 My Tags + settings
 .eqt-gallery-actions {
+  // 縫寬與方塊寬：GallerySearchBlock 讀同一組值去切 L 形，改這裡兩邊一起變
+  --eqt-gallery-actions-gap: 5px;
+  --eqt-gallery-actions-block: 64px;
+
   flex: none;
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) 64px minmax(0, 1fr) auto 64px;
+  grid-template-columns:
+    minmax(0, 0.8fr) var(--eqt-gallery-actions-block) minmax(0, 1fr) auto var(--eqt-gallery-actions-block);
   grid-template-areas:
     "search clear add wiki vote"
     "search clear mytags settings vote";
-  gap: 5px;
+  gap: var(--eqt-gallery-actions-gap);
   margin: 6px 6px 0 0;
 }
 

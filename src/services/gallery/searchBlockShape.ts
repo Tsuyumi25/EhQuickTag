@@ -11,8 +11,8 @@ export interface Box {
 }
 
 export interface SearchBlockShape {
-  search: string
-  glance: string | null
+  searchPath: string
+  glancePath: string | null
   /** 放大鏡疊「搜尋」，放在 L 形左邊全高的那段 */
   label: Box
   /** 選取數 badge，放在 L 形下面那條、預覽的正下方 */
@@ -24,13 +24,13 @@ export interface SearchBlockInput {
   width: number
   height: number
   radius: number
-  glance: boolean
+  /** 動作列的格線縫寬：切開的兩片之間也留這麼寬，看起來就是兩顆鍵 */
+  gap: number
+  /** L 形左邊那段的寬，跟 clear、vote 方塊同寬；整塊變窄時只有預覽跟著縮 */
+  labelWidth: number
+  withGlance: boolean
 }
 
-/** 跟 .eqt-gallery-actions 的 grid gap 同寬，切開的兩片看起來就是兩顆鍵 */
-export const SEARCH_BLOCK_GAP = 5
-/** 跟 clear、vote 方塊同寬：L 形左邊那段讀起來就是原本那顆方形搜尋，整塊變窄時只有預覽跟著縮 */
-const LABEL_WIDTH = 64
 const ARC_RATIO = 0.6
 
 interface Vertex {
@@ -69,19 +69,19 @@ function roundedPath(verts: readonly Vertex[], r: number): string {
   return `${d} Z`
 }
 
-export function searchBlockShape({ width: w, height: h, radius, glance }: SearchBlockInput): SearchBlockShape | null {
+export function searchBlockShape({ width: w, height: h, radius, gap, labelWidth, withGlance }: SearchBlockInput): SearchBlockShape | null {
   if (w <= 0 || h <= 0) return null
-  const half = SEARCH_BLOCK_GAP / 2
+  const half = gap / 2
   // 長方形跨兩排，中線就是兩排之間那條縫的中心，預覽的下緣因此跟右邊上排的按鈕對齊
   const cy = h / 2
-  const cx = Math.min(LABEL_WIDTH + half, w / 2)
+  const cx = Math.min(labelWidth + half, w / 2)
   const left = cx - half
   const label = { x: 0, y: 0, width: left, height: h }
 
-  if (!glance) {
+  if (!withGlance) {
     return {
-      search: roundedPath([{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }], radius),
-      glance: null,
+      searchPath: roundedPath([{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }], radius),
+      glancePath: null,
       label,
       counts: { x: left, y: 0, width: w - left, height: h },
       glanceContent: null,
@@ -109,8 +109,8 @@ export function searchBlockShape({ width: w, height: h, radius, glance }: Search
   // 內容避開左下那段圓弧，往右讓出圓弧寬度的一部分
   const glanceLeft = cx + half + arcR * 0.4
   return {
-    search: roundedPath(search, radius),
-    glance: roundedPath(glancePiece, radius),
+    searchPath: roundedPath(search, radius),
+    glancePath: roundedPath(glancePiece, radius),
     label,
     counts: { x: left, y: cy + half, width: w - left, height: h - cy - half },
     glanceContent: { x: glanceLeft, y: 0, width: w - glanceLeft, height: cy - half },
