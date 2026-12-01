@@ -53,6 +53,7 @@ import { buildMyTagsPalette, saveMyTagsPalette } from '@/services/mytags/mytagsP
 import { useMyTagsSource } from '@/composables/useMyTagsSource'
 import type { TagEntry } from '@/services/tags/tagDb'
 import { addedRow, type MyTagsEditorHost, type MyTagsWish, type NewTagSubmission } from '@/services/mytags/mytagsEditorHost'
+import { siteLinkTarget } from '@/utils/glanceFrame'
 
 const host = useEhMyTagsHost()!
 const tagChipStyle = useMyTagsColors()
@@ -924,7 +925,7 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
               <li>{{ t('panel.helpTagSets') }}</li>
               <li>
                 <template v-for="(part, i) in t('panel.helpLanguageFiltering').split(/(\{settings\})/)" :key="i">
-                  <a v-if="part === '{settings}'" href="/uconfig.php" target="_blank" rel="noopener noreferrer">
+                  <a v-if="part === '{settings}'" href="/uconfig.php" :target="siteLinkTarget" rel="noopener noreferrer">
                     {{ t('panel.helpSettingsPage') }}
                   </a>
                   <template v-else>{{ part }}</template>

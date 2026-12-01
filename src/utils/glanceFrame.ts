@@ -4,6 +4,10 @@
 export const GLANCE_FRAME_NAME = 'eqt-glance'
 export const inGlanceFrame = window.name === GLANCE_FRAME_NAME
 
+// 腳本自己的站內連結：框外開新分頁；預覽框裡跟 EH 原本的連結一樣在框裡換頁。
+// 兩邊的中鍵都還是瀏覽器自己的背景新分頁，target 改不到它
+export const siteLinkTarget = inGlanceFrame ? '_self' : '_blank'
+
 export const GLANCE_CLOSE_MESSAGE = 'eqt-glance:close'
 
 /** 框內呼叫。點過框裡之後焦點留在框內，按鍵送不到框外，Esc 要自己轉出去 */

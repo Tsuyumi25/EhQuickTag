@@ -6,6 +6,7 @@ import { myTagsEnhancerEnabled } from '@/services/store'
 import { clearSamples } from '@/services/mytags/mytagsSampleStore'
 import { askConfirm } from '@/services/confirmDialog'
 import { useEqtToast } from '@/composables/useEqtToast'
+import { siteLinkTarget } from '@/utils/glanceFrame'
 
 const clearingSamples = ref(false)
 const toast = useEqtToast()
@@ -39,7 +40,7 @@ async function onClearSamples(): Promise<void> {
       </label>
       <p class="eqt-settings__hint">
         <template v-for="(part, i) in t('settings.myTagsEnhancerHint').split(/(\{mytags\})/)" :key="i">
-          <a v-if="part === '{mytags}'" href="/mytags" target="_blank" rel="noopener noreferrer">/mytags</a>
+          <a v-if="part === '{mytags}'" href="/mytags" :target="siteLinkTarget" rel="noopener noreferrer">/mytags</a>
           <template v-else>{{ part }}</template>
         </template>
       </p>

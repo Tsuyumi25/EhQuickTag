@@ -41,7 +41,7 @@ import {
 } from '@/services/store'
 import { useEqtToast } from '@/composables/useEqtToast'
 import '@/styles/listing-rules.scss'
-import { inGlanceFrame } from '@/utils/glanceFrame'
+import { inGlanceFrame, siteLinkTarget } from '@/utils/glanceFrame'
 
 const { items, chips } = useListingRuleHost({ tagsEnabled: () => listingTagsEnabled.value })
 // 圖庫規則是圖庫列表強化的一部分：關掉時規則也不套用，跟暫停一樣
@@ -641,7 +641,7 @@ onBeforeUnmount(() => {
               <Tags aria-hidden="true" />{{ t('gallery.myTags') }}
             </button>
             <a
-              v-if="myTagsHref" class="eqt-listing-rules__mytags-open" :href="myTagsHref" target="_blank" rel="noopener" :title="t('gallery.openInMyTags')"
+              v-if="myTagsHref" class="eqt-listing-rules__mytags-open" :href="myTagsHref" :target="siteLinkTarget" rel="noopener" :title="t('gallery.openInMyTags')"
               @pointerdown="myTagsPick.persist" @keydown.enter="myTagsPick.persist" @click="clearAfterOpen" @auxclick="clearAfterOpen"
             ><ExternalLink aria-hidden="true" />{{ selection.size }}</a>
             <button v-else type="button" class="eqt-listing-rules__mytags-open" :title="t('gallery.openInMyTags')" disabled>
@@ -649,7 +649,7 @@ onBeforeUnmount(() => {
             </button>
             <span class="eqt-listing-rules__separator" aria-hidden="true" />
             <a
-              v-if="searchHref" class="eqt-listing-rules__search" :href="searchHref" target="_blank" rel="noopener noreferrer"
+              v-if="searchHref" class="eqt-listing-rules__search" :href="searchHref" :target="siteLinkTarget" rel="noopener noreferrer"
               @click="clearAfterOpen" @auxclick="clearAfterOpen"
             ><Search aria-hidden="true" />{{ t('tagbar.search') }}</a>
             <button v-else type="button" class="eqt-listing-rules__search" disabled><Search aria-hidden="true" />{{ t('tagbar.search') }}</button>

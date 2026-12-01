@@ -4,6 +4,7 @@ import { Eye, Search } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import { searchBlockShape, type Box } from '@/services/gallery/searchBlockShape'
 import type { SelectionCounts } from '@/services/tagPick'
+import { siteLinkTarget } from '@/utils/glanceFrame'
 
 const props = defineProps<{
   href: string | null
@@ -53,7 +54,7 @@ const clip = (d: string) => ({ clipPath: `path('${d}')` })
         :is="href ? 'a' : 'button'"
         class="eqt-gallery-actions__shape eqt-gallery-actions__shape--search"
         :style="clip(shape.searchPath)"
-        v-bind="href ? { href, target: '_blank', rel: 'noopener' } : { type: 'button', disabled: true }"
+        v-bind="href ? { href, target: siteLinkTarget, rel: 'noopener' } : { type: 'button', disabled: true }"
         @click="emit('open', $event)"
         @auxclick="emit('open', $event)"
       >

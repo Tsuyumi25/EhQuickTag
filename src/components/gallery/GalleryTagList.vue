@@ -29,7 +29,7 @@ import { countSelections, pickOf, selectionOf, stepPick, prefixOf, type TagPick,
 import GalleryAddInline from './GalleryAddInline.vue'
 import MyTagsEditor from '@/components/mytags/MyTagsEditor.vue'
 import GallerySearchBlock from './GallerySearchBlock.vue'
-import { inGlanceFrame } from '@/utils/glanceFrame'
+import { inGlanceFrame, siteLinkTarget } from '@/utils/glanceFrame'
 import { useFetchedMyTagsHost } from '@/composables/useFetchedMyTagsHost'
 import GalleryIntroPanel from './GalleryIntroPanel.vue'
 import GalleryTagListRows, { type GalleryTagListChip, type GalleryTagListGroup } from './GalleryTagListRows.vue'
@@ -595,7 +595,7 @@ watch(selection, () => {
         v-if="myTagsHref"
         class="eqt-gallery-actions__split-btn eqt-gallery-actions__split-btn--open"
         :href="myTagsHref"
-        target="_blank"
+        :target="siteLinkTarget"
         rel="noopener"
         :title="t('gallery.openInMyTags')"
         @pointerdown="myTagsPick.persist"

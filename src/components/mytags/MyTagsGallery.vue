@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
 import { t } from '@/composables/useI18n'
+import { siteLinkTarget } from '@/utils/glanceFrame'
 import { useTagLabel } from '@/composables/useTagLabel'
 import TagChip from '@/components/TagChip.vue'
 import {
@@ -72,7 +73,7 @@ function url(): string {
           :class="{ 'eqt-gal__verdict--keep': verdict === 'keep' }"
           @click="emit('setVerdict', verdict === 'keep' ? null : 'keep')"
         >{{ t('preview.shouldKeep') }}</button>
-        <a :href="url()" target="_blank" rel="noopener" class="eqt-panel__btn eqt-gal__open">
+        <a :href="url()" :target="siteLinkTarget" rel="noopener" class="eqt-panel__btn eqt-gal__open">
           {{ t('gallery.open') }}
         </a>
         <button
@@ -141,7 +142,7 @@ function url(): string {
               <a
                 v-for="thumb in detail.thumbs"
                 :key="thumb.href"
-                :href="thumb.href" target="_blank" rel="noopener"
+                :href="thumb.href" :target="siteLinkTarget" rel="noopener"
                 :title="thumb.label"
               ><span :style="thumb.style" /></a>
             </div>
