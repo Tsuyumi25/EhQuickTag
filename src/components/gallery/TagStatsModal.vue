@@ -238,30 +238,4 @@ useScrollLock(document.body, true)
     margin-left: auto;
   }
 }
-
-// dev 模式的「數據」入口：新增模組左邊多一欄跨兩列，跟新增｜導入、My Tags 接成同一組。
-// 多掛一層 .eqt-gallery-actions：這份樣式跟 gallery-taglist.scss 的注入順序不固定，同權重會被原版蓋掉
-.eqt-gallery-actions {
-  &.eqt-gallery-actions--proto-stats {
-    grid-template-columns:
-      minmax(0, 0.8fr) max-content max-content minmax(0, 1fr) var(--eqt-gallery-actions-block);
-    grid-template-areas:
-      "search clear stats add vote"
-      "search tools stats mytags vote";
-
-    .eqt-proto-stats {
-      grid-area: stats;
-      // 吃掉跟新增模組之間的欄距、拿掉右框，接在新增｜導入、My Tags 的左框上
-      margin-right: calc(-1 * var(--eqt-gallery-actions-gap));
-      border-right: 0;
-      border-radius: var(--eqt-radius-lg) 0 0 var(--eqt-radius-lg);
-      flex-direction: column;
-      gap: 2px;
-      padding: 6px 10px;
-    }
-
-    .eqt-gallery-actions__split--add { border-top-left-radius: 0; }
-    .eqt-gallery-actions__split--mytags { border-bottom-left-radius: 0; }
-  }
-}
 </style>

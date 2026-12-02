@@ -34,8 +34,6 @@ import GalleryIntroPanel from './GalleryIntroPanel.vue'
 import GalleryTagListRows, { type GalleryTagListChip, type GalleryTagListGroup } from './GalleryTagListRows.vue'
 import type { TagEntry } from '@/services/tags/tagDb'
 import TagStatsModal from './TagStatsModal.vue'
-import { prototypeEnabled, statsOpen } from './tagStatsPrototype'
-import { pageWindow } from '@/utils/pageWindow'
 
 type TagTier = 'gt' | 'gtl' | 'gtw'
 
@@ -253,12 +251,15 @@ const selectionBadges = computed(() => [
 
 const votePending = ref(false)
 
-// TODO: 標籤數據還在打樣，入口只在 dev 出現；內容定案後拿掉 prototypeEnabled 這層判斷
-// 圖庫頁的全域 apiuid 就是登入帳號的 UID；沒登入時是 -1 或不存在
-const statsUid = computed(() => {
-  const uid = pageWindow<{ apiuid?: number }>().apiuid
-  return typeof uid === 'number' && uid > 0 ? uid : null
-})
+// 每份標籤區（/g/ 頁、閱讀器浮層、預覽框）各管各的標籤數據視窗。登入帳號的 UID 從投票憑證拿：
+// /g/ 頁讀頁面上的 apiuid，閱讀器讀抓回來的那份 /g/ 頁；沒登入時是 -1
+const statsOpen = ref(false)
+const statsUid = ref<number | null>(null)
+function openStats(): void {
+  const uid = host.voteContext()?.apiuid
+  statsUid.value = uid !== undefined && uid > 0 ? uid : null
+  statsOpen.value = true
+}
 
 // === selection update ===
 // target 是按下的鍵；落點由 tagPick 決定。
@@ -549,7 +550,7 @@ watch(selection, () => {
     @close="leaveMyTags"
   />
   <!-- Action 區：排法與分組寫在 gallery-taglist.scss 的 .eqt-gallery-actions；導入讀剪貼簿裡的圖庫網址 -->
-  <div v-else class="eqt-gallery-actions" :class="{ 'eqt-gallery-actions--proto-stats': prototypeEnabled }">
+  <div v-else class="eqt-gallery-actions">
     <div class="eqt-gallery-actions__split eqt-gallery-actions__split--search">
       <component
         :is="searchHref ? 'a' : 'button'"
@@ -618,11 +619,10 @@ watch(selection, () => {
     </div>
 
     <button
-      v-if="prototypeEnabled"
       type="button"
-      class="eqt-gallery-actions__btn eqt-proto-stats"
+      class="eqt-gallery-actions__btn eqt-gallery-actions__btn--stats"
       :title="t('gallery.statsTitle')"
-      @click="statsOpen = true"
+      @click="openStats"
     >
       <ChartColumn :size="14" />
       <span>{{ t('gallery.stats') }}</span>

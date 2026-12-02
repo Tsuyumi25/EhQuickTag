@@ -299,7 +299,7 @@ $eqt-gallery-column-gap: 6px;
   }
 }
 
-// 四組模組各佔一欄：搜尋｜預覽、取消／Wiki｜設定、新增｜導入／My Tags、投票。誤觸代價較高的
+// 四組模組各佔一欄：搜尋｜預覽、取消／Wiki｜設定、數據＋新增｜導入／My Tags、投票。誤觸代價較高的
 // 投票跟搜尋分在兩端。組內上下兩顆列距 0、下排拿掉上框，共用一條框線；每組外側是大圓角，
 // 跟 E 站圖庫頁上的元件同一種圓角
 .eqt-gallery-actions {
@@ -309,10 +309,10 @@ $eqt-gallery-column-gap: 6px;
   flex: none;
   display: grid;
   grid-template-columns:
-    minmax(0, 0.8fr) max-content minmax(0, 1fr) var(--eqt-gallery-actions-block);
+    minmax(0, 0.8fr) max-content max-content minmax(0, 1fr) var(--eqt-gallery-actions-block);
   grid-template-areas:
-    "search clear add vote"
-    "search tools mytags vote";
+    "search clear stats add vote"
+    "search tools stats mytags vote";
   column-gap: var(--eqt-gallery-actions-gap);
   row-gap: 0;
   margin: 6px 6px 0 0;
@@ -353,6 +353,17 @@ $eqt-gallery-column-gap: 6px;
     gap: 2px;
     border-radius: var(--eqt-radius-lg);
   }
+
+  // 數據跨兩列，吃掉跟新增模組之間的欄距、拿掉右框，接在新增｜導入、My Tags 的左框上
+  &--stats {
+    grid-area: stats;
+    flex-direction: column;
+    gap: 2px;
+    margin-right: calc(-1 * var(--eqt-gallery-actions-gap));
+    padding: 6px 10px;
+    border-right: 0;
+    border-radius: var(--eqt-radius-lg) 0 0 var(--eqt-radius-lg);
+  }
 }
 
 .eqt-gallery-actions__badges {
@@ -386,6 +397,8 @@ $eqt-gallery-column-gap: 6px;
   &--add {
     @include actions-module-top;
     grid-area: add;
+    // 左邊接著數據那一格
+    border-top-left-radius: 0;
   }
 
   &--tools {
@@ -396,6 +409,7 @@ $eqt-gallery-column-gap: 6px;
   &--mytags {
     @include actions-module-bottom;
     grid-area: mytags;
+    border-bottom-left-radius: 0;
   }
 }
 
