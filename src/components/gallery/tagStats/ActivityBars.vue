@@ -27,7 +27,7 @@ const dayLabel = (day: string) => day.slice(5).replace('-', '/')
 
 <template>
   <section class="eqt-activity-bars">
-    <h3 class="eqt-tag-stats__section-title eqt-activity-bars__title">
+    <h3 class="eqt-activity-bars__title">
       <ChartColumn :size="14" />{{ t('tagStats.activity', { n: days }) }}
       <VoteCounts class="eqt-activity-bars__totals" :counts="totals" />
       <span class="eqt-activity-bars__legend">
@@ -60,9 +60,13 @@ const dayLabel = (day: string) => day.slice(5).replace('-', '/')
 </template>
 
 <style lang="scss">
+// 一律對中線：圖示沒有基線，跟字級不同的文字一起對基線的話會高低錯開
 .eqt-activity-bars__title {
+  display: flex;
   align-items: center;
   gap: 5px;
+  margin: 0 0 6px;
+  font-size: var(--eqt-fs-md);
 }
 
 .eqt-activity-bars__totals {

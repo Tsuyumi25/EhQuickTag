@@ -177,19 +177,6 @@ useScrollLock(document.body, true)
   }
 }
 
-.eqt-tag-stats__section-title {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0 0 6px;
-  font-size: var(--eqt-fs-md);
-
-  small {
-    color: var(--eqt-text-hint);
-    font-weight: normal;
-  }
-}
-
 .eqt-tag-stats__tab {
   display: inline-flex;
   align-items: center;
