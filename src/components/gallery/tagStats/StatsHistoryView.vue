@@ -110,19 +110,19 @@ const sections = computed(() => {
           </a>
           <a class="eqt-stats-history__tile-title" :href="galleryHref(r.gallery)" target="_blank" rel="noopener" :title="r.gallery.title">{{ r.gallery.title }}</a>
           <span class="eqt-stats-history__meta">{{ r.gallery.category }}</span>
-          <!-- 紅字不從這行講：封面角標和下面的 chip 才是紅字的資訊 -->
-          <span class="eqt-stats-history__tile-row">
-            <VoteCounts class="eqt-stats-history__tile-stats" :counts="r.parts" />
-            <button type="button" class="eqt-stats-history__tile-glance" :title="t('gallery.glance')" @click="openGlance(galleryHref(r.gallery))">
-              <Eye :size="14" />
-            </button>
-          </span>
           <template v-if="r.red.length">
             <span class="eqt-stats-history__chips">
               <RedVoteChip v-for="v in r.red" :key="v.tag" :vote="v" />
             </span>
             <span class="eqt-stats-history__meta">{{ listing(r.red[0]) }}</span>
           </template>
+          <!-- 紅字不從這行講：封面角標和上面的 chip 才是紅字的資訊 -->
+          <span class="eqt-stats-history__tile-row">
+            <VoteCounts class="eqt-stats-history__tile-stats" :counts="r.parts" />
+            <button type="button" class="eqt-stats-history__tile-glance" :title="t('gallery.glance')" @click="openGlance(galleryHref(r.gallery))">
+              <Eye :size="14" />
+            </button>
+          </span>
         </li>
       </ul>
     </section>
@@ -135,13 +135,13 @@ const sections = computed(() => {
             <img v-if="covers.get(w.gid)" :src="covers.get(w.gid)" alt="" loading="lazy">
           </a>
           <a class="eqt-stats-history__tile-title" :href="galleryHref(w)" target="_blank" rel="noopener" :title="w.title">{{ w.title }}</a>
+          <span class="eqt-stats-history__meta">{{ w.tags.join(', ') }}</span>
           <span class="eqt-stats-history__tile-row">
             <span class="eqt-stats-history__meta">{{ w.category }}</span>
             <button type="button" class="eqt-stats-history__tile-glance" :title="t('gallery.glance')" @click="openGlance(galleryHref(w))">
               <Eye :size="14" />
             </button>
           </span>
-          <span class="eqt-stats-history__meta">{{ w.tags.join(', ') }}</span>
         </li>
       </ul>
     </section>
@@ -214,12 +214,14 @@ const sections = computed(() => {
 }
 
 // 預覽按鈕排在票數那行（撤回的格子是分類那行）的最右邊；
-// 打開的是預覽框，框裡的圖庫頁有完整的標籤區可以直接投票、新增
+// 打開的是預覽框，框裡的圖庫頁有完整的標籤區可以直接投票、新增。
+// 這行是格子的最後一列、推到底：同一列的格子被 grid 拉成一樣高，標題只有一行的那格才不會把它提上去
 .eqt-stats-history__tile-row {
   display: flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
+  margin-top: auto;
 }
 
 .eqt-stats-history__tile-glance {
