@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { CircleX, TagPlus, ThumbsDown, ThumbsUp } from '@lucide/vue'
-import { t } from '@/composables/useI18n'
+import { locale, t } from '@/composables/useI18n'
 import { useTagLabel } from '@/composables/useTagLabel'
 import type { RedVote } from '@/services/tagStats/tagList'
 
 const props = defineProps<{ vote: RedVote }>()
 
 const { label } = useTagLabel()
-const timeFormat = new Intl.DateTimeFormat(undefined, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+const timeFormat = computed(() => new Intl.DateTimeFormat(locale.value, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }))
 // 跟紀錄格子那行同一套圖示：發起、贊成、反對。分值對同一個人幾乎是常數，只留在滑過的提示裡
 const kind = computed(() => props.vote.started
   ? { icon: TagPlus, labelKey: 'tagStats.started' }
@@ -18,7 +18,7 @@ const kind = computed(() => props.vote.started
 // 畫面上是照標籤語言翻好的名稱；提示最前面留原文，跟網站對照時不用自己翻回去
 const title = computed(() => {
   const score = props.vote.score > 0 ? `+${props.vote.score}` : String(props.vote.score)
-  return [props.vote.tag, `${t(kind.value.labelKey)} ${score}`, props.vote.at && timeFormat.format(props.vote.at)].filter(Boolean).join(' · ')
+  return [props.vote.tag, `${t(kind.value.labelKey)} ${score}`, props.vote.at && timeFormat.value.format(props.vote.at)].filter(Boolean).join(' · ')
 })
 </script>
 

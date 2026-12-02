@@ -2,7 +2,7 @@
 // 紀錄、紅字兩個分頁共用的格狀檢視：封面當主體，按投票那天分段。red 模式只留有紅字的圖庫，再加上已撤回的不良票
 import { computed, watch } from 'vue'
 import { Eye } from '@lucide/vue'
-import { t } from '@/composables/useI18n'
+import { locale, t } from '@/composables/useI18n'
 import { openGlance } from '@/services/appOverlays'
 import { useTagStats } from '@/composables/useTagStats'
 import { useTagStatsCovers } from '@/composables/useTagStatsCovers'
@@ -63,22 +63,23 @@ watch([shown, shownWithdrawn], ([list, extra]) => {
   void ensureCovers([...list.map(r => r.gallery), ...extra], new Set([...galleries.value, ...withdrawn.value].map(g => g.gid)))
 }, { immediate: true })
 
-const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' })
-const timeFormat = new Intl.DateTimeFormat(undefined, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+// 日期、星期、「N 天前」照介面語言寫；換語言時跟著重建
+const relative = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
+const timeFormat = computed(() => new Intl.DateTimeFormat(locale.value, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }))
 // 每本只寫頁面給得出來的事：有沒有列在 badtags 頁、那頁寫的判定時間（圖庫層級）
 function listing(v: RedVote): string {
   if (!v.listed) return t('tagStats.unlisted')
-  return v.assessedAt ? t('tagStats.listedAt', { time: timeFormat.format(v.assessedAt) }) : t('tagStats.listed')
+  return v.assessedAt ? t('tagStats.listedAt', { time: timeFormat.value.format(v.assessedAt) }) : t('tagStats.listed')
 }
 const galleryHref = (g: { gid: number, token: string }) => `${location.origin}/g/${g.gid}/${g.token}/`
 
 // 按投票那天分段，日界照使用者時區；時間只寫在段落標題，格子裡不再寫
 const offsetMs = -now.getTimezoneOffset() * 60_000
 const dayKey = (at: Date) => new Date(at.getTime() + offsetMs).toISOString().slice(0, 10)
-const dayFormat = new Intl.DateTimeFormat(undefined, { month: '2-digit', day: '2-digit', weekday: 'short' })
+const dayFormat = computed(() => new Intl.DateTimeFormat(locale.value, { month: '2-digit', day: '2-digit', weekday: 'short' }))
 function dayLabel(at: Date): string {
   const days = Math.round((Date.parse(dayKey(at)) - Date.parse(dayKey(now))) / 86_400_000)
-  return `${dayFormat.format(at)} · ${relative.format(days, 'day')}`
+  return `${dayFormat.value.format(at)} · ${relative.value.format(days, 'day')}`
 }
 // shown 本來就照日期新到舊；分段時段落照日期排，排序只影響段落裡的順序
 function ordered(list: Row[]): Row[] {
