@@ -3,9 +3,18 @@ import { parseAccuracyCell, parseScore, parseUtc, type TagListGallery, type TagL
 export class TagListStructureError extends Error {}
 
 const ASSESSED_PREFIX = 'Last bad tagvote assessed:'
-// TODO: 這一列的前綴和逗號分隔都還沒在實際的 badtags 頁上確認過
 const WITHDRAWN_PREFIX = 'Withdrawn bad tagvotes:'
 export const EMPTY_BAD_NOTICE = 'There are no recent tag votes assessed as bad.'
+
+/**
+ * badtags 頁圖庫標題下的「Withdrawn bad tagvotes: …」，跟「Last bad tagvote assessed」一樣是一格
+ * colspan=3 的說明列；不是這一列時回 null。多個標籤照逗號切：EH 新增標籤的欄位本身就用逗號分隔，
+ * 標籤名稱裡不會有逗號；就算其實是一個標籤一列，呼叫端也是逐列累加
+ */
+export function withdrawnTags(text: string): string[] | null {
+  if (!text.startsWith(WITHDRAWN_PREFIX)) return null
+  return text.slice(WITHDRAWN_PREFIX.length).split(',').map(s => s.trim()).filter(Boolean)
+}
 
 /** 標籤連結的狀態全寫在 inline style 上：紅字、粗體、斜體各自獨立，可以疊在一起 */
 function linkFlags(a: HTMLAnchorElement): { bad: boolean, solid: boolean, started: boolean } {
@@ -57,8 +66,9 @@ export function parseTagListDocument(doc: Document): TagListPage {
         if (current) current.assessedAt = parseUtc(text.slice(ASSESSED_PREFIX.length))
         continue
       }
-      if (text.startsWith(WITHDRAWN_PREFIX)) {
-        if (current) current.withdrawn.push(...text.slice(WITHDRAWN_PREFIX.length).split(',').map(s => s.trim()).filter(Boolean))
+      const withdrawn = withdrawnTags(text)
+      if (withdrawn) {
+        current?.withdrawn.push(...withdrawn)
         continue
       }
       const gallery = parseGalleryHeader(cells[0])
