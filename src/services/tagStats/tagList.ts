@@ -66,6 +66,15 @@ export function parseUtc(text: string): Date | null {
   return new Date(Date.UTC(+y, +mo - 1, +d, +h, +mi, s ? +s : 0))
 }
 
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+
+/** 準確度表的月份表頭是英文全名；換成介面語言的短月名，認不得的照原樣 */
+export function monthLabel(name: string, locale: string): string {
+  const index = MONTHS.indexOf(name.trim())
+  if (index < 0) return name
+  return new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2000, index, 1)))
+}
+
 /** 反對票的分值用 U+2212 當減號 */
 export function parseScore(text: string): number {
   const n = Number(text.trim().replace('\u2212', '-'))

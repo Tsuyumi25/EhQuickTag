@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badGalleries, dailyActivity, forumRequestText, helpAsk, mergeBadGalleries, parseAccuracyCell, parseScore, parseUtc, redVotes, withdrawnEntries, type TagListGallery, type TagListVote } from './tagList'
+import { badGalleries, dailyActivity, forumRequestText, helpAsk, mergeBadGalleries, monthLabel, parseAccuracyCell, parseScore, parseUtc, redVotes, withdrawnEntries, type TagListGallery, type TagListVote } from './tagList'
 
 function vote(at: string, extra: Partial<TagListVote> = {}): TagListVote {
   return { at: parseUtc(at), score: 19, tag: 'female:some tag', bad: false, solid: false, started: false, ...extra }
@@ -28,6 +28,14 @@ describe('parseUtc / parseScore', () => {
     expect(parseScore('+19')).toBe(19)
     expect(parseScore('\u221225')).toBe(-25)
     expect(parseScore('?')).toBe(0)
+  })
+})
+
+describe('monthLabel', () => {
+  it('writes the table\'s English month headers in each interface language, and leaves unknown text alone', () => {
+    expect(['en', 'zh-TW', 'zh-CN', 'ja', 'ko'].map(l => monthLabel('June', l))).toEqual(['Jun', '6月', '6月', '6月', '6월'])
+    expect(monthLabel(' December ', 'en')).toBe('Dec')
+    expect(monthLabel('Year', 'ja')).toBe('Year')
   })
 })
 

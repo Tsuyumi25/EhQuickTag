@@ -2,8 +2,8 @@
 // 概覽分兩塊：網站的準確度（全部、近 12 個月、每個月）放一起；最近 60 天的長條自己一塊，因為只有那 60 天有逐日資料
 import { computed, ref } from 'vue'
 import { Activity, CalendarDays, TagPlus, Vote } from '@lucide/vue'
-import { t } from '@/composables/useI18n'
-import type { AccuracyCell, TagListPage } from '@/services/tagStats/tagList'
+import { locale, t } from '@/composables/useI18n'
+import { monthLabel, type AccuracyCell, type TagListPage } from '@/services/tagStats/tagList'
 import ActivityBars from './ActivityBars.vue'
 import KindStack from './KindStack.vue'
 
@@ -35,7 +35,7 @@ const monthMax = computed(() => Math.max(1, ...props.all.months.map((_, i) => (p
 const monthRows = computed(() => props.all.months.map((name, i) => {
   const kinds = kindsAt(cells => cells[i])
   const total = kinds.reduce((sum, k) => sum + (k.count ?? 0), 0)
-  return { name: name.slice(0, 3), kinds, total, width: (total / monthMax.value) * 100 }
+  return { name: monthLabel(name, locale.value), kinds, total, width: (total / monthMax.value) * 100 }
 }))
 // 段寬不到整條的 5% 就塞不下三位數，票數改放 tooltip
 const inBarMin = computed(() => monthMax.value * 0.05)
