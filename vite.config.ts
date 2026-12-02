@@ -70,6 +70,8 @@ export default defineConfig(({ command }) => ({
           'cdn.jsdelivr.net',
           'fastly.jsdelivr.net',
           'gcore.jsdelivr.net',
+          // 標籤數據讀 tools 的 taglist；那邊不給 CORS，頁面 fetch 不到
+          'tools.e-hentai.org',
         ],
       },
       build: {

@@ -93,6 +93,15 @@ export async function fetchAverageRatings(refs: GalleryRef[], signal?: AbortSign
   return ratings
 }
 
+/** 每本的封面網址（gid → thumb），一次最多 {@link GDATA_BATCH} 本。沒給封面或查不到的圖庫不放進結果 */
+export async function fetchThumbs(refs: GalleryRef[], signal?: AbortSignal): Promise<Map<number, string>> {
+  const thumbs = new Map<number, string>()
+  for (const g of await gdata(refs, signal)) {
+    if (g.thumb) thumbs.set(g.gid, g.thumb)
+  }
+  return thumbs
+}
+
 /**
  * 下一頁的游標，`null` 代表沒有下一頁了。
  *

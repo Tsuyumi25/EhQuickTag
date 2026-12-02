@@ -24,7 +24,7 @@ import { batchVote, type VoteState } from '@/services/gallery/galleryVote'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { useGalleryHost, parseTaglistRoot, type GalleryTag } from '@/composables/useEhGalleryHost'
 import { useGalleryIntroPanel } from '@/composables/useIntroPanel'
-import { Settings, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp, X, ExternalLink, Search, Eye } from '@lucide/vue'
+import { Settings, BookOpen, Tags, TagPlus, ClipboardPaste, ThumbsDown, ThumbsUp, X, ExternalLink, Search, Eye, ChartColumn } from '@lucide/vue'
 import { countSelections, pickOf, selectionOf, stepPick, prefixOf, type TagPick, type Selection } from '@/services/tagPick'
 import GalleryAddInline from './GalleryAddInline.vue'
 import MyTagsEditor from '@/components/mytags/MyTagsEditor.vue'
@@ -33,6 +33,9 @@ import { useFetchedMyTagsHost } from '@/composables/useFetchedMyTagsHost'
 import GalleryIntroPanel from './GalleryIntroPanel.vue'
 import GalleryTagListRows, { type GalleryTagListChip, type GalleryTagListGroup } from './GalleryTagListRows.vue'
 import type { TagEntry } from '@/services/tags/tagDb'
+import TagStatsModal from './TagStatsModal.vue'
+import { prototypeEnabled, statsOpen } from './tagStatsPrototype'
+import { pageWindow } from '@/utils/pageWindow'
 
 type TagTier = 'gt' | 'gtl' | 'gtw'
 
@@ -249,6 +252,13 @@ const selectionBadges = computed(() => [
 ].filter(b => b.n > 0))
 
 const votePending = ref(false)
+
+// TODO: 標籤數據還在打樣，入口只在 dev 出現；內容定案後拿掉 prototypeEnabled 這層判斷
+// 圖庫頁的全域 apiuid 就是登入帳號的 UID；沒登入時是 -1 或不存在
+const statsUid = computed(() => {
+  const uid = pageWindow<{ apiuid?: number }>().apiuid
+  return typeof uid === 'number' && uid > 0 ? uid : null
+})
 
 // === selection update ===
 // target 是按下的鍵；落點由 tagPick 決定。
@@ -539,7 +549,7 @@ watch(selection, () => {
     @close="leaveMyTags"
   />
   <!-- Action 區：排法與分組寫在 gallery-taglist.scss 的 .eqt-gallery-actions；導入讀剪貼簿裡的圖庫網址 -->
-  <div v-else class="eqt-gallery-actions">
+  <div v-else class="eqt-gallery-actions" :class="{ 'eqt-gallery-actions--proto-stats': prototypeEnabled }">
     <div class="eqt-gallery-actions__split eqt-gallery-actions__split--search">
       <component
         :is="searchHref ? 'a' : 'button'"
@@ -606,6 +616,18 @@ watch(selection, () => {
         <span>{{ t('settings.title') }}</span>
       </button>
     </div>
+
+    <!-- 數據接在新增模組左邊，一整欄跨兩列 -->
+    <button
+      v-if="prototypeEnabled"
+      type="button"
+      class="eqt-gallery-actions__btn eqt-proto-stats"
+      :title="t('gallery.statsTitle')"
+      @click="statsOpen = true"
+    >
+      <ChartColumn :size="14" />
+      <span>{{ t('gallery.stats') }}</span>
+    </button>
 
     <!-- 新增與導入都是往這本加標籤，切成同一格的兩半，跟下排 My Tags 那格對齊 -->
     <div class="eqt-gallery-actions__split eqt-gallery-actions__split--add">
@@ -685,6 +707,7 @@ watch(selection, () => {
       <span>{{ t('gallery.vote') }}</span>
     </button>
   </div>
+  <TagStatsModal v-if="statsOpen" :uid="statsUid" @close="statsOpen = false" />
 
   <GalleryAddInline
     v-if="showAddPopup"
