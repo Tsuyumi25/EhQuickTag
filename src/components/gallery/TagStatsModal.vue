@@ -79,7 +79,9 @@ useScrollLock(document.body, true)
 
       <div class="eqt-tag-stats__body">
         <div class="eqt-tag-stats__main">
-          <p v-if="loading && !all" class="eqt-tag-stats__status">{{ t('tagStats.loading') }}</p>
+          <!-- 沒登入時頁面上沒有 apiuid，連要讀誰的 taglist 都不知道，直接講要先登入 -->
+          <p v-if="uid === null" class="eqt-tag-stats__status eqt-tag-stats__status--error">{{ t('tagStats.needLogin') }}</p>
+          <p v-else-if="loading && !all" class="eqt-tag-stats__status">{{ t('tagStats.loading') }}</p>
           <p v-else-if="error" class="eqt-tag-stats__status eqt-tag-stats__status--error">
             {{ error.kind === 'login' ? t('tagStats.needLogin') : t('tagStats.loadFailed', { reason: error.message }) }}
           </p>
