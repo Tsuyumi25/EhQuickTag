@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useScrollLock } from '@vueuse/core'
-import { ExternalLink, RotateCw, X } from '@lucide/vue'
+import { ExternalLink, RotateCw, Settings, X } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import { useTagStats } from '@/composables/useTagStats'
 import { tagListUrl } from '@/services/tagStats/fetchTagList'
-import { glanceSrc } from '@/services/appOverlays'
+import { glanceSrc, openSettings } from '@/services/appOverlays'
 import StatsReviewView from './tagStats/StatsReviewView.vue'
 import StatsHistoryView from './tagStats/StatsHistoryView.vue'
 import HistoryViewControls from './tagStats/HistoryViewControls.vue'
@@ -28,9 +28,9 @@ const tabs = computed(() => [
   { key: 'red' as const, labelKey: 'tagStats.redVotes', badge: redVotes.value.length },
 ])
 
-// 預覽框疊在上面時，Esc 留給它關自己那層
+// 預覽框疊在上面時，Esc 留給它關自己那層；設定視窗這類已經拿 Esc 關掉自己的，也不跟著關
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && !glanceSrc.value) emit('close')
+  if (event.key === 'Escape' && !event.defaultPrevented && !glanceSrc.value) emit('close')
 }
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)
@@ -48,6 +48,9 @@ useScrollLock(document.body, true)
       <header class="eqt-tag-stats__header">
         <h2 class="eqt-tag-stats__title">{{ t('gallery.statsTitle') }}</h2>
         <span class="eqt-tag-stats__header-actions">
+          <button type="button" class="eqt-tag-stats__icon-btn" :title="t('settings.title')" @click="openSettings('gallery')">
+            <Settings :size="14" />
+          </button>
           <a v-if="uid !== null" class="eqt-tag-stats__icon-btn" :href="tagListUrl(uid)" target="_blank" rel="noopener" :title="t('tagStats.openOnSite')">
             <ExternalLink :size="14" />
           </a>
@@ -92,16 +95,17 @@ useScrollLock(document.body, true)
 <style lang="scss">
 @use '../../styles/buttons' as *;
 
+// 用 panel 那層（比設定視窗的 overlay 低一階）：從標題列打開的設定視窗、預覽框才蓋得上來
 .eqt-tag-stats__backdrop {
   position: fixed;
   inset: 0;
-  z-index: var(--eqt-z-popover);
+  z-index: var(--eqt-z-panel);
   background: var(--eqt-overlay);
 }
 
 .eqt-tag-stats {
   position: fixed;
-  z-index: var(--eqt-z-popover);
+  z-index: var(--eqt-z-panel);
   display: flex;
   flex-direction: column;
   border: var(--eqt-border-width) solid var(--eqt-border);
