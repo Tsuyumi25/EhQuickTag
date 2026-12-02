@@ -48,8 +48,9 @@ useScrollLock(document.body, true)
       <header class="eqt-tag-stats__header">
         <h2 class="eqt-tag-stats__title">{{ t('gallery.statsTitle') }}</h2>
         <span class="eqt-tag-stats__header-actions">
-          <button type="button" class="eqt-tag-stats__icon-btn" :title="t('settings.title')" @click="openSettings('gallery')">
+          <button type="button" class="eqt-tag-stats__icon-btn eqt-tag-stats__icon-btn--labeled" :title="t('settings.title')" @click="openSettings('gallery')">
             <Settings :size="14" />
+            <span>{{ t('settings.title') }}</span>
           </button>
           <a v-if="uid !== null" class="eqt-tag-stats__icon-btn" :href="tagListUrl(uid)" target="_blank" rel="noopener" :title="t('tagStats.openOnSite')">
             <ExternalLink :size="14" />
@@ -126,9 +127,10 @@ useScrollLock(document.body, true)
   border-radius: var(--eqt-radius-lg);
 }
 
+// 標題和右邊的按鈕組對中線：對基線的話，按鈕組會比標題文字低半截
 .eqt-tag-stats__header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   padding: 10px 12px;
   border-bottom: var(--eqt-border-width-thin) solid var(--eqt-divider);
@@ -143,12 +145,20 @@ useScrollLock(document.body, true)
   display: flex;
   gap: 4px;
   margin-left: auto;
-  align-self: center;
 }
 
 .eqt-tag-stats__icon-btn {
   @include btn-toned;
   padding: 4px;
+
+  // 帶字的那顆：字的行高壓到 1，按鈕高度才跟只有圖示的幾顆一樣，由圖示撐開
+  &--labeled {
+    padding: 4px 8px 4px 6px;
+
+    span {
+      line-height: 1;
+    }
+  }
 }
 
 // 捲動跟 padding 分在兩個元素上，同設定視窗的 __panel / __panel-inner：
