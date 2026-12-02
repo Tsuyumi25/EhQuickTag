@@ -9,7 +9,7 @@ const loading = ref(false)
 const error = ref<{ kind: TagListErrorKind, message: string } | null>(null)
 let loadedUid: number | null = null
 
-// 每個排法都用同一份紅字清單，紅字怎麼算只有這裡說了算
+// 每個排法都用同一份標紅清單，標紅怎麼算只有這裡說了算
 const redVotes = computed(() => all.value && bad.value ? collectRedVotes(bad.value.galleries, all.value.galleries) : [])
 const withdrawn = computed(() => bad.value ? withdrawnEntries(bad.value.galleries) : [])
 

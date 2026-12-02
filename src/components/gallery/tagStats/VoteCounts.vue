@@ -3,7 +3,7 @@ import { TagPlus, ThumbsDown, ThumbsUp } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import type { VotePart } from '@/services/tagStats/metrics'
 
-// 紀錄格子、概覽卡片都用這一行：發起／贊成／反對，圖示上色、數字一律一般文字色。紅字不從這裡講
+// 紀錄格子、概覽卡片都用這一行：發起／贊成／反對，圖示上色、數字一律一般文字色。標紅不從這裡講
 defineProps<{ counts: Partial<Record<VotePart, number>> }>()
 
 const ORDER: VotePart[] = ['started', 'up', 'down']

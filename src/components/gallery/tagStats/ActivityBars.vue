@@ -14,7 +14,7 @@ const totals = computed(() => activity.value.reduce(
   (sum, d) => ({ started: sum.started + d.started, up: sum.up + d.up, down: sum.down + d.down }),
   { started: 0, up: 0, down: 0 },
 ))
-// 長條把贊成反對併成「投票」，跟網站準確度表同一個口徑；提示裡再拆開寫，有紅字才寫
+// 長條把贊成反對併成「投票」，跟網站準確度表同一個口徑；提示裡再拆開寫，有標紅才寫
 const dayTitle = (d: (typeof activity.value)[number]) => [
   dayLabel(d.day),
   `${t('tagStats.started')} ${d.started}`,

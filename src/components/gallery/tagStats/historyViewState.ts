@@ -4,6 +4,6 @@ import { ref } from 'vue'
 export const SORT_KEYS = ['date', 'started', 'up', 'down'] as const
 export type SortKey = typeof SORT_KEYS[number]
 
-// 紀錄、紅字兩個分頁共用同一組設定，modal 開著切分頁時沿用；重新整理頁面就回預設
+// 紀錄、標紅兩個分頁共用同一組設定，modal 開著切分頁時沿用；重新整理頁面就回預設
 export const groupByDay = ref(true)
 export const sortKey = ref<SortKey>('date')

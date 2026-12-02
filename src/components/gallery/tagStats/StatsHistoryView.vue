@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 紀錄、紅字兩個分頁共用的格狀檢視：封面當主體，按投票那天分段。red 模式只留有紅字的圖庫，再加上已撤回的不良票
+// 紀錄、標紅兩個分頁共用的格狀檢視：封面當主體，按投票那天分段。red 模式只留有標紅的圖庫，再加上已撤回的那幾本
 import { computed, watch } from 'vue'
 import { Eye } from '@lucide/vue'
 import { locale, t } from '@/composables/useI18n'
@@ -19,7 +19,7 @@ const { label } = useTagLabel()
 const { covers, ensureCovers } = useTagStatsCovers()
 
 const now = new Date()
-// 頁面對一本圖庫只給得出「有沒有紅字」；沒紅不等於系統判它對，所以不上成功色
+// 頁面對一本圖庫只給得出「有沒有標紅」；沒紅不等於系統判它對，所以不上成功色
 type Outcome = 'red' | 'plain'
 interface Row {
   gallery: TagListGallery
@@ -30,7 +30,7 @@ interface Row {
   latest: Date | null
 }
 
-// 60 天清單沒有、只在 badtags 頁上的舊圖庫也排進來，才不會漏掉紅字；整本照 badtags 頁原樣，票數才對
+// 60 天清單沒有、只在 badtags 頁上的舊圖庫也排進來，才不會漏掉標紅；整本照 badtags 頁原樣，票數才對
 const galleries = computed(() => {
   const inRecent = new Set(props.all.galleries.map(g => g.gid))
   const extra = props.bad?.galleries.filter(g => !inRecent.has(g.gid)) ?? []
@@ -58,7 +58,7 @@ const rows = computed<Row[]>(() => galleries.value.map((gallery) => {
 
 const shown = computed(() => props.red ? rows.value.filter(r => r.outcome === 'red') : rows.value)
 const shownWithdrawn = computed(() => props.red ? withdrawn.value : [])
-// 只補目前列出來的那幾本；快取修剪到整份紀錄加上撤回的圖庫，紅字分頁補幾本時不會把其他的清掉
+// 只補目前列出來的那幾本；快取修剪到整份紀錄加上撤回的圖庫，標紅分頁補幾本時不會把其他的清掉
 watch([shown, shownWithdrawn], ([list, extra]) => {
   void ensureCovers([...list.map(r => r.gallery), ...extra], new Set([...galleries.value, ...withdrawn.value].map(g => g.gid)))
 }, { immediate: true })
@@ -119,7 +119,7 @@ const sections = computed(() => {
             </span>
             <span class="eqt-stats-history__meta">{{ listing(r.red[0]) }}</span>
           </template>
-          <!-- 紅字不從這行講：封面角標和上面的 chip 才是紅字的資訊 -->
+          <!-- 標紅不從這行講：封面角標和上面的 chip 才是標紅的資訊 -->
           <span class="eqt-stats-history__tile-row">
             <VoteCounts class="eqt-stats-history__tile-stats" :counts="r.parts" />
             <button type="button" class="eqt-stats-history__tile-glance" :title="t('gallery.glance')" @click="openGlance(galleryHref(r.gallery))">

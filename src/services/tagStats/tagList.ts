@@ -96,7 +96,7 @@ function dayKey(at: Date, offsetMinutes: number): string {
 
 /**
  * 把每一票歸到使用者時區的那一天，從 now 往回數 days 天，沒有票的日子也留一格。
- * offsetMinutes 是 UTC 往東的分鐘數（UTC+8 是 +480），跟 Date#getTimezoneOffset 的正負相反
+ * offsetMinutes 是 UTC 往東的分鐘數（UTC+9 是 +540），跟 Date#getTimezoneOffset 的正負相反
  */
 export function dailyActivity(
   galleries: readonly TagListGallery[],
@@ -121,7 +121,7 @@ export function dailyActivity(
   return [...buckets.values()]
 }
 
-/** 只留標籤紅字的票，沒有紅字的圖庫整本拿掉 */
+/** 只留標籤標紅的票，沒有標紅的圖庫整本拿掉 */
 export function badGalleries(galleries: readonly TagListGallery[]): TagListGallery[] {
   return galleries
     .map(g => ({ ...g, votes: g.votes.filter(v => v.bad) }))
@@ -133,7 +133,7 @@ function latest(g: TagListGallery): number {
 }
 
 /**
- * 兩頁的紅字圖庫合在一起：同一本以 badtags 頁那份為準（帶判定時間），
+ * 兩頁的標紅圖庫合在一起：同一本以 badtags 頁那份為準（帶判定時間），
  * 只在 60 天清單裡標紅的接在後面，整份照最近的判定或投票時間排
  */
 export function mergeBadGalleries(assessed: readonly TagListGallery[], recent: readonly TagListGallery[]): TagListGallery[] {
@@ -146,7 +146,7 @@ export function mergeBadGalleries(assessed: readonly TagListGallery[], recent: r
 }
 
 /**
- * 每張紅字票都可以去論壇請別人補票，只差方向：反對票標紅＝標籤還活著，請人補反對；
+ * 每張標紅票都可以去論壇請別人補票，只差方向：反對票標紅＝標籤還活著，請人補反對；
  * 贊成票標紅＝標籤被消滅了，請人補贊成。這只是建議的動作，不保證補完之後紀錄會怎麼變
  */
 export type HelpAsk = 'downvote' | 'upvote'
@@ -178,7 +178,7 @@ export interface RedVote extends GalleryRef {
   ask: HelpAsk
 }
 
-/** 兩頁合併後的每一張紅字票，同一本的排在一起 */
+/** 兩頁合併後的每一張標紅票，同一本的排在一起 */
 export function redVotes(assessed: readonly TagListGallery[], recent: readonly TagListGallery[]): RedVote[] {
   const listed = new Set(badGalleries(assessed).map(g => g.gid))
   return mergeBadGalleries(assessed, recent).flatMap(g => g.votes.flatMap((v) => {

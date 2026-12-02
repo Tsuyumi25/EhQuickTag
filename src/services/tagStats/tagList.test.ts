@@ -40,20 +40,20 @@ describe('monthLabel', () => {
 })
 
 describe('dailyActivity', () => {
-  const now = new Date('2026-12-02T03:00:00Z')
+  const now = new Date('2026-03-20T03:00:00Z')
 
   it('buckets votes by the user\'s local day into started, upvotes and downvotes, keeping empty days', () => {
     const days = dailyActivity([
       gallery(1, [
-        vote('2026-12-01 17:00', { started: true }), // UTC+8 是 12/2 01:00
-        vote('2026-12-01 15:00'), // UTC+8 是 12/1 23:00
-        vote('2026-11-30 10:00', { bad: true, score: -10 }),
+        vote('2026-03-19 16:00', { started: true }), // UTC+9 是 3/20 01:00
+        vote('2026-03-19 14:00'), // UTC+9 是 3/19 23:00
+        vote('2026-03-18 10:00', { bad: true, score: -10 }),
       ]),
-    ], { days: 3, now, offsetMinutes: 480 })
+    ], { days: 3, now, offsetMinutes: 540 })
     expect(days).toEqual([
-      { day: '2026-11-30', started: 0, up: 0, down: 1, bad: 1 },
-      { day: '2026-12-01', started: 0, up: 1, down: 0, bad: 0 },
-      { day: '2026-12-02', started: 1, up: 0, down: 0, bad: 0 },
+      { day: '2026-03-18', started: 0, up: 0, down: 1, bad: 1 },
+      { day: '2026-03-19', started: 0, up: 1, down: 0, bad: 0 },
+      { day: '2026-03-20', started: 1, up: 0, down: 0, bad: 0 },
     ])
   })
 

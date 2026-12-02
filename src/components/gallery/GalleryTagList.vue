@@ -617,7 +617,6 @@ watch(selection, () => {
       </button>
     </div>
 
-    <!-- 數據接在新增模組左邊，一整欄跨兩列 -->
     <button
       v-if="prototypeEnabled"
       type="button"
