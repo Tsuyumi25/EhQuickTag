@@ -5,6 +5,7 @@ import { ExternalLink, RotateCw, X } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import { useTagStats } from '@/composables/useTagStats'
 import { tagListUrl } from '@/services/tagStats/fetchTagList'
+import { glanceSrc } from '@/services/appOverlays'
 import StatsReviewView from './tagStats/StatsReviewView.vue'
 import StatsHistoryView from './tagStats/StatsHistoryView.vue'
 import HistoryViewControls from './tagStats/HistoryViewControls.vue'
@@ -27,8 +28,9 @@ const tabs = computed(() => [
   { key: 'red' as const, labelKey: 'tagStats.redVotes', badge: redVotes.value.length },
 ])
 
+// 預覽框疊在上面時，Esc 留給它關自己那層
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') emit('close')
+  if (event.key === 'Escape' && !glanceSrc.value) emit('close')
 }
 onMounted(() => {
   window.addEventListener('keydown', onKeydown)

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 // 紀錄、紅字兩個分頁共用的格狀檢視：封面當主體，按投票那天分段。red 模式只留有紅字的圖庫，再加上已撤回的不良票
 import { computed, watch } from 'vue'
+import { Eye } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
+import { openGlance } from '@/services/appOverlays'
 import { useTagStats } from '@/composables/useTagStats'
 import { useTagStatsCovers } from '@/composables/useTagStatsCovers'
 import type { RedVote, TagListGallery, TagListPage } from '@/services/tagStats/tagList'
@@ -109,7 +111,12 @@ const sections = computed(() => {
           <a class="eqt-stats-history__tile-title" :href="galleryHref(r.gallery)" target="_blank" rel="noopener" :title="r.gallery.title">{{ r.gallery.title }}</a>
           <span class="eqt-stats-history__meta">{{ r.gallery.category }}</span>
           <!-- 紅字不從這行講：封面角標和下面的 chip 才是紅字的資訊 -->
-          <VoteCounts class="eqt-stats-history__tile-stats" :counts="r.parts" />
+          <span class="eqt-stats-history__tile-row">
+            <VoteCounts class="eqt-stats-history__tile-stats" :counts="r.parts" />
+            <button type="button" class="eqt-stats-history__tile-glance" :title="t('gallery.glance')" @click="openGlance(galleryHref(r.gallery))">
+              <Eye :size="14" />
+            </button>
+          </span>
           <template v-if="r.red.length">
             <span class="eqt-stats-history__chips">
               <RedVoteChip v-for="v in r.red" :key="v.tag" :vote="v" />
@@ -128,7 +135,12 @@ const sections = computed(() => {
             <img v-if="covers.get(w.gid)" :src="covers.get(w.gid)" alt="" loading="lazy">
           </a>
           <a class="eqt-stats-history__tile-title" :href="galleryHref(w)" target="_blank" rel="noopener" :title="w.title">{{ w.title }}</a>
-          <span class="eqt-stats-history__meta">{{ w.category }}</span>
+          <span class="eqt-stats-history__tile-row">
+            <span class="eqt-stats-history__meta">{{ w.category }}</span>
+            <button type="button" class="eqt-stats-history__tile-glance" :title="t('gallery.glance')" @click="openGlance(galleryHref(w))">
+              <Eye :size="14" />
+            </button>
+          </span>
           <span class="eqt-stats-history__meta">{{ w.tags.join(', ') }}</span>
         </li>
       </ul>
@@ -137,6 +149,8 @@ const sections = computed(() => {
 </template>
 
 <style lang="scss">
+@use '../../../styles/buttons' as *;
+
 .eqt-stats-history {
   display: flex;
   flex-direction: column;
@@ -197,6 +211,22 @@ const sections = computed(() => {
     height: 100%;
     object-fit: cover;
   }
+}
+
+// 預覽按鈕排在票數那行（撤回的格子是分類那行）的最右邊；
+// 打開的是預覽框，框裡的圖庫頁有完整的標籤區可以直接投票、新增
+.eqt-stats-history__tile-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.eqt-stats-history__tile-glance {
+  @include btn-toned;
+  flex: none;
+  margin-left: auto;
+  padding: 2px 4px;
 }
 
 .eqt-stats-history__tile-flag {
