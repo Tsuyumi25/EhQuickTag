@@ -17,6 +17,8 @@ export interface TagLabel {
   display: string
   /** 命名空間的在地化名稱；EhTagTranslation 沒收錄的 ns 直接用原文 */
   nsLabel: string
+  /** 一個標籤一行字時的寫法：「命名空間:名稱」，沒有命名空間就只有名稱 */
+  text: string
   iconUrl?: string
 }
 
@@ -33,11 +35,14 @@ export function useTagLabel() {
       const ns = colon > 0 ? full.slice(0, colon) : ''
       const raw = colon > 0 ? full.slice(colon + 1) : full
       const entry = findEntryByNsTag(ns, raw)
+      const display = translatedName(entry) ?? raw
+      const nsLabel = KNOWN_NS.has(ns) ? t(`ns.${ns}`) : ns
       return {
         ns,
         raw,
-        display: translatedName(entry) ?? raw,
-        nsLabel: KNOWN_NS.has(ns) ? t(`ns.${ns}`) : ns,
+        display,
+        nsLabel,
+        text: nsLabel ? `${nsLabel}:${display}` : display,
         iconUrl: entry?.iconUrl,
       }
     }

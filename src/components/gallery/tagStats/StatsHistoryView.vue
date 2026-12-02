@@ -6,6 +6,7 @@ import { t } from '@/composables/useI18n'
 import { openGlance } from '@/services/appOverlays'
 import { useTagStats } from '@/composables/useTagStats'
 import { useTagStatsCovers } from '@/composables/useTagStatsCovers'
+import { useTagLabel } from '@/composables/useTagLabel'
 import type { RedVote, TagListGallery, TagListPage } from '@/services/tagStats/tagList'
 import { voteParts, type VotePart } from '@/services/tagStats/metrics'
 import { groupByDay, sortKey } from './historyViewState'
@@ -14,6 +15,7 @@ import VoteCounts from './VoteCounts.vue'
 
 const props = defineProps<{ all: TagListPage, bad: TagListPage | null, red?: boolean }>()
 const { redVotes, withdrawn } = useTagStats()
+const { label } = useTagLabel()
 const { covers, ensureCovers } = useTagStatsCovers()
 
 const now = new Date()
@@ -135,7 +137,7 @@ const sections = computed(() => {
             <img v-if="covers.get(w.gid)" :src="covers.get(w.gid)" alt="" loading="lazy">
           </a>
           <a class="eqt-stats-history__tile-title" :href="galleryHref(w)" target="_blank" rel="noopener" :title="w.title">{{ w.title }}</a>
-          <span class="eqt-stats-history__meta">{{ w.tags.join(', ') }}</span>
+          <span class="eqt-stats-history__meta" :title="w.tags.join(', ')">{{ w.tags.map(tag => label(tag).text).join(', ') }}</span>
           <span class="eqt-stats-history__tile-row">
             <span class="eqt-stats-history__meta">{{ w.category }}</span>
             <button type="button" class="eqt-stats-history__tile-glance" :title="t('gallery.glance')" @click="openGlance(galleryHref(w))">
