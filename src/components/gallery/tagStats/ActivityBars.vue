@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { ChartColumn } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import { dailyActivity, type TagListPage } from '@/services/tagStats/tagList'
@@ -14,14 +14,11 @@ const totals = computed(() => activity.value.reduce(
   (sum, d) => ({ started: sum.started + d.started, up: sum.up + d.up, down: sum.down + d.down }),
   { started: 0, up: 0, down: 0 },
 ))
-// 長條把贊成反對併成「投票」，跟網站準確度表同一個口徑；提示裡再拆開寫，有標紅才寫
-const dayTitle = (d: (typeof activity.value)[number]) => [
-  dayLabel(d.day),
-  `${t('tagStats.started')} ${d.started}`,
-  `${t('tagStats.upvote')} ${d.up}`,
-  `${t('tagStats.downvote')} ${d.down}`,
-  d.bad ? `${t('tagStats.redVotes')} ${d.bad}` : '',
-].filter(Boolean).join(' · ')
+// 長條把贊成反對併成「投票」，跟網站準確度表同一個口徑；滑到哪一天，底下那列再拆開寫，有標紅才寫。
+// 那列位置固定，滑過一根根長條比對時眼睛不用跟著游標跑。記日期不記那天的物件：
+// 後面的頁接上來時 activity 會重算，游標停著不動，數字也要跟著長
+const hoveredDay = ref<string | null>(null)
+const hovered = computed(() => activity.value.find(d => d.day === hoveredDay.value) ?? null)
 const dayLabel = (day: string) => day.slice(5).replace('-', '/')
 </script>
 
@@ -36,12 +33,12 @@ const dayLabel = (day: string) => day.slice(5).replace('-', '/')
         <i class="eqt-activity-bars__swatch eqt-activity-bars__swatch--red" />{{ t('tagStats.redVotes') }}
       </span>
     </h3>
-    <div class="eqt-activity-bars__bars">
+    <div class="eqt-activity-bars__bars" @mouseleave="hoveredDay = null">
       <div
         v-for="d in activity"
         :key="d.day"
         class="eqt-activity-bars__bar"
-        :title="dayTitle(d)"
+        @mouseenter="hoveredDay = d.day"
       >
         <span class="eqt-activity-bars__voted" :style="{ height: `${((d.up + d.down) / dayMax) * 100}%` }" />
         <span class="eqt-activity-bars__started" :style="{ height: `${(d.started / dayMax) * 100}%` }" />
@@ -50,11 +47,18 @@ const dayLabel = (day: string) => day.slice(5).replace('-', '/')
     <div class="eqt-activity-bars__axis">
       <span class="eqt-activity-bars__marks">
         <span v-for="d in activity" :key="d.day" class="eqt-activity-bars__mark">
-          <i v-if="d.bad" class="eqt-activity-bars__red" :title="dayTitle(d)" />
+          <i v-if="d.bad" class="eqt-activity-bars__red" @mouseenter="hoveredDay = d.day" @mouseleave="hoveredDay = null" />
         </span>
       </span>
       <span>{{ activity[0] ? dayLabel(activity[0].day) : '' }}</span>
       <span>{{ activity.at(-1) ? dayLabel(activity.at(-1)!.day) : '' }}</span>
+    </div>
+    <div class="eqt-activity-bars__readout">
+      <template v-if="hovered">
+        <b>{{ dayLabel(hovered.day) }}</b>
+        <VoteCounts :counts="hovered" />
+        <span v-if="hovered.bad" class="eqt-activity-bars__readout-red"><i class="eqt-activity-bars__red" />{{ t('tagStats.redVotes') }} <b>{{ hovered.bad }}</b></span>
+      </template>
     </div>
   </section>
 </template>
@@ -152,5 +156,25 @@ const dayLabel = (day: string) => day.slice(5).replace('-', '/')
   border-radius: 50%;
   background: var(--eqt-danger);
   pointer-events: auto;
+}
+
+// 沒滑到任何一天時這列空著，高度先撐好，滑進滑出面板才不會一跳一跳
+.eqt-activity-bars__readout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 20px;
+  margin-top: 4px;
+  font-size: var(--eqt-fs-sm);
+}
+
+.eqt-activity-bars__readout-red {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--eqt-danger-text);
+
+  b { color: var(--eqt-text); }
 }
 </style>
