@@ -8,7 +8,6 @@ import { tagListUrl } from '@/services/tagStats/fetchTagList'
 import { glanceSrc, openSettings } from '@/services/appOverlays'
 import StatsReviewView from './tagStats/StatsReviewView.vue'
 import StatsHistoryView from './tagStats/StatsHistoryView.vue'
-import HistoryViewControls from './tagStats/HistoryViewControls.vue'
 
 const props = defineProps<{ uid: number | null }>()
 const emit = defineEmits<{ close: [] }>()
@@ -47,6 +46,18 @@ useScrollLock(document.body, true)
     <section class="eqt-tag-stats" role="dialog" :aria-label="t('gallery.statsTitle')">
       <header class="eqt-tag-stats__header">
         <h2 class="eqt-tag-stats__title">{{ t('gallery.statsTitle') }}</h2>
+        <nav class="eqt-tag-stats__tabs">
+          <button
+            v-for="item in tabs"
+            :key="item.key"
+            type="button"
+            class="eqt-tag-stats__tab"
+            :class="{ 'eqt-tag-stats__tab--active': tab === item.key }"
+            @click="tab = item.key"
+          >
+            {{ t(item.labelKey) }}<b v-if="item.badge" class="eqt-tag-stats__tab-badge">{{ item.badge }}</b>
+          </button>
+        </nav>
         <span class="eqt-tag-stats__header-actions">
           <button type="button" class="eqt-tag-stats__icon-btn eqt-tag-stats__icon-btn--labeled" :title="t('settings.title')" @click="openSettings('gallery')">
             <Settings :size="14" />
@@ -63,19 +74,6 @@ useScrollLock(document.body, true)
           </button>
         </span>
       </header>
-      <nav class="eqt-tag-stats__tabs">
-        <button
-          v-for="item in tabs"
-          :key="item.key"
-          type="button"
-          class="eqt-tag-stats__tab"
-          :class="{ 'eqt-tag-stats__tab--active': tab === item.key }"
-          @click="tab = item.key"
-        >
-          {{ t(item.labelKey) }}<b v-if="item.badge" class="eqt-tag-stats__tab-badge">{{ item.badge }}</b>
-        </button>
-        <HistoryViewControls v-if="tab !== 'overview'" />
-      </nav>
 
       <div class="eqt-tag-stats__body">
         <div class="eqt-tag-stats__main">
@@ -130,18 +128,21 @@ useScrollLock(document.body, true)
   border-radius: var(--eqt-radius-lg);
 }
 
-// 標題和右邊的按鈕組對中線：對基線的話，按鈕組會比標題文字低半截
+// 標題和右邊的按鈕組對中線：對基線的話，按鈕組會比標題文字低半截。
+// 上下 padding 給標題，分頁要撐滿整列高，選中的底線才壓得到這列的分隔線上
 .eqt-tag-stats__header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: 16px;
+  padding: 0 12px;
   border-bottom: var(--eqt-border-width-thin) solid var(--eqt-divider);
 }
 
 .eqt-tag-stats__title {
   margin: 0;
+  padding: 10px 0;
   font-size: var(--eqt-fs-lg);
+  white-space: nowrap;
 }
 
 .eqt-tag-stats__header-actions {
@@ -220,23 +221,17 @@ useScrollLock(document.body, true)
 
 .eqt-tag-stats__tabs {
   display: flex;
+  align-self: stretch;
   gap: 4px;
-  padding: 0 12px;
-  border-bottom: var(--eqt-border-width-thin) solid var(--eqt-divider);
 
   .eqt-tag-stats__tab {
     margin-bottom: calc(-1 * var(--eqt-border-width-thin));
-    padding: 8px 10px;
+    padding: 0 10px;
     border-bottom: 2px solid transparent;
   }
 
   .eqt-tag-stats__tab--active {
     border-bottom-color: var(--eqt-text);
-  }
-
-  .eqt-history-controls {
-    align-self: center;
-    margin-left: auto;
   }
 }
 </style>

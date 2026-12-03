@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 紀錄、標紅兩個分頁共用的格狀檢視：封面當主體，按投票那天分段。red 模式只留有標紅的圖庫，再加上已撤回的那幾本
+// 紀錄、標紅兩個分頁共用的格狀檢視：封面當主體，照最後一次投票新到舊排。red 模式只留有標紅的圖庫，再加上已撤回的那幾本
 import { computed, watch } from 'vue'
 import { Eye } from '@lucide/vue'
 import { locale, t } from '@/composables/useI18n'
@@ -9,7 +9,6 @@ import { useTagStatsCovers } from '@/composables/useTagStatsCovers'
 import { useTagLabel } from '@/composables/useTagLabel'
 import type { RedVote, TagListGallery, TagListPage } from '@/services/tagStats/tagList'
 import { voteParts, type VotePart } from '@/services/tagStats/metrics'
-import { groupByDay, sortKey } from './historyViewState'
 import RedVoteChip from './RedVoteChip.vue'
 import VoteCounts from './VoteCounts.vue'
 
@@ -18,7 +17,6 @@ const { redVotes, withdrawn } = useTagStats()
 const { label } = useTagLabel()
 const { covers, ensureCovers } = useTagStatsCovers()
 
-const now = new Date()
 // 頁面對一本圖庫只給得出「有沒有標紅」；沒紅不等於系統判它對，所以不上成功色
 type Outcome = 'red' | 'plain'
 interface Row {
@@ -63,8 +61,8 @@ watch([shown, shownWithdrawn], ([list, extra]) => {
   void ensureCovers([...list.map(r => r.gallery), ...extra], new Set([...galleries.value, ...withdrawn.value].map(g => g.gid)))
 }, { immediate: true })
 
-// 日期、星期、「N 天前」照介面語言寫；換語言時跟著重建
-const relative = computed(() => new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' }))
+// 日期照介面語言寫；換語言時跟著重建
+const dayFormat = computed(() => new Intl.DateTimeFormat(locale.value, { month: '2-digit', day: '2-digit' }))
 const timeFormat = computed(() => new Intl.DateTimeFormat(locale.value, { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }))
 // 每本只寫頁面給得出來的事：有沒有列在 badtags 頁、那頁寫的判定時間（圖庫層級）
 function listing(v: RedVote): string {
@@ -72,66 +70,38 @@ function listing(v: RedVote): string {
   return v.assessedAt ? t('tagStats.listedAt', { time: timeFormat.value.format(v.assessedAt) }) : t('tagStats.listed')
 }
 const galleryHref = (g: { gid: number, token: string }) => `${location.origin}/g/${g.gid}/${g.token}/`
-
-// 按投票那天分段，日界照使用者時區；時間只寫在段落標題，格子裡不再寫
-const offsetMs = -now.getTimezoneOffset() * 60_000
-const dayKey = (at: Date) => new Date(at.getTime() + offsetMs).toISOString().slice(0, 10)
-const dayFormat = computed(() => new Intl.DateTimeFormat(locale.value, { month: '2-digit', day: '2-digit', weekday: 'short' }))
-function dayLabel(at: Date): string {
-  const days = Math.round((Date.parse(dayKey(at)) - Date.parse(dayKey(now))) / 86_400_000)
-  return `${dayFormat.value.format(at)} · ${relative.value.format(days, 'day')}`
-}
-// shown 本來就照日期新到舊；分段時段落照日期排，排序只影響段落裡的順序
-function ordered(list: Row[]): Row[] {
-  const key = sortKey.value
-  return key === 'date' ? list : [...list].sort((a, b) => b.parts[key] - a.parts[key])
-}
-const sections = computed(() => {
-  if (!groupByDay.value) return [{ key: 'all', label: '', rows: ordered(shown.value) }]
-  const map = new Map<string, { key: string, label: string, rows: Row[] }>()
-  for (const r of shown.value) {
-    const key = r.latest ? dayKey(r.latest) : '-'
-    const section = map.get(key) ?? { key, label: r.latest ? dayLabel(r.latest) : '-', rows: [] }
-    section.rows.push(r)
-    map.set(key, section)
-  }
-  return [...map.values()].map(s => ({ ...s, rows: ordered(s.rows) }))
-})
 </script>
 
 <template>
   <div class="eqt-stats-history">
     <p v-if="red && !shown.length" class="eqt-stats-history__empty">{{ t('tagStats.noRedVotes') }}</p>
 
-    <section v-for="s in sections" :key="s.key">
-      <h4 v-if="s.label" class="eqt-stats-history__day">{{ s.label }} <small>{{ s.rows.length }}</small></h4>
-      <ul class="eqt-stats-history__grid">
-        <li v-for="r in s.rows" :key="r.gallery.gid" class="eqt-stats-history__tile" :class="`eqt-stats-history__tile--${r.outcome}`">
-          <a class="eqt-stats-history__tile-cover" :href="galleryHref(r.gallery)" target="_blank" rel="noopener" tabindex="-1">
-            <img v-if="covers.get(r.gallery.gid)" :src="covers.get(r.gallery.gid)" alt="" loading="lazy">
-            <b v-if="r.outcome === 'red'" class="eqt-stats-history__tile-flag">{{ t('tagStats.redVotes') }} {{ r.red.length }}</b>
-          </a>
-          <a class="eqt-stats-history__tile-title" :href="galleryHref(r.gallery)" target="_blank" rel="noopener" :title="r.gallery.title">{{ r.gallery.title }}</a>
-          <span class="eqt-stats-history__meta">{{ r.gallery.category }}</span>
-          <template v-if="r.red.length">
-            <span class="eqt-stats-history__chips">
-              <RedVoteChip v-for="v in r.red" :key="v.tag" :vote="v" />
-            </span>
-            <span class="eqt-stats-history__meta">{{ listing(r.red[0]) }}</span>
-          </template>
-          <!-- 標紅不從這行講：封面角標和上面的 chip 才是標紅的資訊 -->
-          <span class="eqt-stats-history__tile-row">
-            <VoteCounts class="eqt-stats-history__tile-stats" :counts="r.parts" />
-            <button type="button" class="eqt-stats-history__tile-glance" :title="t('gallery.glance')" @click="openGlance(galleryHref(r.gallery))">
-              <Eye :size="14" />
-            </button>
+    <ul v-if="shown.length" class="eqt-stats-history__grid">
+      <li v-for="r in shown" :key="r.gallery.gid" class="eqt-stats-history__tile" :class="`eqt-stats-history__tile--${r.outcome}`">
+        <a class="eqt-stats-history__tile-cover" :href="galleryHref(r.gallery)" target="_blank" rel="noopener" tabindex="-1">
+          <img v-if="covers.get(r.gallery.gid)" :src="covers.get(r.gallery.gid)" alt="" loading="lazy">
+          <b v-if="r.outcome === 'red'" class="eqt-stats-history__tile-flag">{{ t('tagStats.redVotes') }} {{ r.red.length }}</b>
+        </a>
+        <a class="eqt-stats-history__tile-title" :href="galleryHref(r.gallery)" target="_blank" rel="noopener" :title="r.gallery.title">{{ r.gallery.title }}</a>
+        <span class="eqt-stats-history__meta">{{ r.gallery.category }}<template v-if="r.latest"> · {{ dayFormat.format(r.latest) }}</template></span>
+        <template v-if="r.red.length">
+          <span class="eqt-stats-history__chips">
+            <RedVoteChip v-for="v in r.red" :key="v.tag" :vote="v" />
           </span>
-        </li>
-      </ul>
-    </section>
+          <span class="eqt-stats-history__meta">{{ listing(r.red[0]) }}</span>
+        </template>
+        <!-- 標紅不從這行講：封面角標和上面的 chip 才是標紅的資訊 -->
+        <span class="eqt-stats-history__tile-row">
+          <VoteCounts class="eqt-stats-history__tile-stats" :counts="r.parts" />
+          <button type="button" class="eqt-stats-history__tile-glance" :title="t('gallery.glance')" @click="openGlance(galleryHref(r.gallery))">
+            <Eye :size="14" />
+          </button>
+        </span>
+      </li>
+    </ul>
 
     <section v-if="shownWithdrawn.length">
-      <h4 class="eqt-stats-history__day">{{ t('tagStats.withdrawn') }} <small>{{ shownWithdrawn.length }}</small></h4>
+      <h4 class="eqt-stats-history__heading">{{ t('tagStats.withdrawn') }} <small>{{ shownWithdrawn.length }}</small></h4>
       <ul class="eqt-stats-history__grid">
         <li v-for="w in shownWithdrawn" :key="w.gid" class="eqt-stats-history__tile">
           <a class="eqt-stats-history__tile-cover" :href="galleryHref(w)" target="_blank" rel="noopener" tabindex="-1">
@@ -165,7 +135,7 @@ const sections = computed(() => {
   color: var(--eqt-text-hint);
 }
 
-.eqt-stats-history__day {
+.eqt-stats-history__heading {
   margin: 0 0 6px;
   font-size: var(--eqt-fs-sm);
 
