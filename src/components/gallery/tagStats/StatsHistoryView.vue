@@ -56,9 +56,9 @@ const rows = computed<Row[]>(() => galleries.value.map((gallery) => {
 
 const shown = computed(() => props.red ? rows.value.filter(r => r.outcome === 'red') : rows.value)
 const shownWithdrawn = computed(() => props.red ? withdrawn.value : [])
-// 只補目前列出來的那幾本；快取修剪到整份紀錄加上撤回的圖庫，標紅分頁補幾本時不會把其他的清掉
+// 只補目前列出來的那幾本：標紅分頁不用先把整份紀錄的封面抓完
 watch([shown, shownWithdrawn], ([list, extra]) => {
-  void ensureCovers([...list.map(r => r.gallery), ...extra], new Set([...galleries.value, ...withdrawn.value].map(g => g.gid)))
+  ensureCovers([...list.map(r => r.gallery), ...extra])
 }, { immediate: true })
 
 // 日期照介面語言寫；換語言時跟著重建

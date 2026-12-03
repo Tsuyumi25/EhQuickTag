@@ -1,54 +1,41 @@
 import { shallowRef } from 'vue'
 import { fetchThumbs, GDATA_BATCH, type GalleryRef } from '@/composables/useEhSearchListing'
-import { cacheGet, cacheSet } from '@/services/gmStorage'
-import { missingCoverBatches, parseCoverCache, pruneCovers, serializeCoverCache } from '@/services/tagStats/covers'
+import { cacheDelete } from '@/services/gmStorage'
 
-const STORAGE_KEY = 'eqt_tagstats_covers'
-// EHWiki API 頁：一批 25 本，連續 4–5 次通常沒事，之後要等 5 秒左右
-const BURST = 4
-const BURST_PAUSE_MS = 5000
-
+// 封面網址只放在記憶體，跟 My Tags 的樣本一樣：重新整理頁面之後再打開才重抓
 const covers = shallowRef(new Map<number, string>())
-let loaded: Promise<void> | null = null
-const inFlight = new Set<number>()
+// 已經排進佇列的圖庫。紀錄每接上一頁都會帶著整份清單再叫一次，只有新來的才要抓
+const requested = new Set<number>()
+// gdata 一批接一批打：一頁紀錄就有 4 批，幾頁接連到達時不能同時送出去
+let queue: Promise<void> = Promise.resolve()
 
-async function loadCache(): Promise<void> {
-  covers.value = parseCoverCache(await cacheGet(STORAGE_KEY))
-}
+// 0.33.0 把封面網址存進過 GM storage，現在不存了；第一次用到時清掉那份舊資料
+const LEGACY_KEY = 'eqt_tagstats_covers'
+let legacyCleared = false
 
-/**
- * 把 refs 裡還沒有封面的補齊，並把快取修剪到 keep 這些圖庫。
- * 封面只是輔助辨認：gdata 失敗就留著沒有封面的樣子，不擋紀錄本身
- */
-async function ensureCovers(refs: readonly GalleryRef[], keep: ReadonlySet<number>): Promise<void> {
-  await (loaded ??= loadCache())
-  const batches = missingCoverBatches(refs.filter(r => !inFlight.has(r.gid)), covers.value, GDATA_BATCH)
-  let changed = false
-  for (const [i, batch] of batches.entries()) {
-    if (i > 0 && i % BURST === 0) {
-      const pause = Promise.withResolvers<void>()
-      setTimeout(pause.resolve, BURST_PAUSE_MS)
-      await pause.promise
-    }
-    for (const r of batch) inFlight.add(r.gid)
-    try {
-      const thumbs = await fetchThumbs(batch)
-      if (thumbs.size) {
-        covers.value = new Map([...covers.value, ...thumbs])
-        changed = true
+/** 封面只是輔助辨認：gdata 失敗就留著沒有封面的樣子，不擋紀錄本身 */
+function ensureCovers(refs: readonly GalleryRef[]): void {
+  if (!legacyCleared) {
+    legacyCleared = true
+    void cacheDelete(LEGACY_KEY)
+  }
+  const missing = refs.filter((r) => {
+    if (requested.has(r.gid)) return false
+    requested.add(r.gid)
+    return true
+  })
+  for (let i = 0; i < missing.length; i += GDATA_BATCH) {
+    const batch = missing.slice(i, i + GDATA_BATCH)
+    queue = queue.then(async () => {
+      try {
+        const thumbs = await fetchThumbs(batch)
+        if (thumbs.size) covers.value = new Map([...covers.value, ...thumbs])
+      } catch {
+        // 這批拿不到就放掉，下次清單再進來時重排
+        for (const r of batch) requested.delete(r.gid)
       }
-    } catch {
-      // 封面拿不到就算了，下次打開再補
-    } finally {
-      for (const r of batch) inFlight.delete(r.gid)
-    }
+    })
   }
-  const pruned = pruneCovers(covers.value, keep)
-  if (pruned.size !== covers.value.size) {
-    covers.value = pruned
-    changed = true
-  }
-  if (changed) await cacheSet(STORAGE_KEY, serializeCoverCache(covers.value))
 }
 
 export function useTagStatsCovers() {
