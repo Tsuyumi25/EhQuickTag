@@ -99,6 +99,6 @@ export function parseTagListDocument(doc: Document): TagListPage {
     recent: recentMatch ? { tags: Number(recentMatch[1]), galleries: Number(recentMatch[2]) } : null,
     galleries,
     emptyNotice: doc.body.textContent?.includes(EMPTY_BAD_NOTICE) ?? false,
-    olderHref: older ? new URL(older.getAttribute('href')!, 'https://tools.e-hentai.org/').href : null,
+    olderFrom: older ? new URL(older.getAttribute('href')!, 'https://tools.e-hentai.org/').searchParams.get('from') : null,
   }
 }

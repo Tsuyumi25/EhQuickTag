@@ -45,7 +45,8 @@ export interface TagListPage {
   galleries: TagListGallery[]
   /** 頁面上有「There are no recent tag votes assessed as bad.」，badtags 頁是空的要靠這句證明 */
   emptyNotice: boolean
-  olderHref: string | null
+  /** 頁底「Show Older」連結的 from= 游標；最後一頁沒有這個連結 */
+  olderFrom: string | null
 }
 
 export function parseAccuracyCell(text: string): AccuracyCell {

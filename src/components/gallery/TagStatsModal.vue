@@ -14,7 +14,7 @@ const props = defineProps<{ uid: number | null }>()
 const emit = defineEmits<{ close: [] }>()
 
 const DAYS = 60
-const { all, bad, loading, error, load, redVotes } = useTagStats()
+const { all, bad, loading, loadingMore, error, load, redVotes } = useTagStats()
 
 function reload(force = false): void {
   if (props.uid !== null) void load(props.uid, force)
@@ -55,7 +55,7 @@ useScrollLock(document.body, true)
           <a v-if="uid !== null" class="eqt-tag-stats__icon-btn" :href="tagListUrl(uid)" target="_blank" rel="noopener" :title="t('tagStats.openOnSite')">
             <ExternalLink :size="14" />
           </a>
-          <button type="button" class="eqt-tag-stats__icon-btn" :title="t('tagStats.refresh')" :disabled="loading || uid === null" @click="reload(true)">
+          <button type="button" class="eqt-tag-stats__icon-btn" :title="t('tagStats.refresh')" :disabled="loading || loadingMore || uid === null" @click="reload(true)">
             <RotateCw :size="14" />
           </button>
           <button type="button" class="eqt-tag-stats__icon-btn" :title="t('tagStats.close')" @click="emit('close')">
@@ -89,6 +89,7 @@ useScrollLock(document.body, true)
           <StatsReviewView v-if="all && tab === 'overview'" :all="all" :days="DAYS" />
           <StatsHistoryView v-if="all && tab === 'history'" :all="all" :bad="bad" />
           <StatsHistoryView v-if="all && tab === 'red'" :all="all" :bad="bad" red />
+          <p v-if="loadingMore" class="eqt-tag-stats__status">{{ t('tagStats.loading') }}</p>
         </div>
       </div>
     </section>
