@@ -464,6 +464,7 @@ export default {
   'tagStats.voted': '投票',
   'tagStats.year': '近 12 个月',
   'tagStats.total': '全部',
+  'tagStats.approxErrors': '≈ {n} 错',
   'tagStats.activity': '最近 {n} 天',
   'tagStats.noRedVotes': '无标红',
   'tagStats.withdrawn': '已撤回',

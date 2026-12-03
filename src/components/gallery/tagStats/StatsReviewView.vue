@@ -4,6 +4,7 @@ import { computed, ref } from 'vue'
 import { Activity, CalendarDays, TagPlus, Vote } from '@lucide/vue'
 import { locale, t } from '@/composables/useI18n'
 import { monthLabel, type AccuracyCell, type TagListPage } from '@/services/tagStats/tagList'
+import { estimatedErrors } from '@/services/tagStats/metrics'
 import ActivityBars from './ActivityBars.vue'
 import KindStack from './KindStack.vue'
 
@@ -69,6 +70,7 @@ const rateText = (cell: AccuracyCell) => cell.rate !== null ? `${cell.rate}%` : 
         <span v-for="p in parts" :key="p.key" class="eqt-stats-review__ends-item">
           <span class="eqt-stats-review__row-label" :class="`eqt-stats-review__kind--${p.key}`"><component :is="p.icon" :size="13" />{{ t(p.labelKey) }}</span>
           <b v-if="p.cell.rate !== null" class="eqt-stats-review__big">{{ rateText(p.cell) }}</b>
+          <small v-if="estimatedErrors(p.cell) !== null" class="eqt-stats-review__errors">{{ t('tagStats.approxErrors', { n: estimatedErrors(p.cell)! }) }}</small>
         </span>
       </div>
 
@@ -171,6 +173,11 @@ const rateText = (cell: AccuracyCell) => cell.rate !== null ? `${cell.rate}%` : 
 .eqt-stats-review__big {
   font-size: calc(var(--eqt-fs-lg) * 1.5);
   font-weight: 500;
+}
+
+.eqt-stats-review__errors {
+  color: var(--eqt-text-hint);
+  font-size: var(--eqt-fs-sm);
 }
 
 // 上方那條比每月粗一點，段裡的票數也大一號。投票段的票數貼右緣，跟底下靠右的投票那組上下對齊

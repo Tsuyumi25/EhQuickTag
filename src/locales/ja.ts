@@ -464,6 +464,7 @@ export default {
   'tagStats.voted': '投票',
   'tagStats.year': '過去12か月',
   'tagStats.total': '累計',
+  'tagStats.approxErrors': '≈ {n} 件誤り',
   'tagStats.activity': '直近{n}日',
   'tagStats.noRedVotes': '赤表示なし',
   'tagStats.withdrawn': '撤回済み',

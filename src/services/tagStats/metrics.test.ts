@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { voteParts } from './metrics'
+import { estimatedErrors, voteParts } from './metrics'
 import { parseUtc, type TagListGallery, type TagListVote } from './tagList'
 
 function vote(extra: Partial<TagListVote> = {}): TagListVote {
@@ -21,5 +21,19 @@ describe('voteParts', () => {
     const parts = voteParts([gallery(votes)])
     expect(parts).toEqual({ started: 1, up: 2, down: 1 })
     expect(parts.started + parts.up + parts.down).toBe(votes.length)
+  })
+})
+
+describe('estimatedErrors', () => {
+  it('turns rate and count back into a rough number of wrong votes', () => {
+    expect(estimatedErrors({ rate: 99.8, count: 4108 })).toBe(8)
+    expect(estimatedErrors({ rate: 100, count: 1166 })).toBe(0)
+    // 100 - 99.9 在浮點數下是 0.0999…，不能因此少算一票
+    expect(estimatedErrors({ rate: 99.9, count: 1000 })).toBe(1)
+  })
+
+  it('gives nothing when the site shows no rate', () => {
+    expect(estimatedErrors({ rate: null, count: 57 })).toBeNull()
+    expect(estimatedErrors({ rate: null, count: null })).toBeNull()
   })
 })

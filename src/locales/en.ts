@@ -464,6 +464,7 @@ export default {
   'tagStats.voted': 'Voted',
   'tagStats.year': 'Past 12 months',
   'tagStats.total': 'All time',
+  'tagStats.approxErrors': '≈ {n} wrong',
   'tagStats.activity': 'Last {n} days',
   'tagStats.noRedVotes': 'No red',
   'tagStats.withdrawn': 'Withdrawn',

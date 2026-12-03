@@ -464,6 +464,7 @@ export default {
   'tagStats.voted': '투표',
   'tagStats.year': '최근 12개월',
   'tagStats.total': '전체',
+  'tagStats.approxErrors': '≈ {n}개 오류',
   'tagStats.activity': '최근 {n}일',
   'tagStats.noRedVotes': '빨강 없음',
   'tagStats.withdrawn': '철회됨',
