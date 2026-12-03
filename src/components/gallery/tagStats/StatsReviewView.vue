@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 概覽分兩塊：網站的準確度（全部、近 12 個月、每個月）放一起；最近 60 天的長條自己一塊，因為只有那 60 天有逐日資料
+// 概覽分三塊：網站的準確度（全部、近 12 個月）、每個月的準確度、最近 60 天的長條；最後那塊只有那 60 天有逐日資料
 import { computed, ref } from 'vue'
 import { CalendarDays, TagPlus, Vote } from '@lucide/vue'
 import { locale, t } from '@/composables/useI18n'
@@ -70,11 +70,13 @@ const rateText = (cell: AccuracyCell) => cell.rate !== null ? `${cell.rate}%` : 
           <small v-if="estimatedErrors(p.cell) !== null" class="eqt-stats-review__errors">{{ t('tagStats.approxErrors', { n: estimatedErrors(p.cell)! }) }}</small>
         </span>
       </div>
+    </section>
 
+    <section class="eqt-stats-review__panel">
       <div class="eqt-stats-review__months">
-        <span class="eqt-stats-review__month-title"><CalendarDays :size="12" />{{ t('tagStats.monthly') }}</span>
+        <h3 class="eqt-stats-review__month-title"><CalendarDays :size="14" />{{ t('tagStats.monthly') }}</h3>
         <span v-for="k in KINDS" :key="k.key" class="eqt-stats-review__month-head" :class="`eqt-stats-review__kind--${k.key}`">
-          <i class="eqt-stats-review__swatch" :class="`eqt-stats-review__swatch--${k.key}`" /><component :is="k.icon" :size="12" />{{ t(k.labelKey) }}
+          <i class="eqt-stats-review__swatch" :class="`eqt-stats-review__swatch--${k.key}`" />{{ t(k.labelKey) }}
         </span>
         <template v-for="m in monthRows" :key="m.name">
           <span class="eqt-stats-review__month-name">{{ m.name }}</span>
@@ -112,13 +114,14 @@ const rateText = (cell: AccuracyCell) => cell.rate !== null ? `${cell.rate}%` : 
   background: var(--eqt-bg-btn);
 }
 
+// 跟「最近 N 天」那塊的標題同字級、同圖示大小，三塊面板的標題才是同一層
 .eqt-stats-review__month-title {
   display: flex;
   grid-column: 1 / 3;
   align-items: center;
-  gap: 4px;
-  font-size: var(--eqt-fs-xs);
-  font-weight: bold;
+  gap: 5px;
+  margin: 0;
+  font-size: var(--eqt-fs-md);
 }
 
 // 跟 modal 頂端的分頁同一種手勢：文字＋底線，選中的底線壓在分隔線上
