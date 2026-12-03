@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // 概覽分兩塊：網站的準確度（全部、近 12 個月、每個月）放一起；最近 60 天的長條自己一塊，因為只有那 60 天有逐日資料
 import { computed, ref } from 'vue'
-import { Activity, CalendarDays, TagPlus, Vote } from '@lucide/vue'
+import { CalendarDays, TagPlus, Vote } from '@lucide/vue'
 import { locale, t } from '@/composables/useI18n'
 import { monthLabel, type AccuracyCell, type TagListPage } from '@/services/tagStats/tagList'
 import { estimatedErrors } from '@/services/tagStats/metrics'
@@ -23,7 +23,7 @@ const kindsAt = (index: (cells: AccuracyCell[]) => AccuracyCell | undefined) => 
   return { ...k, cell, count: cell.count }
 })
 
-// 準確度表每一列的最後兩格是 Year、Total；一次看一段，用按鈕切
+// 準確度表每一列的最後兩格是 Year、Total；一次看一段，用分頁切
 const PERIODS = [
   { key: 'total', labelKey: 'tagStats.total', at: -1 },
   { key: 'year', labelKey: 'tagStats.year', at: -2 },
@@ -48,21 +48,18 @@ const rateText = (cell: AccuracyCell) => cell.rate !== null ? `${cell.rate}%` : 
 <template>
   <div class="eqt-stats-review">
     <section class="eqt-stats-review__panel">
-      <div class="eqt-stats-review__period-head">
-        <Activity :size="14" />
-        <span class="eqt-stats-review__period-toggle" role="group">
-          <button
-            v-for="p in PERIODS"
-            :key="p.key"
-            type="button"
-            class="eqt-stats-review__period-btn"
-            :class="{ 'eqt-stats-review__period-btn--on': period === p.key }"
-            :aria-pressed="period === p.key"
-            @click="period = p.key"
-          >
-            {{ t(p.labelKey) }}
-          </button>
-        </span>
+      <div class="eqt-stats-review__period-tabs" role="group">
+        <button
+          v-for="p in PERIODS"
+          :key="p.key"
+          type="button"
+          class="eqt-stats-review__period-tab"
+          :class="{ 'eqt-stats-review__period-tab--on': period === p.key }"
+          :aria-pressed="period === p.key"
+          @click="period = p.key"
+        >
+          {{ t(p.labelKey) }}
+        </button>
       </div>
 
       <span class="eqt-stats-review__stack"><KindStack :parts="parts" :label-min="0" /></span>
@@ -98,8 +95,6 @@ const rateText = (cell: AccuracyCell) => cell.rate !== null ? `${cell.rate}%` : 
 </template>
 
 <style lang="scss">
-@use '../../../styles/buttons' as *;
-
 .eqt-stats-review {
   display: flex;
   flex-direction: column;
@@ -126,24 +121,31 @@ const rateText = (cell: AccuracyCell) => cell.rate !== null ? `${cell.rate}%` : 
   font-weight: bold;
 }
 
-.eqt-stats-review__period-head {
+// 跟 modal 頂端的分頁同一種手勢：文字＋底線，選中的底線壓在分隔線上
+.eqt-stats-review__period-tabs {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  gap: 16px;
+  border-bottom: var(--eqt-border-width-thin) solid var(--eqt-divider);
+}
+
+.eqt-stats-review__period-tab {
+  margin-bottom: calc(-1 * var(--eqt-border-width-thin));
+  padding: 0 2px 6px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
   color: var(--eqt-text-hint);
-}
+  font: inherit;
+  cursor: pointer;
 
-.eqt-stats-review__period-toggle {
-  @include btn-split-group;
-}
-
-.eqt-stats-review__period-btn {
-  @include btn-split-item;
-  font-size: var(--eqt-fs-sm);
+  &:hover {
+    color: var(--eqt-text);
+  }
 
   &--on {
-    background: var(--eqt-bg-hover);
+    border-bottom-color: var(--eqt-text);
     color: var(--eqt-text);
+    font-weight: bold;
   }
 }
 
