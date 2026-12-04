@@ -533,6 +533,7 @@ watch(selection, () => {
     scene="gallery"
     :user-votes="userVotes"
     :single="myTagsMode"
+    :reveal-my-tags="myTagsMode"
     @select="onRowSelect"
     @inspect="setPanelTagById"
     @dblclick="onTaglistDblClick"

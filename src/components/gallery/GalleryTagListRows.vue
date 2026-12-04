@@ -50,13 +50,19 @@ const props = defineProps<{
   userVotes?: Record<string, VoteState>
   /** 單選：只認左鍵，點或刷到哪顆就換成哪顆，不切狀態。My Tags 模式一次只編輯一個標籤 */
   single?: boolean
+  /** My Tags 模式改的就是配色、權重、標記；外觀關著的話改完 chip 不會變，編輯期間暫時全開，不寫回設定 */
+  revealMyTags?: boolean
 }>()
 
 const APPEARANCE = {
   gallery: { colors: galleryMyTagsColorsEnabled, scores: galleryMyTagsScoresEnabled, marks: galleryMyTagsMarksEnabled },
   listing: { colors: listingMyTagsColorsEnabled, scores: listingMyTagsScoresEnabled, marks: listingMyTagsMarksEnabled },
 }
-const appearance = computed(() => APPEARANCE[props.scene])
+const appearance = computed(() => {
+  if (props.revealMyTags) return { colors: true, scores: true, marks: true }
+  const settings = APPEARANCE[props.scene]
+  return { colors: settings.colors.value, scores: settings.scores.value, marks: settings.marks.value }
+})
 
 const emit = defineEmits<{
   select: [nsRaw: string, mode: Selection]
@@ -120,12 +126,12 @@ const { onAreaMouseDown } = useDragSelect({
           :display="chip.display"
           :icon-url="chip.iconUrl"
           :tier="chip.tier"
-          :colors="appearance.colors.value ? chip.personalTag : undefined"
+          :colors="appearance.colors ? chip.personalTag : undefined"
           :weight="chip.personalTag?.weight"
           :hidden="chip.personalTag?.hidden"
           :watch="chip.personalTag?.watch"
-          :show-score="appearance.scores.value"
-          :show-marks="appearance.marks.value"
+          :show-score="appearance.scores"
+          :show-marks="appearance.marks"
           :selection="chip.selected"
           :vote="userVotes?.[chip.tag.nsRaw]"
         >
