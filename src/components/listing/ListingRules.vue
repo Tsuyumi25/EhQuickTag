@@ -110,16 +110,21 @@ function colorVars(personal: NonNullable<MyTagsPalette[string]>): Record<string,
   return myTagsVars(tagChipStyle(personal))
 }
 
+// My Tags 模式改的就是配色、權重、標記；外觀關著的話改完 chip 不會變，編輯期間暫時全開，不寫回設定
+const appearance = computed(() => myTagsMode.value
+  ? { colors: true, scores: true, marks: true }
+  : { colors: listingMyTagsColorsEnabled.value, scores: listingMyTagsScoresEnabled.value, marks: listingMyTagsMarksEnabled.value })
+
 function chipPaint(chip: ListingChip): ChipPaint {
   const personal = myTagsPalette.value?.[chip.name]
   return {
     display: display(chip.name),
     selection: selection.value.get(chip.name),
-    colors: listingMyTagsColorsEnabled.value && personal ? colorVars(personal) : undefined,
-    siteColors: listingMyTagsColorsEnabled.value,
+    colors: appearance.value.colors && personal ? colorVars(personal) : undefined,
+    siteColors: appearance.value.colors,
     ...chipBadges({
       weight: personal?.weight, hidden: personal?.hidden ?? false, watch: personal?.watch ?? false,
-      showScore: listingMyTagsScoresEnabled.value, showMarks: listingMyTagsMarksEnabled.value,
+      showScore: appearance.value.scores, showMarks: appearance.value.marks,
     }),
   }
 }
@@ -136,7 +141,7 @@ const chipsByName = computed(() => {
   return grouped
 })
 watch(
-  [chips, myTagsPalette, labels, listingMyTagsColorsEnabled, listingMyTagsScoresEnabled, listingMyTagsMarksEnabled],
+  [chips, myTagsPalette, labels, appearance],
   () => {
     for (const chip of chips.value) paint(chip.element, chipPaint(chip))
   },
