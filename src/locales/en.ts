@@ -270,6 +270,7 @@ export default {
   'settings.cjkDictRefreshFailed': 'CJK character map refresh failed. Please retry later.',
   'settings.localeTagsSection': 'Japanese / Korean tag names',
   'settings.localeTagsMirror': 'Japanese / Korean names mirror',
+  'settings.localeTagsTtlDays': 'Japanese / Korean names cache (days)',
   'settings.localeTagsRefresh': 'Refresh now',
   'settings.localeTagsRefreshing': 'Refreshing...',
   'settings.localeTagsRefreshSuccess': 'Japanese / Korean tag names refreshed',

@@ -101,6 +101,7 @@ const INITIAL_SETTINGS = {
   cjkDictMirror: 'jsdelivr' as CjkDictMirror,
   cjkDictTtlDays: 30,
   localeTagsMirror: 'jsdelivr' as LocaleTagsMirror,
+  localeTagsTtlDays: 7,
   tagStylePreset: 'flat' as TagStylePresetId,
   buttonLineTextAlign: 'left' as LineTextAlign,
   separatorLineTextAlign: 'left' as LineTextAlign,
@@ -219,6 +220,7 @@ export const tagWikiTtlDays    = refs.tagWikiTtlDays
 export const cjkDictMirror     = refs.cjkDictMirror
 export const cjkDictTtlDays    = refs.cjkDictTtlDays
 export const localeTagsMirror  = refs.localeTagsMirror
+export const localeTagsTtlDays = refs.localeTagsTtlDays
 export const tagStylePreset    = refs.tagStylePreset
 export const buttonLineTextAlign = refs.buttonLineTextAlign
 export const separatorLineTextAlign = refs.separatorLineTextAlign

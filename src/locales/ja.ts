@@ -270,6 +270,7 @@ export default {
   'settings.cjkDictRefreshFailed': '繁簡／日中漢字対照表の更新に失敗しました。後でリトライしてください',
   'settings.localeTagsSection': '日本語・韓国語タグ名',
   'settings.localeTagsMirror': '日韓タグ名ミラー',
+  'settings.localeTagsTtlDays': '日韓タグ名キャッシュ（日）',
   'settings.localeTagsRefresh': '今すぐ更新',
   'settings.localeTagsRefreshing': '更新中…',
   'settings.localeTagsRefreshSuccess': '日本語・韓国語タグ名を更新しました',

@@ -270,6 +270,7 @@ export default {
   'settings.cjkDictRefreshFailed': '번간체·일본 한자 대조표 새로고침에 실패했습니다. 나중에 다시 시도하세요.',
   'settings.localeTagsSection': '일본어·한국어 태그명',
   'settings.localeTagsMirror': '일한 태그명 미러',
+  'settings.localeTagsTtlDays': '일한 태그명 캐시 (일)',
   'settings.localeTagsRefresh': '지금 새로고침',
   'settings.localeTagsRefreshing': '새로고침 중…',
   'settings.localeTagsRefreshSuccess': '일본어·한국어 태그명을 새로고침했습니다',

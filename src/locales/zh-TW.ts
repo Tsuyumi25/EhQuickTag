@@ -270,6 +270,7 @@ export default {
   'settings.cjkDictRefreshFailed': '繁簡／日漢對照表更新失敗，請稍後再試',
   'settings.localeTagsSection': '日韓標籤譯名',
   'settings.localeTagsMirror': '日韓譯名鏡像',
+  'settings.localeTagsTtlDays': '日韓譯名快取（天）',
   'settings.localeTagsRefresh': '立即更新',
   'settings.localeTagsRefreshing': '更新中…',
   'settings.localeTagsRefreshSuccess': '日韓標籤譯名已更新',

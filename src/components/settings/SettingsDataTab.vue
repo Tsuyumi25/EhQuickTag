@@ -11,7 +11,7 @@ import { refreshLocaleNames, localeTagsUrl, LOCALE_TAGS_MIRRORS, type LocaleTags
 import {
   tagDbMirror, tagDbTtlDays, tagCountMirror, tagCountTtlDays,
   tagWikiMirror, tagWikiTtlDays, cjkDictMirror, cjkDictTtlDays,
-  localeTagsMirror, effectiveTagLanguage,
+  localeTagsMirror, localeTagsTtlDays, effectiveTagLanguage,
 } from '@/services/store'
 import { BackupError, decodeBackup, exportBackup, restoreBackup } from '@/services/backup'
 import { askConfirm } from '@/services/confirmDialog'
@@ -100,7 +100,7 @@ const refreshingLocaleTags = ref(false)
 async function onRefreshLocaleTags() {
   refreshingLocaleTags.value = true
   try {
-    await refreshLocaleNames(effectiveTagLanguage, localeTagsMirror.value)
+    await refreshLocaleNames(effectiveTagLanguage, localeTagsMirror.value, localeTagsTtlDays.value)
     toast.success(t('settings.localeTagsRefreshSuccess'))
   } catch (e) {
     toast.error(t('settings.localeTagsRefreshFailed'))
@@ -237,6 +237,7 @@ async function onImportFile(event: Event) {
         <select class="eqt-settings__select" v-model="localeTagsMirror" :title="t('settings.localeTagsMirror')">
           <option v-for="opt in localeTagsMirrorOptions" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
         </select>
+        <input class="eqt-settings__input eqt-settings__input--short" type="number" min="1" max="30" v-model.number="localeTagsTtlDays" :title="t('settings.localeTagsTtlDays')" />
         <button class="eqt-settings__data-btn" type="button" :disabled="refreshingLocaleTags" @click="onRefreshLocaleTags">
           <RotateCcw :size="12" /> {{ refreshingLocaleTags ? t('settings.localeTagsRefreshing') : t('settings.localeTagsRefresh') }}
         </button>
