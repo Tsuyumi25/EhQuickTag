@@ -6,7 +6,7 @@ ehwiki.org tag page crawler. Two modes:
   collect     phase 1 only: walk Category indices, write urls.txt
   download    phase 2 only: download HTML for URLs in urls.txt
   incremental walk Category indices + query RecentChanges API → fetch only NEW
-              / CHANGED pages, drop REMOVED entries, merge into existing JSON.
+              / CHANGED pages, merge into existing JSON.
               Used by GHA weekly cron. No persistent cache (tempdir).
 """
 from __future__ import annotations
@@ -184,10 +184,29 @@ def query_recent_changes(days: int) -> set[str]:
     return slugs
 
 
+def collect_live_catalog() -> dict[str, str]:
+    """Category indices → `{cat/lower-slug: wiki_path}` for every main-namespace page."""
+    live: dict[str, str] = {}
+    for cat in CATEGORIES:
+        print(f'[catalog] {cat}', file=sys.stderr)
+        urls = collect_category_urls(CATEGORY_PATHS[cat])
+        # index HTML 結構一變 collect_category_urls 會安靜回空 list，新頁面就再也補不進來
+        if not urls:
+            raise SystemExit(f'[fatal] category {cat} listed no pages')
+        for wiki_path in urls:
+            slug = slug_from_url(wiki_path)
+            # 分類頁也會列出 User talk: 之類其他 namespace 的頁面
+            if ':' in slug:
+                continue
+            live.setdefault(f'{cat}/{slug.lower()}', wiki_path)
+        print(f'  → {len(urls)} pages', file=sys.stderr)
+    return live
+
+
 def cmd_incremental(existing_json: Path, out_path: Path, days: int) -> None:
-    """Incremental update: only refresh existing entries whose slug appears in
-    RecentChanges. New / removed pages are out of scope — handled by a separate
-    full re-build (run `all` + `extract-wiki-tags.py` then push) if needed."""
+    """Incremental update: fetch pages new to a category or touched in RecentChanges.
+    Never drops entries: collect_category_urls can stop early on an unexpected index
+    page, and a partial catalog must not read as deletions."""
     try:
         existing = read_json_gz(existing_json)
         # Schema version guard——existing payload 是 v1/v2 shape (KV variants + shared
@@ -208,25 +227,22 @@ def cmd_incremental(existing_json: Path, out_path: Path, days: int) -> None:
         print(f'[read] {existing_json} not found, starting empty', file=sys.stderr)
         entries = {}
 
-    # lower-slug → [(cat, key, original_slug)] — RC titles are case-preserved,
-    # we match lowercase. original_slug preserved so re-fetch URL gets right case.
-    slug_to_keys: dict[str, list[tuple[str, str, str]]] = {}
-    for key in entries:
-        cat, slug = key.split('/', 1)
-        slug_to_keys.setdefault(slug.lower(), []).append((cat, key, slug))
+    live = collect_live_catalog()
+
+    print(f'[catalog] {len(live)} live pages', file=sys.stderr)
 
     print(f'[recentchanges] last {days} days', file=sys.stderr)
     recent_slugs = query_recent_changes(days)
     print(f'  changed slugs: {len(recent_slugs)}', file=sys.stderr)
 
-    hits: list[tuple[str, str, str]] = []  # (key, wiki_path, cat)
-    for slug in recent_slugs:
-        for cat, key, orig_slug in slug_to_keys.get(slug, []):
-            hits.append((key, '/wiki/' + orig_slug, cat))
-    print(f'  hits in catalog: {len(hits)}', file=sys.stderr)
+    hits = [
+        (key, wiki_path) for key, wiki_path in live.items()
+        if key not in entries or key.split('/', 1)[1] in recent_slugs
+    ]
+    print(f'  to fetch: {len(hits)}', file=sys.stderr)
 
     refetched = popped = kept_on_error = 0
-    for key, wiki_path, cat in hits:
+    for key, wiki_path in hits:
         try:
             html = fetch_with_retry(BASE + wiki_path)
         except Exception as e:
