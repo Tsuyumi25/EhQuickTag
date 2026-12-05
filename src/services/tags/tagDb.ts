@@ -269,6 +269,11 @@ export function findEntryByNsTag(ns: string, tag: string): TagEntry | undefined 
   return _entryIndex.get(`${ns}:${tag.toLowerCase()}`)
 }
 
+/** EhTT 沒收錄的標籤沒有 entry 可掛譯名，日韓譯名只能直接查表；沒有就是空字串 */
+export function localeNameOf(ns: string, raw: string): string {
+  return _localeNameIndex?.get(`${ns}:${raw.toLowerCase()}`) ?? ''
+}
+
 /** 字典裡沒有的標籤（例如圖庫上剛被提名的）也要能進候選清單，就用原文湊一筆 */
 export function entryForTag(full: string): TagEntry {
   const colon = full.indexOf(':')

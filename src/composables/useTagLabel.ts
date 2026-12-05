@@ -23,7 +23,7 @@ export interface TagLabel {
 }
 
 export function useTagLabel() {
-  const { translatedName } = useDisplayConfig()
+  const { translatedNameOf } = useDisplayConfig()
 
   // tagDb 是 async 載入的，載完只 bump tagDbVersion——不建立這條依賴的話，
   // 消費端的 computed 不會重算，chip 會一直停在英文原文
@@ -35,7 +35,7 @@ export function useTagLabel() {
       const ns = colon > 0 ? full.slice(0, colon) : ''
       const raw = colon > 0 ? full.slice(colon + 1) : full
       const entry = findEntryByNsTag(ns, raw)
-      const display = translatedName(entry) ?? raw
+      const display = translatedNameOf(ns, raw) ?? raw
       const nsLabel = KNOWN_NS.has(ns) ? t(`ns.${ns}`) : ns
       return {
         ns,

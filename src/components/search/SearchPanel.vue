@@ -4,7 +4,7 @@ import Draggable from 'vuedraggable'
 import { parseTerm } from '@/services/search/searchSyntax'
 import { tokenize, tokenIdentity, nextTagState } from '@/services/search/tagState'
 import { lines, enableHistory, searchPanelShowRaw } from '@/services/store'
-import { findEntryByNsTag, tagDbVersion } from '@/services/tags/tagDb'
+import { tagDbVersion } from '@/services/tags/tagDb'
 import { t } from '@/composables/useI18n'
 import { baseDragOptions, EQT_TAGS_GROUP } from '@/utils/drag'
 import {
@@ -89,9 +89,8 @@ function historyEntryTexts(positive: string): { display: string; zh: string; en:
   if (!parsed.namespace) {
     return { display: literal, zh: literal, en: literal, literal }
   }
-  const zhEntry = findEntryByNsTag(parsed.namespace, parsed.tag)
   const enText = literal
-  const zhText = `${t(`ns.${parsed.namespace}`)}:${friendlyName(zhEntry, parsed.tag)}`
+  const zhText = `${t(`ns.${parsed.namespace}`)}:${friendlyName(parsed.namespace, parsed.tag)}`
   const display = searchPanelShowRaw.value ? enText : zhText
   return {
     display,

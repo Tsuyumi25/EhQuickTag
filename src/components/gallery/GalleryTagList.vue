@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
   taglistObserver?.disconnect()
 })
 
-const { translatedName } = useDisplayConfig()
+const { translatedNameOf } = useDisplayConfig()
 const { setPanelTag, close: closePanel } = useGalleryIntroPanel()
 
 const selection = ref<Map<string, Selection>>(new Map())
@@ -193,7 +193,7 @@ function buildChipView(tag: GalleryTag, isCandidate: boolean): GalleryTagListChi
   return {
     tag,
     token,
-    display: translatedName(entry) ?? tag.raw,
+    display: translatedNameOf(tag.ns, tag.raw) ?? tag.raw,
     selected: selection.value.get(tag.nsRaw),
     tier,
     iconUrl: entry?.iconUrl,

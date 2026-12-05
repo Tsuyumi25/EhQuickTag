@@ -4,7 +4,7 @@ import { Palette } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import TagChip from '@/components/TagChip.vue'
 import { tagColors } from '@/services/mytags/mytagsColors'
-import { findEntryByNsTag, tagDbVersion } from '@/services/tags/tagDb'
+import { tagDbVersion } from '@/services/tags/tagDb'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import {
   taggingEnhancerEnabled, myTagsEnhancerEnabled,
@@ -42,12 +42,12 @@ const samples = [
   { tag: 'language:translated', weight: 0, hidden: true, watch: false },
 ].map(sample => ({ ...sample, colors: tagColors({ color: '', setColor: '', ...sample }) }))
 
-const { translatedName } = useDisplayConfig()
+const { translatedNameOf } = useDisplayConfig()
 const sampleNames = computed(() => {
   void tagDbVersion.value
   return samples.map(({ tag }) => {
     const colon = tag.indexOf(':')
-    return translatedName(findEntryByNsTag(tag.slice(0, colon), tag.slice(colon + 1))) ?? tag.slice(colon + 1)
+    return translatedNameOf(tag.slice(0, colon), tag.slice(colon + 1)) ?? tag.slice(colon + 1)
   })
 })
 </script>
