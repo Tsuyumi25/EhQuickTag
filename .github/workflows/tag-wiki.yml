@@ -61,3 +61,22 @@ jobs:
           git add tag-wiki/
           git commit -m "tag-wiki incremental $(date -u +%Y-%m-%d)"
           git push origin data
+
+      - name: Build locale tag names
+        run: python3 scripts/gen-locale-tags.py data-branch/tag-wiki/wiki.json.gz data-branch/locale-tags
+
+      - name: Publish to data branch (locale-tags/)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd data-branch
+          git config user.email "actions@github.com"
+          git config user.name "GitHub Actions"
+          if git diff --quiet -- locale-tags/; then
+            echo "no change, skip commit"
+            exit 0
+          fi
+          git add locale-tags/
+          git commit -m "locale-tags rebuild $(date -u +%Y-%m-%d)"
+          git push origin data
