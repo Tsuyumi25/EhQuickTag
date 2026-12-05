@@ -7,7 +7,9 @@
 ja 的 character / parody 改用 EHWiki 頁面上的 Japanese 欄位。EhPanda 的 ja seed 來自
 Nu 的 userscript，那份表沒有 namespace，只用註解分作者、同人グループ等段落，而且沒有
 角色段、作品段只有一條；seed 把同名 key 塞進每個 namespace，於是 EhPanda 的
-character / parody / temp 裡幾乎都是作者或社團名。
+character / parody / temp 裡幾乎都是作者或社團名。female / male / mixed / other / location
+只拿 EHWiki 補 EhPanda 沒翻到的 key：wiki 這幾類的日文名有不少直譯，EhPanda 的屬性譯名
+比較貼近日本同人站的用語。
 
 授權：EhPanda 的 ja 是 CC BY 4.0（e-hentaidb.com、Nu 的 userscript），ko 是
 Unlicense（project-violet/tag-info）；EHWiki 是 GFDL 1.2+。
@@ -24,7 +26,8 @@ RELEASE = "https://github.com/EhPanda-Team/ehpanda-tag-database/releases/latest/
 SEPARATORS = re.compile(r"[\s\-_.]")
 MISFILED = {"character", "parody", "temp"}
 KEEP = {("parody", "original")}
-WIKI_CATEGORY_TO_NS = {"series": "parody", "character": "character"}
+WIKI_CATEGORIES = ("series", "character", "tag")
+ATTRIBUTE_NS = {"female", "male", "mixed", "other", "location"}
 JAPANESE = re.compile(r"<dt>(?:Japanese|Chinese/Japanese|Japanese/Chinese)</dt><dd>(.*?)</dd>", re.S)
 TAG = re.compile(r"<[^>]+>")
 PLACEHOLDER = re.compile(r"[?？]+")
@@ -40,8 +43,11 @@ def same_as_raw(name: str, raw: str) -> bool:
     return SEPARATORS.sub("", name.lower()) == SEPARATORS.sub("", raw.lower())
 
 
-def ehpanda_names(locale: str) -> dict[str, dict[str, str]]:
-    database = json.loads(fetch(RELEASE + f"{locale}.json"))
+def ehpanda_database(locale: str) -> dict:
+    return json.loads(fetch(RELEASE + f"{locale}.json"))
+
+
+def ehpanda_names(database: dict) -> dict[str, dict[str, str]]:
     return {
         section["namespace"]: {
             raw: entry["name"]
@@ -66,25 +72,35 @@ def wiki_japanese(variants: list[dict]) -> str | None:
 
 def wiki_names(wiki_gz: Path) -> dict[str, dict[str, str]]:
     entries = json.loads(gzip.decompress(wiki_gz.read_bytes()))["entries"]
-    result: dict[str, dict[str, str]] = {ns: {} for ns in WIKI_CATEGORY_TO_NS.values()}
+    result: dict[str, dict[str, str]] = {category: {} for category in WIKI_CATEGORIES}
     for key, variants in entries.items():
         category, _, slug = key.partition("/")
-        ns = WIKI_CATEGORY_TO_NS.get(category)
-        if ns is None:
+        if category not in result:
             continue
         raw = slug.replace("_", " ")
         name = wiki_japanese(variants)
         if name and not same_as_raw(name, raw):
-            result[ns][raw] = name
+            result[category][raw] = name
     return result
 
 
 def japanese(wiki_gz: Path) -> dict[str, dict[str, str]]:
-    names = ehpanda_names("ja")
+    database = ehpanda_database("ja")
+    names = ehpanda_names(database)
     for ns in MISFILED:
         names[ns] = {raw: name for raw, name in names.get(ns, {}).items() if (ns, raw) in KEEP}
-    for ns, wiki in wiki_names(wiki_gz).items():
-        names[ns] = {**names[ns], **wiki}
+    wiki = wiki_names(wiki_gz)
+    names["parody"] = {**names["parody"], **wiki["series"]}
+    names["character"] = {**names["character"], **wiki["character"]}
+    # wiki 的 tag 頁不分 namespace，只補 EhPanda（也就是 EhTT）裡真的有的 key，不然每頁都會在五個 ns 各多一條用不到的
+    for section in database["data"]:
+        ns = section["namespace"]
+        if ns not in ATTRIBUTE_NS:
+            continue
+        filled = names.setdefault(ns, {})
+        for raw in section["data"]:
+            if raw not in filled and raw in wiki["tag"]:
+                filled[raw] = wiki["tag"][raw]
     return names
 
 
@@ -98,7 +114,7 @@ def write(names: dict[str, dict[str, str]], out: Path) -> None:
 def main(wiki_gz: Path, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     write(japanese(wiki_gz), out_dir / "ja.json.gz")
-    write(ehpanda_names("ko"), out_dir / "ko.json.gz")
+    write(ehpanda_names(ehpanda_database("ko")), out_dir / "ko.json.gz")
 
 
 if __name__ == "__main__":
