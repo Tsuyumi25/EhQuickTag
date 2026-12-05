@@ -114,8 +114,9 @@ pnpm build     # Output dist/eh-quick-tag.user.js
 - [EhTagTranslation/Database](https://github.com/EhTagTranslation/Database) — Tag translation database (CC BY-NC-SA 3.0)
 - [e-hentaidb.com](https://e-hentaidb.com/tag/) — Japanese tag names ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); only translated entries are kept
 - [E(x)Hentai Japanese tag](https://sleazyfork.org/scripts/391216) by Nu — Japanese tag names ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)); only translated entries are kept
+- [EHWiki](https://ehwiki.org/) — Tag definitions; Japanese names for parodies and characters ([GFDL 1.2+](https://ehwiki.org/wiki/EHWiki:Copyrights))
 - [project-violet/tag-info](https://github.com/project-violet/tag-info) — Korean tag names (Unlicense)
-- [EhPanda-Team/ehpanda-tag-database](https://github.com/EhPanda-Team/ehpanda-tag-database) — Japanese and Korean names aligned to EhTagTranslation tags; a snapshot lives on the `data` branch
+- [EhPanda-Team/ehpanda-tag-database](https://github.com/EhPanda-Team/ehpanda-tag-database) — Japanese and Korean names aligned to EhTagTranslation tags; rebuilt weekly on the `data` branch
 - [EhTagTranslation/EhSyringe](https://github.com/EhTagTranslation/EhSyringe) — Search ranking logic reference (MIT)
 - [BYVoid/OpenCC](https://github.com/BYVoid/OpenCC) — CJK character mapping data (Apache-2.0)
 - [URenko/e-hentai-db](https://github.com/URenko/e-hentai-db) — Nightly EH metadata SQLite (source for the tag count weight)

@@ -418,6 +418,7 @@ export default {
   'about.ehttDetail': 'タグ翻訳データベース（CC BY-NC-SA 3.0）',
   'about.jaTagNamesDetail': '日本語タグ名（CC BY 4.0）',
   'about.koTagNamesDetail': '韓国語タグ名（Unlicense）',
+  'about.ehwikiDetail': 'タグ定義、作品・キャラクターの日本語名（GFDL 1.2+）',
   'about.ehpandaDetail': '日本語・韓国語タグ名と EhTagTranslation タグの対応付け',
   'about.ehsyringeDetail': '検索ランキングロジック参考（MIT）',
   'about.openccDetail': '簡体字・繁体字変換データ（Apache-2.0）',

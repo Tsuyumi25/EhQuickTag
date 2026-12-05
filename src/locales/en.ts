@@ -418,6 +418,7 @@ export default {
   'about.ehttDetail': 'Tag translation database (CC BY-NC-SA 3.0)',
   'about.jaTagNamesDetail': 'Japanese tag names (CC BY 4.0)',
   'about.koTagNamesDetail': 'Korean tag names (Unlicense)',
+  'about.ehwikiDetail': 'Tag definitions; Japanese names for parodies and characters (GFDL 1.2+)',
   'about.ehpandaDetail': 'Japanese and Korean names aligned to EhTagTranslation tags',
   'about.ehsyringeDetail': 'Search ranking logic reference (MIT)',
   'about.openccDetail': 'Simplified–Traditional Chinese conversion data (Apache-2.0)',

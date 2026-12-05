@@ -62,6 +62,10 @@ const appVersion = __APP_VERSION__
           <ExternalLink :size="12" /> E(x)Hentai Japanese tag (Nu)
           <span class="eqt-about__item-detail">{{ t('about.jaTagNamesDetail') }}</span>
         </a>
+        <a class="eqt-about__item" href="https://ehwiki.org/" target="_blank" rel="noopener">
+          <ExternalLink :size="12" /> EHWiki
+          <span class="eqt-about__item-detail">{{ t('about.ehwikiDetail') }}</span>
+        </a>
         <a class="eqt-about__item" href="https://github.com/project-violet/tag-info" target="_blank" rel="noopener">
           <Code :size="12" /> project-violet/tag-info
           <span class="eqt-about__item-detail">{{ t('about.koTagNamesDetail') }}</span>

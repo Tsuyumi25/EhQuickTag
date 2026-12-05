@@ -418,6 +418,7 @@ export default {
   'about.ehttDetail': '標籤中文翻譯資料庫（CC BY-NC-SA 3.0）',
   'about.jaTagNamesDetail': '日文標籤譯名（CC BY 4.0）',
   'about.koTagNamesDetail': '韓文標籤譯名（Unlicense）',
+  'about.ehwikiDetail': '標籤定義、作品與角色日文譯名（GFDL 1.2+）',
   'about.ehpandaDetail': '日韓譯名對齊 EhTagTranslation 標籤',
   'about.ehsyringeDetail': '搜尋排序權重邏輯參考（MIT）',
   'about.openccDetail': '繁簡轉換字表資料（Apache-2.0）',
