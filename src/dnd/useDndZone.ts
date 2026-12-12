@@ -166,7 +166,9 @@ export function useDndZone<T extends object>(
   function onFinalize(event: Event): void {
     const { items, info } = (event as CustomEvent<DndEventDetail<T>>).detail
     const current = session.value
-    if (current && info.trigger !== TRIGGERS.DROPPED_INTO_ANOTHER) {
+    // 放在沒有落點的地方就是取消：殘影雖然還停在最後經過的位置，清單照拖曳前的樣子放回去
+    const committing = info.trigger !== TRIGGERS.DROPPED_INTO_ANOTHER && info.trigger !== TRIGGERS.DROPPED_OUTSIDE_OF_ANY
+    if (current && committing) {
       const toIndex = items.findIndex(entry => entry.id === current.entryId)
       if (toIndex !== -1) commit(current, toIndex)
     }

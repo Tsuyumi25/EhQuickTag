@@ -756,6 +756,32 @@ test('編輯模式在同一行內拖曳按鈕會改變順序', async ({ page }) 
   expect(after.flat().sort()).toEqual(before.flat().sort())
 })
 
+// 跟 vuedraggable 一樣：離開所有能放的地方時，讓出的空位停在最後經過的那一行，原位不會冒出來；
+// 在那裡放開才整個取消。行左邊的把手欄不屬於任何一行的按鈕區
+test('拖出所有能放的地方時空位留在原處，放開就整個取消', async ({ page }) => {
+  await injectUserscript(page)
+  await page.locator('.eqt-tag-bar__ctrl--toggle').click()
+  const before = await lineLabels(page)
+
+  const src = (await page.locator('.eqt-tag-bar__line-wrap >> nth=1 >> .eqt-tag-bar__btn >> nth=0').boundingBox())!
+  const dst = (await page.locator('.eqt-tag-bar__line-wrap >> nth=2 >> .eqt-tag-bar__btn >> nth=1').boundingBox())!
+  const outside = (await page.locator('.eqt-tag-bar__line-wrap >> nth=2 >> .eqt-tag-bar__handle').boundingBox())!
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 20 })
+  await page.waitForTimeout(200)
+  await page.mouse.move(outside.x + outside.width / 2, outside.y + outside.height / 2, { steps: 10 })
+  await page.waitForTimeout(200)
+
+  // 拖曳中的按鈕數（殘影也算一顆）：第 1 行少一顆、第 2 行多一顆，沒有回到第 1 行
+  const during = await lineLabels(page)
+  expect(during[1]).toHaveLength(before[1].length - 1)
+  expect(during[2]).toHaveLength(before[2].length + 1)
+
+  await page.mouse.up()
+  await expect.poll(() => lineLabels(page)).toEqual(before)
+})
+
 test('拖行的把手可以把整行往上搬', async ({ page }) => {
   await injectUserscript(page)
   await page.locator('.eqt-tag-bar__ctrl--toggle').click()

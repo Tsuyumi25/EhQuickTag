@@ -186,6 +186,19 @@ function handleDraggedEntered(e) {
         // the handler can end the drag, for example by removing its window
         if (!isWorkingOnPreviousDrag) return;
     }
+    // EQT: the shadow stays in the last zone while the pointer is outside every zone, so the zone being entered may not be
+    // the one holding it; take it out of that one first
+    const staleConfig = shadowElDropZone && shadowElDropZone !== e.currentTarget && shadowElDropZone !== originDropZone
+        ? dzToConfig.get(shadowElDropZone)
+        : undefined;
+    if (staleConfig) {
+        dispatchConsiderEvent(shadowElDropZone, staleConfig.items.filter(item => !item[SHADOW_ITEM_MARKER_PROPERTY_NAME]), {
+            trigger: TRIGGERS.DRAGGED_LEFT,
+            id: draggedElData[ITEM_ID_KEY],
+            source: SOURCES.POINTER
+        });
+        if (!isWorkingOnPreviousDrag) return;
+    }
     const {index: shadowElIdx} = e.detail.indexObj;
     shadowElDropZone = e.currentTarget;
     items.splice(shadowElIdx, 0, shadowElData);
@@ -199,6 +212,12 @@ function handleDraggedLeft(e) {
     const {items: originalItems, dropFromOthersDisabled} = dzToConfig.get(e.currentTarget);
     if (dropFromOthersDisabled && e.currentTarget !== originDropZone && e.currentTarget !== shadowElDropZone) {
         printDebug(() => "drop is currently disabled");
+        return;
+    }
+    // EQT: leaving every zone keeps the shadow where it is, the way SortableJS leaves the item at its last place until the drop.
+    // Upstream puts it back in its origin, so crossing a gap between two zones opens the origin for a moment and closes it again
+    if (e.detail.type === DRAGGED_LEFT_TYPES.OUTSIDE_OF_ANY) {
+        isDraggedOutsideOfAnyDz = true;
         return;
     }
     const items = [...originalItems];
