@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { injectUserscript, reinjectUserscript } from './helpers'
 
 // === Tier 1 / ①：左鍵激活、左鍵關閉，#f_search 雙向同步 ===
@@ -707,17 +707,68 @@ test('捲動時 tag 右鍵選單跟著 trigger 走，不黏在畫面上', async 
 })
 
 // 工具箱是 pull: 'clone' 的來源，拖出去之後自己不能少東西。
-// baseDragOptions 開了 forceFallback，SortableJS 走 mouse 事件而非 HTML5 DnD，
-// 所以用 mouse.move 逐步移動驅動；steps 太少不會越過它的拖曳判定門檻。
-async function dragTo(page: import('@playwright/test').Page, from: string, to: string) {
+// 拖曳走 mouse 事件而非 HTML5 DnD，所以用 mouse.move 逐步移動驅動；steps 太少不會越過
+// 拖曳判定門檻。放開前停一下：判定可能是計時器輪詢，游標到位不代表殘影已經換位
+async function dragTo(page: Page, from: string, to: string) {
   const src = (await page.locator(from).boundingBox())!
   const dst = (await page.locator(to).boundingBox())!
   await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2)
   await page.mouse.down()
   await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 20 })
   await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2 + 4, { steps: 5 })
+  await page.waitForTimeout(300)
   await page.mouse.up()
 }
+
+function lineLabels(page: Page): Promise<string[][]> {
+  return page.locator('.eqt-tag-bar__line-wrap').evaluateAll(wraps => wraps.map(w =>
+    [...w.querySelectorAll('.eqt-tag-bar__btn')].map(b => b.textContent?.trim() ?? '')))
+}
+
+// 2026-05 手寫 SortableJS 版就是在跨行時把同一顆按鈕畫成兩份：搬完要兩邊各自增減一顆，
+// 而且那顆只能出現一次
+test('編輯模式把按鈕拖到另一行，只搬過去不會複製', async ({ page }) => {
+  await injectUserscript(page)
+  await page.locator('.eqt-tag-bar__ctrl--toggle').click()
+
+  const before = await lineLabels(page)
+  const moved = before[1][0]
+  await dragTo(page, '.eqt-tag-bar__line-wrap >> nth=1 >> .eqt-tag-bar__btn >> nth=0', '.eqt-tag-bar__line-wrap >> nth=2 >> .eqt-tag-bar__btn >> nth=1')
+
+  await expect.poll(async () => (await lineLabels(page))[2]).toContain(moved)
+  const after = await lineLabels(page)
+  expect(after[1]).toHaveLength(before[1].length - 1)
+  expect(after[2]).toHaveLength(before[2].length + 1)
+  expect(after.flat().filter(label => label === moved)).toHaveLength(1)
+  expect(after.flat().sort()).toEqual(before.flat().sort())
+})
+
+test('編輯模式在同一行內拖曳按鈕會改變順序', async ({ page }) => {
+  await injectUserscript(page)
+  await page.locator('.eqt-tag-bar__ctrl--toggle').click()
+
+  const before = await lineLabels(page)
+  await dragTo(page, '.eqt-tag-bar__line-wrap >> nth=2 >> .eqt-tag-bar__btn >> nth=0', '.eqt-tag-bar__line-wrap >> nth=2 >> .eqt-tag-bar__btn >> nth=2')
+
+  await expect.poll(async () => (await lineLabels(page))[2][0]).not.toBe(before[2][0])
+  const after = await lineLabels(page)
+  expect([...after[2]].sort()).toEqual([...before[2]].sort())
+  expect(after.flat().sort()).toEqual(before.flat().sort())
+})
+
+test('拖行的把手可以把整行往上搬', async ({ page }) => {
+  await injectUserscript(page)
+  await page.locator('.eqt-tag-bar__ctrl--toggle').click()
+
+  const signature = (labels: string[][]) => labels.map(l => l.join('|'))
+  const before = signature(await lineLabels(page))
+  const moved = before[3]
+  await dragTo(page, '.eqt-tag-bar__line-wrap >> nth=3 >> .eqt-tag-bar__handle', '.eqt-tag-bar__line-wrap >> nth=1 >> .eqt-tag-bar__handle')
+
+  await expect.poll(async () => signature(await lineLabels(page)).indexOf(moved)).toBeLessThan(3)
+  const after = signature(await lineLabels(page))
+  expect([...after].sort()).toEqual([...before].sort())
+})
 
 test('從工具箱拖出一行，行數增加而工具箱不變', async ({ page }) => {
   await injectUserscript(page)
