@@ -14,7 +14,7 @@ const polarity = computed(() => t(props.condition.exclude ? 'rulePage.excludes' 
 
 <template>
   <TagChip
-    class="eqt-rule-page__chip" data-height="0" data-kind="tag"
+    class="eqt-rule-page__chip"
     :full="condition.tag" :display="view.text" :icon-url="view.iconUrl" :colors="view.colors"
     :show-score="false" :show-marks="false" :title="condition.tag"
   >

@@ -1,0 +1,141 @@
+import { test, expect, type Page } from '@playwright/test'
+import { injectUserscript } from './helpers'
+
+const tag = (id: number, name: string) => ({ id, kind: 'tag', tag: `male:${name}`, exclude: false })
+const group = (id: number, conditions: object[]) => ({ id, kind: 'group', mode: 'all', negate: false, conditions })
+const ACTIONS = {
+  background: null, dim: 0, blur: 0, blurMode: 'blur', showName: true, prefix: null, prefixColor: null, prefixBackground: null,
+  prefixRadius: 3, titleColor: null, titleBackground: null, titleRadius: 3, strike: false, underline: false, bold: false, italic: false, hide: false,
+}
+const rule = (id: number, name: string, root: object) => ({ id, name, enabled: true, root, actions: ACTIONS })
+
+// 根底下：一個標籤、一個群組（裡面一個標籤）、一條三層深的群組鏈，最深那層已經碰到巢狀上限
+const RULES = {
+  schema: 1,
+  rules: [
+    rule(1, 'first', group(10, [
+      tag(11, 'alpha'),
+      group(12, [tag(13, 'beta')]),
+      group(14, [group(15, [group(16, [tag(17, 'gamma')])])]),
+    ])),
+    rule(2, 'second', group(20, [tag(21, 'delta')])),
+  ],
+}
+
+async function openRulePage(page: Page): Promise<void> {
+  await page.addInitScript((rules) => {
+    localStorage.setItem('eqt-test:eqt_gallery_rules', JSON.stringify(JSON.stringify(rules)))
+    document.addEventListener('DOMContentLoaded', () => {
+      document.documentElement.setAttribute('data-evr-version', 'test')
+      const grid = document.createElement('div')
+      grid.className = 'itg gld'
+      // 規則要命中才會在縮圖上出現名稱，名稱是打開規則頁的入口
+      grid.innerHTML = '<div class="gl1t" data-evr-tags=\'[{"name":"male:alpha"},{"name":"male:beta"},{"name":"male:gamma"}]\'>'
+        + '<a href="https://e-hentai.org/g/1001/aaaaaaaaaa/"><div class="glname"><span class="glink">Sample gallery</span></div></a>'
+        + '<div class="gl6t"></div></div>'
+      document.body.prepend(grid)
+    })
+  }, RULES)
+  await injectUserscript(page)
+  await page.locator('.eqt-listing-rules__label .eqt-gallery-chip__body').first().click()
+  await expect(page.locator('.eqt-rule-page')).toBeVisible()
+}
+
+// 放開前停一下：落點判定是計時器輪詢，游標到位不代表殘影已經換位。
+// 拖過別的項目時版面會讓位，原本量到的落點跟著移走；照人的做法停一下、重新對準一次
+async function dragTo(page: Page, from: string, to: string) {
+  const src = (await page.locator(from).boundingBox())!
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2)
+  await page.mouse.down()
+  for (const steps of [20, 5]) {
+    const dst = (await page.locator(to).boundingBox())!
+    await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps })
+    await page.waitForTimeout(300)
+  }
+  await page.mouse.up()
+}
+
+const ROOT_TRAY = '.eqt-rule-page__group--root > .eqt-rule-page__tray'
+// 每一層 tray 直接收著的項目，群組以 [n] 表示裡面有幾項
+function trayShape(page: Page, tray: string): Promise<string[]> {
+  return page.locator(tray).evaluate(el => [...el.children].map(child =>
+    child.classList.contains('eqt-rule-page__group')
+      ? `[${child.querySelector(':scope > .eqt-rule-page__tray')!.children.length}]`
+      : child.textContent!.trim()))
+}
+
+test('條件可以拖進子群組，原本那層少一項', async ({ page }) => {
+  await openRulePage(page)
+  await expect.poll(() => trayShape(page, ROOT_TRAY)).toEqual([expect.stringContaining('alpha'), '[1]', '[1]'])
+
+  await dragTo(page, `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`, `${ROOT_TRAY} > .eqt-rule-page__group >> nth=0 >> .eqt-rule-page__tray >> .eqt-rule-page__item`)
+
+  await expect.poll(() => trayShape(page, ROOT_TRAY)).toEqual(['[2]', '[1]'])
+})
+
+test('從素材拖出群組產生器，條件多一個空群組而產生器還在', async ({ page }) => {
+  await openRulePage(page)
+  const generators = page.locator('.eqt-rule-page__generator')
+  const count = await generators.count()
+
+  await dragTo(page, '.eqt-rule-page__generator >> nth=0', `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`)
+
+  await expect.poll(async () => (await trayShape(page, ROOT_TRAY)).filter(item => item === '[0]')).toHaveLength(1)
+  await expect(generators).toHaveCount(count)
+})
+
+// 最深那層再收一個群組就超過巢狀上限；游標底下那層不收，落到外層去也行，就是不能疊出第五層
+test('巢狀已到上限的那層不收群組', async ({ page }) => {
+  await openRulePage(page)
+  const deepest = `${ROOT_TRAY} > .eqt-rule-page__group >> nth=1 >> .eqt-rule-page__group .eqt-rule-page__group .eqt-rule-page__tray`
+  const tooDeep = page.locator(Array(5).fill('.eqt-rule-page__group').join(' '))
+  await expect(page.locator(`${deepest} > .eqt-rule-page__item`)).toHaveCount(1)
+
+  await dragTo(page, '.eqt-rule-page__generator >> nth=0', `${deepest} > .eqt-rule-page__item`)
+
+  await expect(page.locator('#dnd-action-dragged-el')).toHaveCount(0)
+  await expect(page.locator(`${deepest} > .eqt-rule-page__item`)).toHaveCount(1)
+  await expect(tooDeep).toHaveCount(0)
+})
+
+test('條件裡的標籤拖回素材欄，變成素材並從條件拿掉；再拖出去就用掉', async ({ page }) => {
+  await openRulePage(page)
+  const materials = page.locator('.eqt-rule-page__material')
+  await expect(materials).toHaveCount(0)
+
+  await dragTo(page, `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`, '.eqt-rule-page__finder-list')
+
+  await expect(materials).toHaveCount(1)
+  await expect(materials.first()).toContainText('alpha')
+  await expect.poll(() => trayShape(page, ROOT_TRAY)).toEqual(['[1]', '[1]'])
+
+  await dragTo(page, '.eqt-rule-page__material >> nth=0', `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`)
+
+  await expect(materials).toHaveCount(0)
+  await expect(page.locator('.eqt-rule-page__group--root')).toContainText('alpha')
+})
+
+test('規則清單用把手拖曳排序', async ({ page }) => {
+  await openRulePage(page)
+  const names = () => page.locator('.eqt-rule-page__list-name').allTextContents()
+  await expect.poll(names).toEqual(['first', 'second'])
+
+  await dragTo(page, '.eqt-rule-page__drag-handle >> nth=1', '.eqt-rule-page__drag-handle >> nth=0')
+
+  await expect.poll(names).toEqual(['second', 'first'])
+})
+
+test('從標籤清單拖出一列，條件多一個標籤而清單不變', async ({ page }) => {
+  await openRulePage(page)
+  const rows = page.locator('.eqt-suggestion-list__rows > .eqt-popup__suggestion')
+  await expect(rows.first()).toBeVisible()
+  const rowCount = await rows.count()
+  const tag = (await rows.first().getAttribute('data-tag'))!
+  const before = await page.locator('.eqt-rule-page__group--root .eqt-rule-page__chip').count()
+
+  await dragTo(page, '.eqt-suggestion-list__rows > .eqt-popup__suggestion >> nth=0', `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`)
+
+  await expect(page.locator('.eqt-rule-page__group--root .eqt-rule-page__chip')).toHaveCount(before + 1)
+  await expect(page.locator(`.eqt-rule-page__group--root [data-ns-raw="${tag}"]`)).toHaveCount(1)
+  await expect(rows).toHaveCount(rowCount)
+})

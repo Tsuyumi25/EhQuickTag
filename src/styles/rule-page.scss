@@ -580,6 +580,7 @@
 
 // min-height: 0 讓候選清單在右欄剩下的高度內捲動，而不是把整欄撐出視窗
 .eqt-rule-page__finder {
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -591,6 +592,13 @@
     flex-shrink: 0;
     width: 100%;
   }
+}
+
+// 條件拖回素材的落點蓋滿整個右欄；落點靠游標座標判定，不擋底下的點擊
+.eqt-rule-page__finder-drop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .eqt-rule-page__finder-body {

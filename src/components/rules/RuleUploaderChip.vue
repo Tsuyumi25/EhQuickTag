@@ -13,7 +13,7 @@ const full = computed(() => `uploader:${props.condition.uploader}`)
 
 <template>
   <TagChip
-    class="eqt-rule-page__chip" data-height="0" data-kind="uploader"
+    class="eqt-rule-page__chip"
     :full="full" :display="condition.uploader" :show-score="false" :show-marks="false" :title="full"
   >
     <template #head>

@@ -18,7 +18,7 @@ const ceiling = computed(() => (Number.isFinite(field.value.max) ? field.value.m
 </script>
 
 <template>
-  <div class="eqt-rule-page__range" data-height="0" :data-kind="condition.kind">
+  <div class="eqt-rule-page__range">
     <span class="eqt-rule-page__range-label">
       <component :is="RANGE_FIELD_ICONS[condition.kind]" class="eqt-rule-page__icon" aria-hidden="true" />{{ label }}
     </span>

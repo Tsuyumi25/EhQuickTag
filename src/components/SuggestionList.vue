@@ -2,6 +2,7 @@
 import { ref, computed, watch, type CSSProperties } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
 import { useVirtualizer, type VirtualItem, type Virtualizer } from '@tanstack/vue-virtual'
+import DndZone from '@/dnd/DndZone.vue'
 import { DEFAULT_NS_ORDER, type TagEntry } from '@/services/tags/tagDb'
 import { locale, t } from '@/composables/useI18n'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
@@ -27,6 +28,8 @@ const props = defineProps<{
   // 的 selectedNs）時傳入單一 ns 可省 measure 次數；不傳時用 DEFAULT_NS_ORDER
   // 全 13 個量出穩定 col width（不會隨 suggestions 變動而抖動）
   nsList?: readonly string[]
+  // 可選：給了就能把列拖出去，拖出去的是 convert 做出來的新東西，清單本身不變
+  dragSource?: { type: string; convert: (entry: TagEntry) => object }
 }>()
 
 const emit = defineEmits<{
@@ -90,7 +93,8 @@ const OVERSCAN = 10
 
 const listEl = ref<HTMLElement | null>(null)
 const leadingEl = ref<HTMLElement | null>(null)
-const rowsEl = ref<HTMLElement | null>(null)
+const rowsZone = ref<{ $el: HTMLElement } | null>(null)
+const rowsEl = computed(() => rowsZone.value?.$el ?? null)
 // leading slot 的列排在虛擬列前面、不虛擬化；虛擬列的位置要從它們底下開始算
 const rowsOffset = ref(0)
 
@@ -133,12 +137,8 @@ const virtualizer = useVirtualizer(computed(() => {
     // 一次就 resizeItem → 捲動修正 → 重 render → 再量一次。Firefox 長清單捲到深處時，
     // 這個迴圈在同一輪 flush 裡停不下來，直到分頁記憶體耗盡。所以 ref 只負責第一次量，
     // 之後只認 ResizeObserver 回報的實際尺寸變化。
-    //
-    // RuleMaterialPanel 拖曳時 Sortable 會把列本身搬進條件區、原位放一個複本，
-    // 列在那邊縮成 chip，量到的高度不屬於清單；沿用快取，免得清單在拖曳中跳動
     measureElement: (el: Element, entry: ResizeObserverEntry | undefined, instance: Virtualizer<HTMLElement, Element>) => {
       const cached = instance.itemSizeCache.get(instance.options.getItemKey(instance.indexFromElement(el)))
-      if (!rowsEl.value?.contains(el)) return cached ?? EST_ITEM_HEIGHT
       if (entry) return entry.borderBoxSize[0]?.blockSize ?? layoutPx(el, el.getBoundingClientRect().height)
       return cached ?? layoutPx(el, el.getBoundingClientRect().height)
     },
@@ -236,10 +236,19 @@ const { translatedName } = useDisplayConfig()
     @mouseleave="emit('update:selectedIdx', -1)"
   >
     <div v-if="$slots.leading" ref="leadingEl" class="eqt-suggestion-list__leading"><slot name="leading" /></div>
-    <div ref="rowsEl" class="eqt-suggestion-list__rows" :style="wrapperStyle" @mousedown="onRowsMousedown">
+    <DndZone
+      ref="rowsZone"
+      v-slot="{ view }"
+      :list="() => virtualSuggestions"
+      :item-key="(row) => row.data.fullTag"
+      :type="dragSource?.type ?? 'eqt-suggestions'" pull="clone" :put="false" :sort="false"
+      :convert="dragSource && ((row) => dragSource!.convert(row.data))"
+      :disabled="!dragSource"
+      class="eqt-suggestion-list__rows" :style="wrapperStyle" @mousedown="onRowsMousedown"
+    >
       <div
-        v-for="{ data: entry, index: si, style } in virtualSuggestions"
-        :key="entry.fullTag"
+        v-for="{ id, item: { data: entry, index: si, style } } in view"
+        :key="id"
         :ref="measureRow"
         :data-index="si"
         :data-tag="entry.fullTag"
@@ -257,7 +266,7 @@ const { translatedName } = useDisplayConfig()
         <span class="eqt-popup__suggestion-name"><img v-if="entry.iconUrl" :src="entry.iconUrl" class="eqt-tag-icon" alt="" />{{ translatedName(entry) ?? entry.raw }}</span>
         <span v-if="translatedName(entry)" class="eqt-popup__suggestion-tag">{{ entry.fullTag }}</span>
       </div>
-    </div>
+    </DndZone>
   </div>
 </template>
 

@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import Draggable from 'vuedraggable'
+import DndZone from '@/dnd/DndZone.vue'
+import { dndActive } from '@/dnd/useDndZone'
 import { Blocks, CircleQuestionMark, CodeXml, CopyPlus, Ellipsis, Funnel, GripVertical, Plus, Settings, Trash2, X } from '@lucide/vue'
 import AnchoredPopover from '@/components/AnchoredPopover.vue'
 import ContextMenu from '@/components/ContextMenu.vue'
-import { baseDragOptions } from '@/utils/drag'
 import RuleActionsEditor from './RuleActionsEditor.vue'
 import RuleConditionGroup from './RuleConditionGroup.vue'
 import RuleConditionSource from './RuleConditionSource.vue'
@@ -28,6 +28,10 @@ const ruleMenuTrigger = ref<HTMLButtonElement | null>(null)
 const selected = computed(() => rules.value.find(rule => rule.id === selectedId.value) ?? null)
 watch(() => rules.value.map(rule => rule.id), ids => {
   if (!ids.includes(selectedId.value!)) selectedId.value = ids[0] ?? null
+})
+// 選單捕捉的是規則 id，拖曳重排不會指錯；但選單黏在觸發鈕上，觸發鈕被拖走時選單會懸在原地
+watch(dndActive, active => {
+  if (active) ruleMenuOpen.value = false
 })
 
 let initialized = false
@@ -276,42 +280,42 @@ onBeforeUnmount(() => {
           <Plus class="eqt-rule-page__icon" />{{ t('listingRules.addRule') }}
         </button>
       </div>
-      <Draggable
-        v-model="rules" v-bind="baseDragOptions" item-key="id"
+      <DndZone
+        v-slot="{ view }"
+        :list="() => rules" type="eqt-rules" :put="false"
         class="eqt-rule-page__list-items" handle=".eqt-rule-page__drag-handle"
-        ghost-class="eqt-rule-page__list-item--ghost"
-        @start="ruleMenuOpen = false" @scroll="ruleMenuOpen = false"
+        @scroll="ruleMenuOpen = false"
       >
-        <template #item="{ element: rule }">
+        <div
+          v-for="{ id, item: rule, isDndShadowItem } in view" :key="id"
+          class="eqt-rule-page__list-item"
+          :class="{
+            'eqt-rule-page__list-item--active': rule.id === selectedId,
+            'eqt-rule-page__list-item--disabled': !rule.enabled,
+            'eqt-rule-page__list-item--ghost': isDndShadowItem,
+          }"
+        >
           <div
-            class="eqt-rule-page__list-item"
-            :class="{
-              'eqt-rule-page__list-item--active': rule.id === selectedId,
-              'eqt-rule-page__list-item--disabled': !rule.enabled,
-            }"
+            class="eqt-rule-page__drag-handle"
+            :title="`${t('rulePage.dragRule')} · ${t('rulePage.orderHint')}`"
+          ><GripVertical class="eqt-rule-page__icon" /></div>
+          <button
+            type="button" class="eqt-rule-page__list-select"
+            :aria-pressed="rule.id === selectedId" :title="rule.name"
+            @click="selectedId = rule.id; ruleMenuOpen = false"
           >
-            <div
-              class="eqt-rule-page__drag-handle"
-              :title="`${t('rulePage.dragRule')} · ${t('rulePage.orderHint')}`"
-            ><GripVertical class="eqt-rule-page__icon" /></div>
-            <button
-              type="button" class="eqt-rule-page__list-select"
-              :aria-pressed="rule.id === selectedId" :title="rule.name"
-              @click="selectedId = rule.id; ruleMenuOpen = false"
-            >
-              <span class="eqt-rule-page__list-name">{{ rule.name }}</span>
-              <small v-if="!rule.enabled" class="eqt-rule-page__badge">{{ t('listingRules.disabled') }}</small>
-            </button>
-            <button
-              type="button" class="eqt-rule-page__list-menu"
-              :title="t('rulePage.ruleActions')"
-              :aria-label="`${t('rulePage.ruleActions')}: ${rule.name}`"
-              aria-haspopup="dialog" :aria-expanded="ruleMenuOpen && ruleMenuId === rule.id"
-              @click="toggleRuleMenu($event, rule.id)"
-            ><Ellipsis class="eqt-rule-page__icon" /></button>
-          </div>
-        </template>
-      </Draggable>
+            <span class="eqt-rule-page__list-name">{{ rule.name }}</span>
+            <small v-if="!rule.enabled" class="eqt-rule-page__badge">{{ t('listingRules.disabled') }}</small>
+          </button>
+          <button
+            type="button" class="eqt-rule-page__list-menu"
+            :title="t('rulePage.ruleActions')"
+            :aria-label="`${t('rulePage.ruleActions')}: ${rule.name}`"
+            aria-haspopup="dialog" :aria-expanded="ruleMenuOpen && ruleMenuId === rule.id"
+            @click="toggleRuleMenu($event, rule.id)"
+          ><Ellipsis class="eqt-rule-page__icon" /></button>
+        </div>
+      </DndZone>
       <ContextMenu
         v-if="!rulesCollapsed" v-model:open="ruleMenuOpen"
         :anchor-el="ruleMenuTrigger" :ignore="[ruleMenuTrigger]"
