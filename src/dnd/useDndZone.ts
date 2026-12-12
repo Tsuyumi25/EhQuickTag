@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, shallowRef, toRaw, watch, watchEffect, type ComputedRef, type Ref } from 'vue'
 import { dndzone, type DndZoneAction } from './vendor/svelte-dnd-action/pointerAction.js'
 import { SHADOW_ITEM_MARKER_PROPERTY_NAME, TRIGGERS, type Trigger } from './vendor/svelte-dnd-action/constants.js'
+import { svelteNodeClone } from './vendor/svelte-dnd-action/helpers/svelteNodeClone.js'
 
 const FLIP_MS = 150
 
@@ -78,6 +79,14 @@ const session = shallowRef<DragSession | null>(null)
 
 /** True from the moment a drag starts until its drop is committed */
 export const dndActive: ComputedRef<boolean> = computed(() => session.value !== null)
+
+// 核心變形只抄外框的尺寸與顏色，裡面還是拿起來時那份內容；跟落點長得不一樣的東西（素材列拖進條件區）
+// 文字會撐破變小的外框。內容與 class 也換成落點那一格的，子元素的樣式才對得上
+function becomeLike(dragged: HTMLElement, shadow: Element): void {
+  const copy = svelteNodeClone(shadow)
+  dragged.className = shadow.className
+  dragged.replaceChildren(...copy.childNodes)
+}
 
 export function useDndZone<T extends object>(
   el: Ref<HTMLElement | null>,
@@ -207,6 +216,12 @@ export function useDndZone<T extends object>(
       handle: options.handle,
       filter: options.filter,
       morphDisabled: options.morph === false,
+      transformDraggedElement: options.morph === false
+        ? undefined
+        : (dragged: HTMLElement, _data: object, index: number) => {
+            const shadow = node?.children[index]
+            if (shadow) becomeLike(dragged, shadow)
+          },
       // 複本的樣式靠祖先 class 決定（標籤列的按鈕外觀掛在 .eqt-tag-bar 上），
       // 掛到外面就會變回素面；標了 data-eqt-dnd-root 的區塊自己收留複本
       draggedElementRoot: node?.closest<HTMLElement>('[data-eqt-dnd-root]')

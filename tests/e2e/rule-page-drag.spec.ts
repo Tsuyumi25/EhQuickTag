@@ -140,3 +140,22 @@ test('從標籤清單拖出一列，條件多一個標籤而清單不變', async
   await expect(page.locator(`.eqt-rule-page__group--root [data-ns-raw="${tag}"]`)).toHaveCount(1)
   await expect(rows).toHaveCount(rowCount)
 })
+
+// 素材列有名稱、原文兩欄，條件 chip 只有一欄；拖到條件區時手上那份要整個換成 chip，不然文字會撐破變小的外框
+test('標籤清單的列拖到條件區上方時，手上那份變成條件 chip 的樣子', async ({ page }) => {
+  await openRulePage(page)
+  const row = page.locator('.eqt-suggestion-list__rows > .eqt-popup__suggestion').first()
+  await expect(row).toBeVisible()
+  const src = (await row.boundingBox())!
+  const dst = (await page.locator(`${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`).boundingBox())!
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 20 })
+
+  const dragged = page.locator('#dnd-action-dragged-el')
+  await expect(dragged).toHaveClass(/eqt-gallery-chip/)
+  await expect(dragged.locator('.eqt-popup__suggestion-tag')).toHaveCount(0)
+  const fits = await dragged.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
+  expect(fits).toBe(true)
+  await page.mouse.up()
+})
