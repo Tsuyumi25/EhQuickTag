@@ -211,7 +211,7 @@ test('__lines 寬度 = bar 寬 − 2 × line-controls 寬', async ({ page }) => 
   const expected = barBox!.width - 2 * controlsBox!.width
   expect(Math.abs(linesBox!.width - expected)).toBeLessThanOrEqual(2)
 
-  // row item 本身要擴回 bar 全寬，讓 Sortable 在 handle 的 x 座標上也能命中；
+  // row item 本身要擴回 bar 全寬，游標停在把手上拖行時才算在行裡；
   // 中央 line 仍跟 __lines 對齊，左右 controls 則各住一個等寬欄位。
   await page.locator('.eqt-tag-bar__ctrl--toggle').click()
   const rowBox = await page.locator('.eqt-tag-bar__line-wrap').first().boundingBox()

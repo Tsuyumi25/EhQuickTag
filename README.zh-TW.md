@@ -109,7 +109,7 @@ pnpm build     # 產出 dist/eh-quick-tag.user.js
 
 - TypeScript + Vue 3 + Vite
 - [vite-plugin-monkey](https://github.com/lisonge/vite-plugin-monkey)
-- [vuedraggable](https://github.com/SortableJS/vue.draggable.next)
+- [svelte-dnd-action](https://github.com/isaacHagoel/svelte-dnd-action)（MIT）的拖曳核心，搬進 `src/dnd/vendor/`
 
 ## 致謝
 

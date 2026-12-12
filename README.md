@@ -107,7 +107,7 @@ pnpm build     # Output dist/eh-quick-tag.user.js
 
 - TypeScript + Vue 3 + Vite
 - [vite-plugin-monkey](https://github.com/lisonge/vite-plugin-monkey)
-- [vuedraggable](https://github.com/SortableJS/vue.draggable.next)
+- Drag-and-drop core from [svelte-dnd-action](https://github.com/isaacHagoel/svelte-dnd-action) (MIT), vendored in `src/dnd/vendor/`
 
 ## Credits
 
