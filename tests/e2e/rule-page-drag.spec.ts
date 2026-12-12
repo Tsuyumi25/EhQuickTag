@@ -184,3 +184,22 @@ test('拖曳中按 Esc 關掉規則頁，重開後的拖曳照常運作', async 
   await expect(page.locator('.eqt-context-menu')).toBeHidden()
   await page.mouse.up()
 })
+
+// 拖曳途中經過、最後沒放進去的清單，放開後畫面仍要跟著資料走：裡面的群組按 ✕ 要真的消失
+test('拖曳經過的群組，放開後裡面的群組照樣刪得掉', async ({ page }) => {
+  await openRulePage(page)
+  const outerTray = `${ROOT_TRAY} > .eqt-rule-page__group:last-child > .eqt-rule-page__tray`
+  const chip = (await page.locator(`${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`).boundingBox())!
+  await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2)
+  await page.mouse.down()
+  const passing = (await page.locator(`${outerTray} > .eqt-rule-page__group > .eqt-rule-page__group-head`).boundingBox())!
+  await page.mouse.move(passing.x + passing.width - 5, passing.y + passing.height / 2, { steps: 20 })
+  const beta = (await page.locator(`${ROOT_TRAY} [data-ns-raw="male:beta"]`).first().boundingBox())!
+  await page.mouse.move(beta.x + beta.width / 2, beta.y + beta.height / 2, { steps: 20 })
+  await page.mouse.up()
+
+  const inner = page.locator(`${outerTray} > .eqt-rule-page__group`)
+  await expect(inner).toHaveCount(1)
+  await inner.locator(':scope > .eqt-rule-page__group-head .eqt-rule-page__chip-remove').click()
+  await expect(inner).toHaveCount(0)
+})

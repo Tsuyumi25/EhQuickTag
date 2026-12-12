@@ -13,7 +13,9 @@ import type { RuleConditionItem } from '@/services/listing/galleryRules'
 const props = defineProps<{ conditions: RuleConditionItem[]; emptyHint: string; depth: number }>()
 
 function remove(item: RuleConditionItem): void {
-  props.conditions.splice(props.conditions.indexOf(item), 1)
+  // 找不到時 splice(-1, 1) 會刪掉最後一項
+  const index = props.conditions.indexOf(item)
+  if (index >= 0) props.conditions.splice(index, 1)
 }
 </script>
 

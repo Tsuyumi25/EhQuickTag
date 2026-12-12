@@ -120,6 +120,14 @@ export function useDndZone<T extends object>(
   // 複製來源拖出去之後自己的清單維持原樣，之後回到自己身上的 consider 都不採用
   let keepOwnView = false
 
+  // 拖曳經過的 zone 也改畫成拖曳中的樣子，但核心的 finalize 只送給落點與來源；
+  // 拖曳一結束就每個 zone 都改回照資料畫，不然經過的清單會停在快照上，之後資料怎麼改畫面都不動
+  watch(session, current => {
+    if (current) return
+    dragView.value = null
+    keepOwnView = false
+  })
+
   function acceptsCurrentDrag(): boolean {
     const current = session.value
     if (!current) return options.put !== false
@@ -172,8 +180,6 @@ export function useDndZone<T extends object>(
       const toIndex = items.findIndex(entry => entry.id === current.entryId)
       if (toIndex !== -1) commit(current, toIndex)
     }
-    dragView.value = null
-    keepOwnView = false
     // 跨 zone 時目標先收到 finalize、來源最後收到，所以由來源收尾
     if (current?.from === zone) session.value = null
   }
