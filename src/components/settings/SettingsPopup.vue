@@ -2,6 +2,7 @@
 import { ref, computed } from 'vue'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
 import DndZone from '@/dnd/DndZone.vue'
+import type { DndEntry } from '@/dnd/useDndZone'
 import type { Line } from '@/types'
 import { t } from '@/composables/useI18n'
 import {
@@ -89,6 +90,11 @@ function moveProfile(from: number, to: number): void {
     else if (from > ed && to <= ed) editingProfileIdx.value = ed + 1
   }
   reorderProfiles(from, to)
+}
+
+// 拖曳中清單的順序跟 profiles 不同，每一列要用的「第幾組」從資料本身查回來
+function withProfileIndex(view: DndEntry<(typeof profiles)[number]>[]) {
+  return view.map(entry => ({ entry, index: profiles.indexOf(entry.item) }))
 }
 
 // --- json editor (inline) ---
@@ -259,17 +265,17 @@ function onEditorPurge() {
           :move="moveProfile"
         >
           <ProfileListItem
-            v-for="entry in profileView"
+            v-for="{ entry, index } in withProfileIndex(profileView)"
             :key="entry.id"
             :class="{ 'eqt-settings__ns-item--ghost': entry.isDndShadowItem }"
             :name="entry.item.name"
-            :count="tagCounts[profiles.indexOf(entry.item)]"
-            :is-active="profiles.indexOf(entry.item) === activeProfileIdx"
-            :chosen="editingProfileIdx === profiles.indexOf(entry.item) && !editingDeleted && !editingCorrupted"
+            :count="tagCounts[index]"
+            :is-active="index === activeProfileIdx"
+            :chosen="editingProfileIdx === index && !editingDeleted && !editingCorrupted"
             :purgeable="profiles.length > 1"
             :purge-title="t('settings.moveToTrash')"
-            @click="openEditor(profiles.indexOf(entry.item))"
-            @purge="onDelete(profiles.indexOf(entry.item))"
+            @click="openEditor(index)"
+            @purge="onDelete(index)"
           />
         </DndZone>
 
