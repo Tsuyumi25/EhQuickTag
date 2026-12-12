@@ -275,7 +275,11 @@ export function useDndZone<T extends object>(
     }
   }, { flush: 'post' })
 
-  onBeforeUnmount(detach)
+  onBeforeUnmount(() => {
+    detach()
+    // 拖曳中來源被拆掉（例如按 Esc 關掉規則頁），核心放開時送來的 finalize 已經沒人收，在這裡收尾
+    if (session.value?.from === zone) session.value = null
+  })
 
   return { view }
 }

@@ -159,3 +159,28 @@ test('標籤清單的列拖到條件區上方時，手上那份變成條件 chip
   expect(fits).toBe(true)
   await page.mouse.up()
 })
+
+// 按住拖曳時按 Esc 關掉規則頁，來源 zone 跟著被拆掉；之後的拖曳仍要照常關掉規則選單，
+// 代表全域的拖曳狀態沒有卡在上一次
+test('拖曳中按 Esc 關掉規則頁，重開後的拖曳照常運作', async ({ page }) => {
+  await openRulePage(page)
+  const chip = (await page.locator(`${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`).boundingBox())!
+  await page.mouse.move(chip.x + chip.width / 2, chip.y + chip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(chip.x + chip.width / 2 + 40, chip.y + chip.height / 2 + 40, { steps: 10 })
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.eqt-rule-page')).toHaveCount(0)
+  await page.mouse.up()
+
+  await page.locator('.eqt-listing-rules__label .eqt-gallery-chip__body').first().click()
+  await expect(page.locator('.eqt-rule-page')).toBeVisible()
+  await page.locator('.eqt-rule-page__list-menu').first().click()
+  await expect(page.locator('.eqt-context-menu')).toBeVisible()
+
+  const handle = (await page.locator('.eqt-rule-page__drag-handle >> nth=1').boundingBox())!
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2 - 20, { steps: 10 })
+  await expect(page.locator('.eqt-context-menu')).toBeHidden()
+  await page.mouse.up()
+})
