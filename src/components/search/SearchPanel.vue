@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import Draggable from 'vuedraggable'
+import DndZone from '@/dnd/DndZone.vue'
 import { parseTerm } from '@/services/search/searchSyntax'
 import { tokenize, tokenIdentity, nextTagState } from '@/services/search/tagState'
 import { lines, enableHistory, searchPanelShowRaw } from '@/services/store'
 import { tagDbVersion } from '@/services/tags/tagDb'
 import { t } from '@/composables/useI18n'
-import { baseDragOptions, EQT_TAGS_GROUP } from '@/utils/drag'
+import { EQT_TAGS_GROUP } from '@/utils/drag'
 import {
   sessionTerms, history, sessionIdentitySet,
-  setTermsState, onHistoryChange,
+  setTermsState, removeHistoryTerm,
 } from '@/services/search/searchSession'
 import { useBilingualWrap } from '@/composables/useBilingualWrap'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
@@ -30,10 +30,6 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
   addToSearch: []
   search: []
-  // chip drag-out 期間發給 TagBar，跟 TagBar 自己拖按鈕的 tagDragging 接同一個
-  // 守衛，擋 drop 後 synthesized click 命中 TagBar 既有按鈕觸發 onConfigure
-  'drag-start': []
-  'drag-end': []
 }>()
 
 // 譯名解析跟 SuggestionList / SearchTermRows 共用一份邏輯（useDisplayConfig）
@@ -130,33 +126,8 @@ const historyRows = computed<HistoryTerm[][]>(() => {
   return chunkBilingualHistory(historyDisplays.value, c => c.zh, c => c.en)
 })
 
-// === Drag options ===
-// History chip 走 move 語意（跟 TagBar 內部按鈕重排同一條路徑）——sortablejs
-// 把 source DOM 整顆搬走、原位真的不見，跟 namespace chip 的 clone 視覺自然
-// 區分。drop 成功時 @change 接 removed 事件、同步把 entry 從 history.value 剔掉、
-// schedulePersist。drop 取消（拖到空白處放開）sortablejs 自動 revert source、
-// 也不會發 removed，history.value 不動
-//
-// 視覺三 class 沿用同一套——跟 TagBar 內部 drag 對齊「正常拖拽」觀感。
-// 不要對 ghostClass 用 display: none：sortablejs forceFallback 模式下浮動
-// ghostEl 是 dragEl.cloneNode 出來的，在 cloneNode 之前 ghostClass 已套到
-// dragEl，display:none 讓 dragEl rect=0×0 → ghostEl 跟著拿到 width:0 → 連
-// 跟著游標的浮動 ghost 都看不見
-const moveDragOptions = {
-  ...baseDragOptions,
-  group: { name: EQT_TAGS_GROUP, pull: true, put: false },
-  sort: false,
-  ghostClass: 'eqt-search-panel__button--ghost-drag',
-  chosenClass: 'eqt-search-panel__button--chosen',
-  dragClass: 'eqt-search-panel__button--drag',
-}
-
-// 跟 :item-key 綁的 callback：hoist 成 module-scope 常數，避免 inline arrow
-// 每次 template render 生新 function identity ⇒ vuedraggable 的 getKey computed
-// 看 itemKey 變 ⇒ 每 render 重跑 computeNodes
-const historyItemKey = (h: HistoryTerm): string => h.positive
-
-// History chip 拖出 → TagButton（source 已把 literal + cloneLabel 算好）
+// 歷史 chip 拖出是搬移：落進標籤列就從歷史剔掉，放空了就什麼都不動。
+// 落地的是 TagButton（source 已把 literal + cloneLabel 算好）
 function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: string }): TagButton {
   return { kind: 'tag', tags: [literal], label: cloneLabel }
 }
@@ -202,8 +173,6 @@ function historyClass(positive: string): string {
       :model-value="modelValue"
       :session-terms="sessionTerms"
       :editing="editing"
-      @drag-start="emit('drag-start')"
-      @drag-end="emit('drag-end')"
     />
 
     <div
@@ -213,30 +182,29 @@ function historyClass(positive: string): string {
     >
       <div class="eqt-search-panel__label">{{ t('tagbar.history') }}:</div>
       <div class="eqt-search-panel__cells" @mousedown="onHistoryCellsMouseDown" @contextmenu.prevent>
-        <Draggable
+        <DndZone
           v-for="(row, rowIdx) in historyRows"
           :key="rowIdx"
-          v-bind="moveDragOptions"
-          tag="div"
-          class="eqt-search-panel__cells-row"
-          :model-value="row"
-          :item-key="historyItemKey"
-          :clone="cloneToButton"
+          v-slot="{ view }"
+          :list="() => row"
+          :type="EQT_TAGS_GROUP"
+          :put="false"
+          :sort="false"
+          :convert="cloneToButton"
+          :remove="(item: HistoryTerm) => removeHistoryTerm(item.positive)"
           :disabled="!editing"
-          @start="emit('drag-start')"
-          @end="emit('drag-end')"
-          @change="onHistoryChange"
+          class="eqt-search-panel__cells-row"
         >
-          <template #item="{ element: item }">
-            <button
-              class="eqt-search-panel__button"
-              :class="historyClass((item as HistoryTerm).positive)"
-              type="button"
-              :data-history="(item as HistoryTerm).positive"
-              @click="$event.detail === 0 && pressHistory((item as HistoryTerm).positive, 'positive')"
-            >{{ (item as HistoryTerm).display }}</button>
-          </template>
-        </Draggable>
+          <button
+            v-for="{ id, item, isDndShadowItem } in view"
+            :key="id"
+            class="eqt-search-panel__button"
+            :class="[historyClass(item.positive), { 'eqt-search-panel__button--ghost-drag': isDndShadowItem }]"
+            type="button"
+            :data-history="item.positive"
+            @click="$event.detail === 0 && pressHistory(item.positive, 'positive')"
+          >{{ item.display }}</button>
+        </DndZone>
       </div>
     </div>
 

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue'
 import { useResizeObserver } from '@vueuse/core'
-import Draggable from 'vuedraggable'
+import DndZone from '@/dnd/DndZone.vue'
+import { dndActive } from '@/dnd/useDndZone'
 import { ArrowLeft, CopyPlus, Ellipsis, ExternalLink, GripVertical, Palette, Settings, SquareDashedMousePointer, Trash2 } from '@lucide/vue'
 import ContentEditable from 'vue-contenteditable'
 import LineColorSwatch from '@/components/LineColorSwatch.vue'
@@ -13,7 +14,7 @@ import type { Selection } from '@/services/tagPick'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import { useDragSelect } from '@/composables/useDragSelect'
 import { lines, profiles, activeProfileIdx, moveLineToProfile, moveButtonToProfile, buttonLineTextAlign, separatorLineTextAlign, followCurrentSite } from '@/services/store'
-import { baseDragOptions, EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
+import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { resolveButtonUrl } from '@/utils/ehUrl'
 import { dismissTerms } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
@@ -33,13 +34,10 @@ const STATE_CLASS: Record<TagState, string> = {
 const props = defineProps<{
   editing: boolean
   onCreationPage: boolean
-  dragging: boolean
 }>()
 
 const emit = defineEmits<{
   configure: [li: number, ti: number]
-  'drag-start': []
-  'drag-end': []
   'controls-width': [width: number]
   'focus-edit-toggle': []
 }>()
@@ -59,33 +57,6 @@ function captureControlsEl(el: unknown, li: number) {
   if (li === 0) controlsEl.value = (el as HTMLElement) ?? null
 }
 
-// --- draggable change handlers ---
-
-function onLineChange(evt: any) {
-  if (evt.added) {
-    lines.splice(evt.added.newIndex, 0, evt.added.element)
-  }
-  if (evt.moved) {
-    const [line] = lines.splice(evt.moved.oldIndex, 1)
-    lines.splice(evt.moved.newIndex, 0, line)
-  }
-}
-
-function onTagChange(lineIdx: number, evt: any) {
-  const line = lines[lineIdx]
-  if (line.kind !== 'buttons') return
-  if (evt.added) {
-    line.buttons.splice(evt.added.newIndex, 0, evt.added.element)
-  }
-  if (evt.removed) {
-    line.buttons.splice(evt.removed.oldIndex, 1)
-  }
-  if (evt.moved) {
-    const [item] = line.buttons.splice(evt.moved.oldIndex, 1)
-    line.buttons.splice(evt.moved.newIndex, 0, item)
-  }
-}
-
 // 選單開著時拖曳重排會讓選單捕捉的 (li, ti) 索引指到別顆按鈕——
 // 拖曳一開始就把兩個選單關掉，過期索引沒有機會被套用
 function closeActionMenus() {
@@ -93,8 +64,9 @@ function closeActionMenus() {
   tagMenuOpen.value = false
 }
 
-function onTagStart() { emit('drag-start') }
-function onTagEnd() { emit('drag-end') }
+watch(dndActive, (active) => {
+  if (active) closeActionMenus()
+})
 
 // --- spacers ---
 
@@ -122,9 +94,6 @@ function resolveUrl(raw: string): string {
 // 鍵盤可達性:編輯模式的 spacer 有 tabindex=0,Tab 過去按 Menu 鍵 /
 // Shift+F10 瀏覽器會在 focused 元素上發 contextmenu、走進這裡開選單
 // (刪除 / 複製 / 搬移),跟 tag / url 按鈕的鍵盤路徑對齊。
-// ⚠️ 這段說明必須放 script:vuedraggable 的 item slot 要求每個 item
-// 恰好渲染一個節點,template 裡的 HTML 註解會變成 comment vnode、
-// 觸發它的 "Item slot must have only one child" throw,mount 直接炸
 function onSpacerContextMenu(e: MouseEvent, li: number, ti: number): void {
   if (!props.editing) return
   e.preventDefault()
@@ -150,6 +119,10 @@ const lineMenuIdx = ref(-1)
 const lineMenuView = ref<'menu' | 'move' | 'layout' | 'color'>('menu')
 const lineMenuTrigger = ref<HTMLButtonElement | null>(null)
 const lineMenuBack = ref<HTMLButtonElement | null>(null)
+// 返回鈕長在每一行的 v-for 裡，字串 ref 會被收成陣列；同時只有一行開著選單，直接記那一顆
+function setLineMenuBack(el: unknown): void {
+  lineMenuBack.value = el as HTMLButtonElement | null
+}
 const lineMenuDrillTrigger = ref<HTMLButtonElement | null>(null)
 
 function toggleLineMenu(e: MouseEvent, li: number): void {
@@ -337,44 +310,8 @@ watch(tagMenuOpen, (open) => {
   if (restoreFocus) nextTick(() => focusTagMenuTriggerOrFallback(trigger))
 })
 
-function onConfigure(li: number, ti: number) {
-  if (props.dragging) return
-  emit('configure', li, ti)
-}
-
-// Vue v-for / vuedraggable :item-key 需要的是 instance identity，不是 content。
-// content-based key (tags.join 或 url) 在出現重複內容時撞 key——尤其是 SearchPanel
-// chip clone 同 positive 進已有按鈕的 line 會踩到。改用 WeakMap 對 Button object
-// 發號碼牌：同 object 永遠同號、不同 object 就算內容一樣也不同號。
-// page reload 後 WeakMap 重建沒差，Vue 只需要「同次 mount 期間穩定」即可。
-// button 從 lines.buttons 拔掉後 WeakMap 自動 GC、不會洩漏
-const buttonIds = new WeakMap<Button, number>()
-let buttonIdCounter = 0
-function buttonKey(b: Button): number {
-  let id = buttonIds.get(b)
-  if (id === undefined) {
-    id = ++buttonIdCounter
-    buttonIds.set(b, id)
-  }
-  return id
-}
-
 function onUpdateLine(li: number, newLine: Line) {
   lines[li] = newLine
-}
-
-const lineDragOptions = {
-  ...baseDragOptions,
-  group: EQT_LINES_GROUP,
-  ghostClass: 'eqt-tag-bar__line-wrap--ghost',
-}
-
-const tagDragOptions = {
-  ...baseDragOptions,
-  group: EQT_TAGS_GROUP,
-  ghostClass: 'eqt-tag-bar__btn--ghost',
-  chosenClass: 'eqt-tag-bar__btn--chosen',
-  dragClass: 'eqt-tag-bar__btn--drag',
 }
 
 // --- search text parsing ---
@@ -437,8 +374,6 @@ function onLinesMouseDown(event: MouseEvent) {
   if (!target.closest('[data-tag-btn]') && target.closest('button, a, input, [contenteditable]')) return
   onAreaMouseDown(event)
 }
-
-defineExpose({ closeActionMenus })
 </script>
 
 <template>
@@ -447,23 +382,25 @@ defineExpose({ closeActionMenus })
       <div class="eqt-tag-bar__line"></div>
     </div>
   </template>
-  <Draggable
-    v-else
-    ref="lineRows"
-    v-bind="lineDragOptions"
-    :model-value="lines"
-    :item-key="(_: any, i: number) => i"
-    handle=".eqt-tag-bar__handle"
-    :disabled="!editing"
-    class="eqt-tag-bar__line-rows"
-    @change="onLineChange"
-    @start="closeActionMenus"
-    @mousedown="onLinesMouseDown"
-  >
-    <template #item="{ element: line, index: li }">
+  <div v-else class="eqt-tag-bar__line-rows-wrap">
+    <DndZone
+      ref="lineRows"
+      v-slot="{ view: lineView }"
+      :list="() => lines"
+      :type="EQT_LINES_GROUP"
+      handle=".eqt-tag-bar__handle"
+      :disabled="!editing"
+      class="eqt-tag-bar__line-rows"
+      @mousedown="onLinesMouseDown"
+    >
       <div
+        v-for="({ id: lineId, item: line, isDndShadowItem: lineGhost }, li) in lineView"
+        :key="lineId"
         class="eqt-tag-bar__line-wrap"
-        :class="{ 'eqt-tag-bar__line-wrap--actions-active': lineMenuOpen && lineMenuIdx === li }"
+        :class="{
+          'eqt-tag-bar__line-wrap--actions-active': lineMenuOpen && lineMenuIdx === li,
+          'eqt-tag-bar__line-wrap--ghost': lineGhost,
+        }"
       >
         <div
           :ref="(el) => captureControlsEl(el, li)"
@@ -501,21 +438,18 @@ defineExpose({ closeActionMenus })
           <span v-else-if="line.label" class="eqt-tag-bar__separator-label">{{ line.label }}</span>
         </div>
 
-        <Draggable
+        <DndZone
           v-else
-          v-bind="tagDragOptions"
-          :model-value="line.buttons"
-          :item-key="buttonKey"
+          v-slot="{ view: buttonView }"
+          :list="() => line.buttons"
+          :type="EQT_TAGS_GROUP"
           :disabled="!editing"
-          tag="div"
+          filter=".eqt-tag-bar__spacer-grip"
           class="eqt-tag-bar__line"
           :class="`eqt-tag-bar__line--buttons-align-${line.style?.textAlign ?? buttonLineTextAlign}`"
           :style="line.color ? { '--line-color': line.color } : undefined"
-          @change="onTagChange(li, $event)"
-          @start="onTagStart"
-          @end="onTagEnd"
         >
-          <template #item="{ element: b, index: ti }">
+          <template v-for="({ id: buttonId, item: b, isDndShadowItem: ghost }, ti) in buttonView" :key="buttonId">
             <div
               v-if="b.kind === 'spacer'"
               class="eqt-tag-bar__spacer"
@@ -525,6 +459,7 @@ defineExpose({ closeActionMenus })
                   'eqt-tag-bar__spacer--editing': editing,
                   'eqt-tag-bar__spacer--grip-left': editing && spacerHasGrip(b, lineAlignOf(line), 'left'),
                   'eqt-tag-bar__spacer--grip-right': editing && spacerHasGrip(b, lineAlignOf(line), 'right'),
+                  'eqt-tag-bar__spacer--ghost': ghost,
                 },
               ]"
               :style="b.mode === 'fixed' ? { width: `${spacerRenderWidth(b)}px` } : undefined"
@@ -571,24 +506,25 @@ defineExpose({ closeActionMenus })
             <button
               v-else-if="b.kind === 'url'"
               class="eqt-tag-bar__btn eqt-tag-bar__btn--editing"
+              :class="{ 'eqt-tag-bar__btn--ghost': ghost }"
               type="button"
               :style="b.color ? { '--line-color': b.color } : undefined"
-              @click="onConfigure(li, ti)"
+              @click="emit('configure', li, ti)"
               @contextmenu.prevent.stop="openTagMenu($event, li, ti)"
             ><ExternalLink :size="12" /> {{ b.label || b.url }}</button>
 
             <button
               v-else
               class="eqt-tag-bar__btn"
-              :class="editing ? 'eqt-tag-bar__btn--editing' : STATE_CLASS[getState(b)]"
+              :class="[editing ? 'eqt-tag-bar__btn--editing' : STATE_CLASS[getState(b)], { 'eqt-tag-bar__btn--ghost': ghost }]"
               type="button"
               :style="b.color ? { '--line-color': b.color } : undefined"
               :data-li="li" :data-ti="ti" data-tag-btn
-              @click="editing ? onConfigure(li, ti) : $event.detail === 0 && press(b, 'positive')"
+              @click="editing ? emit('configure', li, ti) : $event.detail === 0 && press(b, 'positive')"
               @contextmenu.prevent.stop="editing && openTagMenu($event, li, ti)"
             >{{ b.label || b.tags.join(', ') }}</button>
           </template>
-        </Draggable>
+        </DndZone>
 
         <button
           v-if="editing"
@@ -628,7 +564,7 @@ defineExpose({ closeActionMenus })
             </button>
           </template>
           <template v-else>
-            <button ref="lineMenuBack" type="button" class="eqt-tag-bar__line-menu-back" @click="returnToLineMenu">
+            <button :ref="setLineMenuBack" type="button" class="eqt-tag-bar__line-menu-back" @click="returnToLineMenu">
               <ArrowLeft :size="14" /> {{ t('common.back') }}
             </button>
             <div class="eqt-context-menu__separator" />
@@ -658,19 +594,17 @@ defineExpose({ closeActionMenus })
           </template>
         </ContextMenu>
       </div>
-    </template>
-    <template #footer>
-      <div
-        v-if="spacerGuide"
-        class="eqt-tag-bar__spacer-guide"
-        :style="{
-          left: `${spacerGuide.x}px`,
-          top: `${spacerGuide.top}px`,
-          height: `${spacerGuide.height}px`,
-        }"
-      ></div>
-    </template>
-  </Draggable>
+    </DndZone>
+    <div
+      v-if="spacerGuide"
+      class="eqt-tag-bar__spacer-guide"
+      :style="{
+        left: `${spacerGuide.x}px`,
+        top: `${spacerGuide.top}px`,
+        height: `${spacerGuide.height}px`,
+      }"
+    ></div>
+  </div>
   <ContextMenu
     v-model:open="tagMenuOpen"
     :anchor-el="tagMenuTrigger"

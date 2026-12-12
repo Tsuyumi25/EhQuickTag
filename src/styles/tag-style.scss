@@ -79,7 +79,7 @@
       }
     }
 
-    &.eqt-tag-bar__btn--drag {
+    &#dnd-action-dragged-el {
       box-shadow: 0 2px 0 0 var(--line-color, var(--eqt-border)), var(--eqt-shadow-drag);
     }
   }
@@ -150,7 +150,7 @@
       }
     }
 
-    &.eqt-tag-bar__btn--drag {
+    &#dnd-action-dragged-el {
       box-shadow: var(--eqt-shadow-drag);
 
       &::before {
@@ -193,7 +193,7 @@
       }
     }
 
-    &.eqt-tag-bar__btn--drag {
+    &#dnd-action-dragged-el {
       box-shadow: 1.5px 1.5px 0 0 var(--line-color, var(--eqt-border)), var(--eqt-shadow-drag);
     }
   }

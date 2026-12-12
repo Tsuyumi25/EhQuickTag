@@ -263,14 +263,8 @@ export function setTermsState(positives: string[], state: TagState): void {
   emitUpdate(setTagState(getModelValue(), positives, state))
 }
 
-/**
- * history Draggable @change：drop 成功時 sortablejs 已搬走 DOM、emit removed。
- * 同步把 entry 從 history.value 剔掉並 persist，讓資料層跟視覺對齊。
- * drop 取消（拖到空白處放開）sortablejs 自動 revert、不會發 removed。
- */
-export function onHistoryChange(evt: { removed?: { element: { positive: string } } }): void {
-  if (!evt.removed) return
-  const positive = evt.removed.element.positive
+/** 歷史 chip 被拖進標籤列後從歷史剔掉；比對走 identity，大小寫與引號寫法不同也算同一個 */
+export function removeHistoryTerm(positive: string): void {
   const id = tokenIdentity(positive)
   if (!id) return
   const idx = history.value.findIndex(p => tokenIdentity(p) === id)

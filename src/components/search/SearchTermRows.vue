@@ -19,7 +19,7 @@ export const TERM_STATE_CLASS: Record<TagState, string> = {
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import Draggable from 'vuedraggable'
+import DndZone from '@/dnd/DndZone.vue'
 import { parseTerm, serializeTerm, type Prefix } from '@/services/search/searchSyntax'
 import { tokenize, tokenIdentity, nextTagState, buildIdentityIndex, PICK_OF_STATE } from '@/services/search/tagState'
 import { dismissTerms, setTermsState } from '@/services/search/searchSession'
@@ -28,7 +28,7 @@ import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import { useDragSelect } from '@/composables/useDragSelect'
 import { DEFAULT_NS_ORDER, tagDbVersion } from '@/services/tags/tagDb'
 import { t } from '@/composables/useI18n'
-import { baseDragOptions, EQT_TAGS_GROUP } from '@/utils/drag'
+import { EQT_TAGS_GROUP } from '@/utils/drag'
 import { useBilingualWrap } from '@/composables/useBilingualWrap'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { searchPanelShowRaw, searchPanelTitleCase } from '@/services/store'
@@ -50,8 +50,6 @@ const props = defineProps<{
 }>()
 
 const emit = defineEmits<{
-  'drag-start': []
-  'drag-end': []
   // 游標正在處理的 chip，跟 tagging list 的說明面板同一個時機；沒有 namespace 的詞不算標籤、不發
   inspect: [tag: IntroTag]
 }>()
@@ -221,20 +219,6 @@ function onRowsMouseDown(event: MouseEvent): void {
   if (!props.editing) onAreaMouseDown(event)
 }
 
-// Drag-out 視覺契約跟 ghostClass 等三 class 細節跟 SearchPanel 原版一致——
-// 不對 ghostClass 用 display: none（forceFallback 模式下會讓浮動 ghost rect=0×0）
-const cloneDragOptions = {
-  ...baseDragOptions,
-  group: { name: EQT_TAGS_GROUP, pull: 'clone' as const, put: false },
-  sort: false,
-  ghostClass: 'eqt-search-panel__button--ghost-drag',
-  chosenClass: 'eqt-search-panel__button--chosen',
-  dragClass: 'eqt-search-panel__button--drag',
-}
-
-// hoist 成常數，避免 inline arrow 每次 template render 生新 function identity
-const termItemKey = (term: TermInfo): string => term.positive
-
 function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: string }): TagButton {
   return { kind: 'tag', tags: [literal], label: cloneLabel }
 }
@@ -255,29 +239,29 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
     >
       <div class="eqt-search-panel__label">{{ group.label }}:</div>
       <div class="eqt-search-panel__cells">
-        <Draggable
+        <DndZone
           v-for="(row, rowIdx) in group.rows"
           :key="rowIdx"
-          v-bind="cloneDragOptions"
-          tag="div"
-          class="eqt-search-panel__cells-row"
-          :model-value="row"
-          :item-key="termItemKey"
-          :clone="cloneToButton"
+          v-slot="{ view }"
+          :list="() => row"
+          :type="EQT_TAGS_GROUP"
+          pull="clone"
+          :put="false"
+          :sort="false"
+          :convert="cloneToButton"
           :disabled="!editing"
-          @start="emit('drag-start')"
-          @end="emit('drag-end')"
+          class="eqt-search-panel__cells-row"
         >
-          <template #item="{ element: term }">
-            <button
-              class="eqt-search-panel__button"
-              :class="TERM_STATE_CLASS[(term as TermInfo).state]"
-              type="button"
-              :data-term="(term as TermInfo).positive"
-              @click="$event.detail === 0 && pressTerm(term as TermInfo, 'positive')"
-            >{{ group.key === MISC_KEY ? (term as TermInfo).displayFull : (term as TermInfo).displayShort }}</button>
-          </template>
-        </Draggable>
+          <button
+            v-for="{ id, item: term } in view"
+            :key="id"
+            class="eqt-search-panel__button"
+            :class="TERM_STATE_CLASS[term.state]"
+            type="button"
+            :data-term="term.positive"
+            @click="$event.detail === 0 && pressTerm(term, 'positive')"
+          >{{ group.key === MISC_KEY ? term.displayFull : term.displayShort }}</button>
+        </DndZone>
       </div>
     </div>
   </div>
@@ -403,25 +387,15 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
     }
   }
 
-  // Drag-time 視覺反饋——sortablejs 套這三個 class 期間原 chip / 漂浮 clone
-  // 各自的狀態。跟 TagBar __btn--ghost / --chosen / --drag 同套視覺契約
-  // （--ghost-drag 命名避開上面歷史 chip 用的 --ghost）
+  // 拖曳中留在原位的影子（歷史 chip 拖出時）。跟 TagBar __btn--ghost 同一個透明度；
+  // --ghost-drag 命名避開上面歷史 chip 用的 --ghost
   &--ghost-drag {
     opacity: 0.4;
-  }
-
-  &--chosen {
-    cursor: grabbing;
-  }
-
-  &--drag {
-    opacity: 0.8;
   }
 }
 
 // editing 時 chip 變 grab cursor 暗示可拖入。click handler 還在，
-// 只是滑鼠提示換成拖拽。grabbing 由 sortablejs 的 --chosen class 觸發
-// （= 真正進入 drag 後），不用 :active（mousedown 階段就會誤觸發）
+// 只是滑鼠提示換成拖拽。真正拖起來後跟著游標的複本自己帶 grabbing
 .eqt-search-panel-rows--editing .eqt-search-panel__button {
   cursor: grab;
 }

@@ -818,10 +818,52 @@ test('從工具箱拖出彈簧，落進行內成為 spacer', async ({ page }) =>
   const before = await spacers.count()
   await expect(tools).toHaveCount(2)
 
-  await dragTo(page, '.eqt-tag-bar__item-add .eqt-tag-bar__tool >> nth=0', '.eqt-tag-bar__line >> nth=0')
+  // 第 0 行是分隔線，落點照游標判定，要放進按鈕行才收得下 spacer
+  await dragTo(page, '.eqt-tag-bar__item-add .eqt-tag-bar__tool >> nth=0', '.eqt-tag-bar__line-wrap >> nth=1 >> .eqt-tag-bar__line')
 
   await expect(spacers).toHaveCount(before + 1)
   await expect(tools).toHaveCount(2)
+})
+
+// 搜尋 chip 跟按鈕是兩種資料：落點那一行在拖曳中就得畫成按鈕，畫壞會把整行按鈕一起吞掉
+test('把搜尋欄的 chip 拖進標籤列，成為新按鈕而原本的按鈕都在', async ({ page }) => {
+  await injectUserscript(page)
+  await page.locator('.eqt-tag-bar__line-wrap >> nth=1 >> .eqt-tag-bar__btn >> nth=0').click()
+  await page.locator('.eqt-tag-bar__ctrl--toggle').click()
+
+  const chip = page.locator('.eqt-search-panel__button[data-term]').first()
+  await expect(chip).toBeVisible()
+  const label = (await chip.textContent())!.trim()
+  const before = await lineLabels(page)
+  const chipsBefore = await page.locator('.eqt-search-panel__button[data-term]').count()
+  await dragTo(page, '.eqt-search-panel__button[data-term] >> nth=0', '.eqt-tag-bar__line-wrap >> nth=2 >> .eqt-tag-bar__btn >> nth=0')
+
+  await expect.poll(async () => (await lineLabels(page))[2]).toHaveLength(before[2].length + 1)
+  const after = await lineLabels(page)
+  expect([...after[2]].sort()).toEqual([...before[2], label].sort())
+  await expect(page.locator('.eqt-search-panel__button[data-term]')).toHaveCount(chipsBefore)
+})
+
+// 歷史 chip 拖出是搬移：落進標籤列之後歷史裡就不再留著它
+test('把歷史 chip 拖進標籤列，按鈕多一顆而歷史少一顆', async ({ page }) => {
+  await injectUserscript(page)
+  await page.locator('#f_search').fill('artist:e2ea artist:e2eb')
+  await page.locator('.eqt-search-panel__button').filter({ hasText: 'e2eb' }).first().waitFor()
+  await page.getByTestId('clear-search').click()
+  await page.waitForFunction(() => (localStorage.getItem('eqt-test:eqt-search-history') ?? '').includes('e2eb'))
+  await page.reload()
+  await reinjectUserscript(page)
+  await page.locator('.eqt-tag-bar__ctrl--toggle').click()
+
+  const chips = page.locator('.eqt-search-panel [data-history]:visible')
+  await expect(chips).toHaveCount(2)
+  const moved = (await chips.first().getAttribute('data-history'))!
+  const before = await lineLabels(page)
+  await dragTo(page, `.eqt-search-panel [data-history="${moved}"]:visible`, '.eqt-tag-bar__line-wrap >> nth=2 >> .eqt-tag-bar__btn >> nth=0')
+
+  await expect.poll(async () => (await lineLabels(page))[2]).toHaveLength(before[2].length + 1)
+  await expect(chips).toHaveCount(1)
+  await expect(page.locator(`.eqt-search-panel [data-history="${moved}"]:visible`)).toHaveCount(0)
 })
 
 // builder 只要網址仍可解析就不重建，所以外部改動必須主動同步進去，

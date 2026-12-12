@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import Draggable from 'vuedraggable'
+import DndZone from '@/dnd/DndZone.vue'
 import { AlignHorizontalSpaceBetween, ArrowLeftRight, ExternalLink, GripVertical, Pencil, Check, Settings, Plus, Info } from '@lucide/vue'
 import TagBarProfileSwitcher from './TagBarProfileSwitcher.vue'
 import TagBarLines from './TagBarLines.vue'
@@ -11,7 +11,7 @@ import UrlConfigPopup from './UrlConfigPopup.vue'
 import type { Line, SpacerButton } from '@/types'
 import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarEnabled, showSearchPanel, separatorLineTextAlign, searchPanelShowRaw, searchPanelTitleCase, type DblClickAction } from '@/services/store'
 import { openSettings, openSearchPopup, openGlance } from '@/services/appOverlays'
-import { baseDragOptions, EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
+import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { recordSubmitAndFlush } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
 import { currentTagStyleClass } from '@/composables/useTagStyle'
@@ -49,18 +49,7 @@ const {
 
 const editing = ref(false)
 const onCreationPage = ref(false)
-const dragging = ref(false)
-const lineArea = ref<InstanceType<typeof TagBarLines> | null>(null)
 const editToggleEl = ref<HTMLButtonElement | null>(null)
-
-function onTagStart() {
-  dragging.value = true
-  lineArea.value?.closeActionMenus()
-}
-
-function onTagEnd() {
-  setTimeout(() => { dragging.value = false }, 0)
-}
 
 let lastRightClickTime = 0
 
@@ -131,9 +120,9 @@ async function execDblClickAction(action: DblClickAction, newTabActive?: boolean
 }
 
 // 底部工具箱：四種新元素都靠拖曳落位，不再有「新增到預設位置」的點擊入口。
-// 兩箱分屬不同 group——行工具落進 line-rows,行內工具落進某一行的 buttons。
-// 模板本身是唯讀樣板,靠 :clone 深拷貝後才交給目標清單,否則 vuedraggable
-// 預設的 clone 是 identity,拖出去的物件會跟工具箱裡那個共用參考。
+// 兩箱分屬不同 type——行工具落進 line-rows,行內工具落進某一行的 buttons。
+// 模板本身是唯讀樣板,落地時深拷貝一份才交給目標清單,否則拖出去的物件會跟
+// 工具箱裡那個共用參考。
 const lineTools: Line[] = [
   { kind: 'buttons', buttons: [] },
   { kind: 'separator' },
@@ -148,20 +137,6 @@ function cloneTool<T>(tool: T): T {
   return JSON.parse(JSON.stringify(tool)) as T
 }
 
-const lineToolDragOptions = {
-  ...baseDragOptions,
-  group: { name: EQT_LINES_GROUP, pull: 'clone' as const, put: false },
-  sort: false,
-  ghostClass: 'eqt-tag-bar__tool--ghost',
-  chosenClass: 'eqt-tag-bar__tool--chosen',
-  dragClass: 'eqt-tag-bar__tool--drag',
-}
-
-const spacerToolDragOptions = {
-  ...lineToolDragOptions,
-  group: { name: EQT_TAGS_GROUP, pull: 'clone' as const, put: false },
-}
-
 // 說明面板列的可拖曳項目直接由工具箱資料推導，增減或改名時不會漏改說明
 const dragToolNames = computed(() => [
   ...lineTools.map(tool => t(tool.kind === 'separator' ? 'tagbar.addSeparatorLine' : 'tagbar.addButtonLine')),
@@ -173,6 +148,7 @@ const dragToolNames = computed(() => [
   <div
     class="eqt-tag-bar"
     :class="[currentTagStyleClass, { 'eqt-tag-bar--accent-on-include': useAccentOnInclude }]"
+    data-eqt-dnd-root
     @dblclick="onBarDblClick"
     @contextmenu.capture="preventNativeContextMenuWhileEditing"
     @contextmenu="onBarContextMenu"
@@ -195,14 +171,10 @@ const dragToolNames = computed(() => [
 
       <TagBarLines
         v-if="tagBarEnabled"
-        ref="lineArea"
         v-model="searchText"
         :editing="editing"
         :on-creation-page="onCreationPage"
-        :dragging="dragging"
         @configure="openButtonEditor"
-        @drag-start="onTagStart"
-        @drag-end="onTagEnd"
         @controls-width="host.setControlsWidth"
         @focus-edit-toggle="editToggleEl?.focus()"
       />
@@ -229,21 +201,21 @@ const dragToolNames = computed(() => [
           :editing="editing && tagBarEnabled"
           @add-to-search="openSearchPopup"
           @search="search('search')"
-          @drag-start="onTagStart"
-          @drag-end="onTagEnd"
         />
       </div>
       <div v-if="tagBarEnabled" class="eqt-tag-bar__bottom-row">
-        <Draggable
+        <DndZone
           v-if="editing"
-          v-bind="lineToolDragOptions"
-          :model-value="lineTools"
-          :item-key="(tool: Line) => tool.kind"
-          :clone="cloneTool"
-          tag="div"
+          v-slot="{ view }"
+          :list="() => lineTools"
+          :type="EQT_LINES_GROUP"
+          pull="clone"
+          :put="false"
+          :sort="false"
+          :convert="cloneTool"
           class="eqt-tag-bar__line-add"
         >
-          <template #item="{ element: tool }">
+          <template v-for="{ id, item: tool } in view" :key="id">
             <div class="eqt-tag-bar__tool" :class="`eqt-tag-bar__tool--${tool.kind === 'separator' ? 'separator' : 'row'}`">
               <span class="eqt-tag-bar__tool-face">
                 <GripVertical :size="12" />
@@ -259,18 +231,20 @@ const dragToolNames = computed(() => [
               </div>
             </div>
           </template>
-        </Draggable>
+        </DndZone>
         <!-- 空位加的是行內物而不是行，所以不併進左邊那條 split -->
-        <Draggable
+        <DndZone
           v-if="editing"
-          v-bind="spacerToolDragOptions"
-          :model-value="spacerTools"
-          :item-key="(tool: SpacerButton) => tool.mode"
-          :clone="cloneTool"
-          tag="div"
+          v-slot="{ view }"
+          :list="() => spacerTools"
+          :type="EQT_TAGS_GROUP"
+          pull="clone"
+          :put="false"
+          :sort="false"
+          :convert="cloneTool"
           class="eqt-tag-bar__item-add"
         >
-          <template #item="{ element: tool }">
+          <template v-for="{ id, item: tool } in view" :key="id">
             <div class="eqt-tag-bar__tool" :class="`eqt-tag-bar__tool--spacer-${tool.mode}`">
               <span class="eqt-tag-bar__tool-face">
                 <component :is="tool.mode === 'flex' ? AlignHorizontalSpaceBetween : ArrowLeftRight" :size="12" />
@@ -286,7 +260,7 @@ const dragToolNames = computed(() => [
               </div>
             </div>
           </template>
-        </Draggable>
+        </DndZone>
         <div class="eqt-tag-bar__controls">
           <div class="eqt-tag-bar__ctrl-split">
             <button

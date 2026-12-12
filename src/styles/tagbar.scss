@@ -136,9 +136,16 @@
     margin: 0 auto;
   }
 
-  &__line-rows {
-    // spacer resize guide 的定位基準：輔助線用絕對座標橫跨行與行之間
+  // 左右 controls 欄伸出內容欄之外。負邊距放在整塊行區而不是每一行：拖行時用游標
+  // 判定落點，游標停在把手上也得算在行區裡面。
+  // 這裡也是 spacer resize guide 的定位基準：輔助線用絕對座標橫跨行與行之間。
+  // 輔助線不能放進 line-rows——那裡每個子元素都會被當成一行來拖
+  &__line-rows-wrap {
     position: relative;
+    margin-inline: calc(-1 * var(--eqt-controls-w, var(--eqt-row-h)));
+  }
+
+  &__line-rows {
     display: flex;
     flex-direction: column;
     // 列間距歸屬到各 row 的 padding，避免 hover / drag hit area 中間出現死區。
@@ -247,7 +254,6 @@
       var(--eqt-controls-w, var(--eqt-row-h));
     align-items: flex-start;
     padding-block: 2px;
-    margin-inline: calc(-1 * var(--eqt-controls-w, var(--eqt-row-h)));
 
     // 建立新 profile 時只畫中央空行；沒有左右 controls 也必須留在內容欄。
     &--placeholder > .eqt-tag-bar__line {
@@ -266,6 +272,11 @@
     &--ghost {
       opacity: 0.4;
     }
+  }
+
+  // 建立新 profile 時的空行不在行區裡，自己伸出去對齊
+  &__lines > &__line-wrap--placeholder {
+    margin-inline: calc(-1 * var(--eqt-controls-w, var(--eqt-row-h)));
   }
 
   &__line-controls {
@@ -321,19 +332,6 @@
     @include btn-split-item;
     cursor: grab;
     user-select: none;
-
-    &--chosen {
-      cursor: grabbing;
-    }
-
-    // ghost 不用 display: none——forceFallback 下會讓浮動 ghost 量到 0×0
-    &--ghost {
-      opacity: 0.4;
-    }
-
-    &--drag {
-      opacity: 0.9;
-    }
   }
 
   &__tool-face {
@@ -344,18 +342,14 @@
     display: none;
   }
 
-  // 拖出工具箱之後，落在行裡的預覽與跟著游標的那份複本都換成實際物件的樣子；
-  // 還停在工具箱裡的那份維持按鈕樣子，否則工具箱自己的版面會跳。
-  // 工具按鈕本身要改成 block：留著按鈕的 inline-flex，沒有內容的空行、分隔線會縮成 0 寬。
-  // 選擇器多帶一個 class，才蓋得過 btn-split-item 用相鄰選擇器畫的左框
-  &__line-rows > &__tool.eqt-tag-bar__tool--ghost,
-  &__line > &__tool.eqt-tag-bar__tool--ghost,
-  &__tool.eqt-tag-bar__tool--drag {
-    display: block;
-    padding: 0;
-    border: none;
-    background: none;
-    cursor: grabbing;
+  // 跟著游標的複本換成實際物件的樣子；還停在工具箱裡的那份維持按鈕樣子，否則工具箱自己的版面會跳。
+  // 核心把工具按鈕、之後是落點影子的 display / padding / border / background 寫成 inline，
+  // 要 !important 才蓋得過；留著按鈕的 inline-flex，沒有內容的空行、分隔線會縮成 0 寬
+  &__tool#dnd-action-dragged-el {
+    display: block !important;
+    padding: 0 !important;
+    border: none !important;
+    background: none !important;
 
     > .eqt-tag-bar__tool-face { display: none; }
     > .eqt-tag-bar__tool-object { display: block; }
@@ -366,25 +360,8 @@
     }
   }
 
-  &__line > &__tool--spacer-flex.eqt-tag-bar__tool--ghost {
-    flex: 1 1 0;
-    min-width: 8px;
-  }
-
   &__tool--spacer-flex > &__tool-object {
     width: 100%;
-  }
-
-  // 跟著游標的複本：Sortable 把工具按鈕的寬高寫成 inline，要蓋掉才裝得下實際物件。
-  // 它不在任何一行裡，沒有容器寬可以撐，行與彈簧給一個固定的拖曳寬
-  &__tool--drag {
-    height: auto !important;
-
-    &.eqt-tag-bar__tool--row,
-    &.eqt-tag-bar__tool--separator { width: 24em !important; }
-
-    &.eqt-tag-bar__tool--spacer-flex { width: 8em !important; }
-    &.eqt-tag-bar__tool--spacer-fixed { width: auto !important; }
   }
 
   &__tool-empty-line {
@@ -796,15 +773,6 @@
     &--ghost {
       opacity: 0.4;
     }
-
-    &--chosen {
-      cursor: grabbing;
-    }
-
-    &--drag {
-      opacity: 0.8;
-      box-shadow: var(--eqt-shadow-drag);
-    }
   }
 
   // 行內空位：非編輯時純佔位、完全隱形；編輯時畫虛線框給拖曳 / 右鍵一個可視
@@ -838,6 +806,10 @@
         outline: var(--eqt-border-width) solid var(--eqt-green);
         outline-offset: 1px;
       }
+    }
+
+    &--ghost {
+      opacity: 0.4;
     }
 
     // 拖得動的那一緣就是把手,畫成實線主文字色的方括號——豎線標出那條邊,
