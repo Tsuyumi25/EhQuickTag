@@ -245,8 +245,10 @@ export function useListingRuleHost(options: { tagsEnabled: () => boolean }) {
     if (nextChips.length !== chips.value.length || nextChips.some((chip, i) => chip !== chips.value[i])) chips.value = nextChips
   }
 
-  // chip 裡面的變動是插件自己畫的（文字、class），不必為它再掃一次
-  const OWN_NODES = `.eqt-listing-rules, .eqt-listing-rules__mount, .${TITLE_TEXT}, .${CHIP_CLASS}`
+  // chip 裡面的變動是插件自己畫的（文字、class），不必為它再掃一次。
+  // 插件自己的掛載點（標籤列、設定與規則頁、通知）裡沒有列表的東西，拖曳時它們每個 frame 都在變
+  const OWN_NODES = `.eqt-listing-rules, .eqt-listing-rules__mount, .${TITLE_TEXT}, .${CHIP_CLASS}, `
+    + '#eqt-app, #eqt-bar-anchor, #eqt-gallery-anchor, #eqt-mytags-anchor, #eqt-toast'
   function schedule(mutations: MutationRecord[]) {
     const relevant = mutations.some(mutation => {
       const target = mutation.target instanceof Element ? mutation.target : mutation.target.parentElement
