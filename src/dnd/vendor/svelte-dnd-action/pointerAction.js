@@ -9,7 +9,7 @@ import {
     SOURCES,
     TRIGGERS
 } from "./constants";
-import {observe, unobserve} from "./helpers/observer";
+import {observe, observeOnNextFrame, unobserve} from "./helpers/observer";
 import {createMultiScroller} from "./helpers/multiScroller";
 import {
     createDraggedElementFrom,
@@ -258,6 +258,8 @@ function handleMouseMove(e) {
     draggedEl.style.transform = `translate3d(${currentMousePosition.x - dragStartMousePosition.x}px, ${
         currentMousePosition.y - dragStartMousePosition.y
     }px, 0)`;
+    // EQT: decide where the item goes as the pointer moves, the way SortableJS reacts to every move
+    observeOnNextFrame(dragWindow);
 }
 
 function handleDrop() {

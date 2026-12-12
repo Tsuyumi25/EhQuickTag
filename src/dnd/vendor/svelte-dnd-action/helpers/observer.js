@@ -11,11 +11,18 @@ import {clearTimeoutIn, getDepth, getWindowOf, setTimeoutIn} from "./util";
 import {printDebug} from "../constants";
 
 const INTERVAL_MS = 200;
-const TOLERANCE_PX = 10;
+// EQT: upstream waits for 10px of movement between decisions to stop items flickering after the shadow takes the place
+// of the item under the pointer. listUtil's cached shadow rects already keep an item from swapping straight back, so the
+// 10px only shows up as lag
+const TOLERANCE_PX = 1;
 let next;
 // The observation in progress. A consider handler can end the drag in the middle of an observation tick, for example by
 // removing the drag's window, and the tick must not carry on with a drag that has ended.
 let currentObservation;
+// EQT: pointer moves ask for a decision on the next frame instead of waiting for the interval; the interval still ticks
+// for auto-scrolling while the pointer rests
+let observeImmediately;
+let pendingFrame;
 
 /**
  * Tracks the dragged elements and performs the side effects when it is dragged over a drop zone (basically dispatching custom-events scrolling)
@@ -96,6 +103,10 @@ export function observe(draggedEl, dropZones, intervalMs = INTERVAL_MS, multiScr
         if (currentObservation !== observation) return;
         next = setTimeoutIn(win, andNow, intervalMs);
     }
+    observeImmediately = () => {
+        clearTimeoutIn(next);
+        andNow();
+    };
     andNow();
 }
 
@@ -105,5 +116,23 @@ export function unobserve() {
     currentObservation = undefined;
     clearTimeoutIn(next);
     next = undefined;
+    if (pendingFrame) pendingFrame.win.cancelAnimationFrame(pendingFrame.id);
+    pendingFrame = undefined;
+    observeImmediately = undefined;
     resetIndexesCache();
+}
+
+/**
+ * EQT: runs the next observation on the coming animation frame, at most once per frame
+ * @param {Window} win - the drag's window
+ */
+export function observeOnNextFrame(win) {
+    if (!observeImmediately || pendingFrame) return;
+    pendingFrame = {
+        win,
+        id: win.requestAnimationFrame(() => {
+            pendingFrame = undefined;
+            observeImmediately?.();
+        })
+    };
 }

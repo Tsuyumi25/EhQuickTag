@@ -41,16 +41,17 @@ async function openRulePage(page: Page): Promise<void> {
   await expect(page.locator('.eqt-rule-page')).toBeVisible()
 }
 
-// 放開前停一下：落點判定是計時器輪詢，游標到位不代表殘影已經換位。
-// 拖過別的項目時版面會讓位，原本量到的落點跟著移走；照人的做法停一下、重新對準一次
+// 落點只在游標移動時重算。拖過別的項目時版面會讓位，原本量到的落點跟著移走；
+// 測試的滑鼠一停就完全不動，人手會一邊看一邊追。所以到位後再追幾次目標現在的位置，每次左右偏一點，
+// 保證真的有移動
 async function dragTo(page: Page, from: string, to: string) {
   const src = (await page.locator(from).boundingBox())!
   await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2)
   await page.mouse.down()
-  for (const steps of [20, 5]) {
+  for (const [steps, nudge] of [[20, 0], [5, 2], [5, -2]]) {
     const dst = (await page.locator(to).boundingBox())!
-    await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps })
-    await page.waitForTimeout(300)
+    await page.mouse.move(dst.x + dst.width / 2 + nudge, dst.y + dst.height / 2, { steps })
+    await page.waitForTimeout(200)
   }
   await page.mouse.up()
 }
@@ -68,7 +69,7 @@ test('條件可以拖進子群組，原本那層少一項', async ({ page }) => 
   await openRulePage(page)
   await expect.poll(() => trayShape(page, ROOT_TRAY)).toEqual([expect.stringContaining('alpha'), '[1]', '[1]'])
 
-  await dragTo(page, `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`, `${ROOT_TRAY} > .eqt-rule-page__group >> nth=0 >> .eqt-rule-page__tray >> .eqt-rule-page__item`)
+  await dragTo(page, `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`, `${ROOT_TRAY} [data-ns-raw="male:beta"]`)
 
   await expect.poll(() => trayShape(page, ROOT_TRAY)).toEqual(['[2]', '[1]'])
 })
