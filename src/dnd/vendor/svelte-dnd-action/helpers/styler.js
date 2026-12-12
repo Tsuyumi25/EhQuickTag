@@ -130,7 +130,10 @@ function copyStylesFromTo(copyFromEl, copyToEl) {
                 // copying with and height to make up for rect update timing issues in some browsers
                 (getFeatureFlag(FEATURE_FLAG_NAMES.USE_COMPUTED_STYLE_INSTEAD_OF_BOUNDING_RECT) && (s === "width" || s === "height"))
         )
-        .forEach(s => copyToEl.style.setProperty(s, computedStyle.getPropertyValue(s), computedStyle.getPropertyPriority(s)));
+        // EQT: read every value before writing any. Each write invalidates style, so reading and writing in turn makes the
+        // browser recompute style once per copied property, a hundred-odd times per morph
+        .map(s => [s, computedStyle.getPropertyValue(s), computedStyle.getPropertyPriority(s)])
+        .forEach(([s, value, priority]) => copyToEl.style.setProperty(s, value, priority));
 }
 
 /**

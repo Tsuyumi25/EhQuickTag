@@ -47,6 +47,8 @@ const ORIGINAL_DRAGGED_ITEM_MARKER_ATTRIBUTE = "data-is-dnd-original-dragged-ite
 
 let originalDragTarget;
 let draggedEl;
+// EQT: the element the floating copy was last morphed to look like
+let morphedFrom;
 let draggedElData;
 let draggedElType;
 let originDropZone;
@@ -255,11 +257,17 @@ function handleMouseMove(e) {
     e.preventDefault();
     const c = e.touches ? e.touches[0] : e;
     currentMousePosition = {x: c.clientX, y: c.clientY};
+    // EQT: decide where the item goes as the pointer moves, the way SortableJS reacts to every move. The floating copy
+    // moves on the same frame, after the decision: writing its transform first would make every read in the decision
+    // wait for the browser to recompute style
+    if (!observeOnNextFrame(dragWindow, moveDraggedElement)) moveDraggedElement();
+}
+
+function moveDraggedElement() {
+    if (!draggedEl) return;
     draggedEl.style.transform = `translate3d(${currentMousePosition.x - dragStartMousePosition.x}px, ${
         currentMousePosition.y - dragStartMousePosition.y
     }px, 0)`;
-    // EQT: decide where the item goes as the pointer moves, the way SortableJS reacts to every move
-    observeOnNextFrame(dragWindow);
 }
 
 function handleDrop() {
@@ -589,6 +597,7 @@ export function dndzone(node, options) {
 
         // creating the draggable element
         draggedEl = createDraggedElementFrom(originalDragTarget, centreDraggedOnCursor && currentMousePosition);
+        morphedFrom = undefined;
         originDropZoneRoot.appendChild(draggedEl);
         // We will keep the original dom node in the dom because touch events keep firing on it, we want to re-add it after the framework removes it
         function keepOriginalElementInDom() {
@@ -718,7 +727,10 @@ export function dndzone(node, options) {
             // EQT: with a handle the item itself is not a grab target; the handle's own CSS carries the cursor
             styleDraggable(draggableEl, dragDisabled || !!handle);
             if (idx === shadowElIdx) {
-                if (!morphDisabled) {
+                // EQT: the shadow zone is configured again on every move of the shadow inside it, but the shadow is still the
+                // same element and the copy already looks like it; copying a hundred-odd styles again only costs time
+                if (!morphDisabled && morphedFrom !== draggableEl) {
+                    morphedFrom = draggableEl;
                     morphDraggedElementToBeLike(draggedEl, draggableEl, currentMousePosition.x, currentMousePosition.y);
                 }
                 config.transformDraggedElement(draggedEl, draggedElData, idx);

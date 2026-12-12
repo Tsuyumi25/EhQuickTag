@@ -23,6 +23,7 @@ let currentObservation;
 // for auto-scrolling while the pointer rests
 let observeImmediately;
 let pendingFrame;
+let pendingAfterObservation;
 
 /**
  * Tracks the dragged elements and performs the side effects when it is dragged over a drop zone (basically dispatching custom-events scrolling)
@@ -119,20 +120,29 @@ export function unobserve() {
     if (pendingFrame) pendingFrame.win.cancelAnimationFrame(pendingFrame.id);
     pendingFrame = undefined;
     observeImmediately = undefined;
+    pendingAfterObservation = undefined;
     resetIndexesCache();
 }
 
 /**
- * EQT: runs the next observation on the coming animation frame, at most once per frame
+ * EQT: runs the next observation on the coming animation frame, at most once per frame, then calls `afterObservation`.
+ * Positions are read before anything is written in that frame, so the browser does not have to recompute style first
  * @param {Window} win - the drag's window
+ * @param {function(): void} afterObservation
+ * @return {boolean} false when there is no observation running, so nothing was scheduled
  */
-export function observeOnNextFrame(win) {
-    if (!observeImmediately || pendingFrame) return;
+export function observeOnNextFrame(win, afterObservation) {
+    if (!observeImmediately) return false;
+    pendingAfterObservation = afterObservation;
+    if (pendingFrame) return true;
     pendingFrame = {
         win,
         id: win.requestAnimationFrame(() => {
             pendingFrame = undefined;
             observeImmediately?.();
+            pendingAfterObservation?.();
+            pendingAfterObservation = undefined;
         })
     };
+    return true;
 }

@@ -81,12 +81,19 @@ const session = shallowRef<DragSession | null>(null)
 export const dndActive: ComputedRef<boolean> = computed(() => session.value !== null)
 
 // 核心變形只抄外框的尺寸與顏色，裡面還是拿起來時那份內容；跟落點長得不一樣的東西（素材列拖進條件區）
-// 文字會撐破變小的外框。內容與 class 也換成落點那一格的，子元素的樣式才對得上
+// 文字會撐破變小的外框。內容與 class 也換成落點那一格的，子元素的樣式才對得上。
+// 殘影所在的 zone 每次更新都會叫這裡，殘影還是同一個元素時內容不會變，不必重抄
+const becameLike = new WeakMap<HTMLElement, Element>()
 function becomeLike(dragged: HTMLElement, shadow: Element): void {
+  if (becameLike.get(dragged) === shadow) return
+  becameLike.set(dragged, shadow)
   const copy = svelteNodeClone(shadow)
   dragged.className = shadow.className
   dragged.replaceChildren(...copy.childNodes)
 }
+
+// 每個項目正在跑的讓位動畫；新的讓位從它當下的位置接著滑
+const slides = new WeakMap<Element, Animation>()
 
 export function useDndZone<T extends object>(
   el: Ref<HTMLElement | null>,
@@ -240,7 +247,9 @@ export function useDndZone<T extends object>(
   }, { flush: 'post' })
 
   // FLIP：只在拖曳中補讓位動畫。開始前量的是畫面上的位置（含進行中的動畫），
-  // 取消舊動畫後再量版面位置，所以讓位被打斷時是從當下的位置接著滑，不會跳
+  // 取消舊動畫後再量版面位置，所以讓位被打斷時是從當下的位置接著滑，不會跳。
+  // 取消、量位置、起動畫各自整批做：交錯著做的話每個項目都會逼瀏覽器重排一次。
+  // 要取消的動畫自己記著：getAnimations() 每叫一次都會逼瀏覽器先把樣式算到最新
   let before: Map<Element, DOMRect> | null = null
   watch(view, () => {
     const node = el.value
@@ -251,15 +260,16 @@ export function useDndZone<T extends object>(
     const previous = before
     before = null
     if (!node || !previous) return
-    for (const child of node.children) {
-      const old = previous.get(child)
-      if (!old) continue
-      for (const animation of child.getAnimations()) animation.cancel()
+    const moved = [...node.children].filter(child => previous.has(child))
+    for (const child of moved) slides.get(child)?.cancel()
+    const shifts = moved.map(child => {
+      const old = previous.get(child)!
       const now = child.getBoundingClientRect()
-      const dx = old.left - now.left
-      const dy = old.top - now.top
+      return { child, dx: old.left - now.left, dy: old.top - now.top }
+    })
+    for (const { child, dx, dy } of shifts) {
       if (!dx && !dy) continue
-      child.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: FLIP_MS, easing: 'ease' })
+      slides.set(child, child.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: FLIP_MS, easing: 'ease' }))
     }
   }, { flush: 'post' })
 
