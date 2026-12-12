@@ -782,6 +782,28 @@ test('拖出所有能放的地方時空位留在原處，放開就整個取消',
   await expect.poll(() => lineLabels(page)).toEqual(before)
 })
 
+// 在外面停住就是要取消：預覽回到原位，畫面跟放開後的結果一致
+test('拖到外面停一下，預覽回到原位，放開也是原樣', async ({ page }) => {
+  await injectUserscript(page)
+  await page.locator('.eqt-tag-bar__ctrl--toggle').click()
+  const before = await lineLabels(page)
+
+  const src = (await page.locator('.eqt-tag-bar__line-wrap >> nth=1 >> .eqt-tag-bar__btn >> nth=0').boundingBox())!
+  const dst = (await page.locator('.eqt-tag-bar__line-wrap >> nth=2 >> .eqt-tag-bar__btn >> nth=1').boundingBox())!
+  const outside = (await page.locator('.eqt-tag-bar__line-wrap >> nth=2 >> .eqt-tag-bar__handle').boundingBox())!
+  await page.mouse.move(src.x + src.width / 2, src.y + src.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 20 })
+  await page.waitForTimeout(200)
+  await page.mouse.move(outside.x + outside.width / 2, outside.y + outside.height / 2, { steps: 10 })
+  await page.waitForTimeout(1300)
+
+  expect((await lineLabels(page)).map(line => line.length)).toEqual(before.map(line => line.length))
+
+  await page.mouse.up()
+  await expect.poll(() => lineLabels(page)).toEqual(before)
+})
+
 test('拖行的把手可以把整行往上搬', async ({ page }) => {
   await injectUserscript(page)
   await page.locator('.eqt-tag-bar__ctrl--toggle').click()

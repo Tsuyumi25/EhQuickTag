@@ -3,6 +3,11 @@
   visibility: visible !important;
 }
 
+// 游標離開所有能放的地方：預覽還在原處，但放開不會落在這裡，淡到幾乎看不見，停一下它就回原位
+[data-eqt-dnd-pointer-outside] > [data-is-dnd-shadow-item-internal] {
+  opacity: 0.15 !important;
+}
+
 // 跟著游標的複本：核心變形時會把殘影的 computed style（含 opacity）整批抄過來，不拉回來的話手上那份會跟著殘影變淡。
 // 核心給的 z-index 是 9999，設定頁這類 overlay 比它高，複本會被蓋在後面
 #dnd-action-dragged-el {

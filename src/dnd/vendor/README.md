@@ -24,7 +24,8 @@ commit `063f2c52c34bcf66f4667a09d13484f463eff993`，MIT（`svelte-dnd-action/LIC
 - 變形時抄樣式先把值全部讀完再寫：上游讀一個寫一個，每抄一個屬性就逼瀏覽器重算一次樣式
 - 殘影還是同一個元素時不重新變形：上游在殘影所在的 zone 每更新一次就變形一次
 - 手上的複本在判定落點之後才移動（同一個 frame 裡）：上游在 mousemove 當下就寫 transform，判定時讀位置得先重算樣式
-- 游標離開所有 zone 時，殘影留在最後經過的位置，不搬回原位；之後進入別的 zone 時才從那裡拿掉。
+- 游標離開所有 zone 時，殘影先留在最後經過的位置（那個 zone 標上 `data-eqt-dnd-pointer-outside`，給殘影變淡用），
+  在外面停超過 1000ms 才回到原位；這段時間內進入別的 zone，就直接從最後那個 zone 拿掉。
   在外面放開時 finalize 的 trigger 仍是 `DROPPED_OUTSIDE_OF_ANY`，由 `../useDndZone.ts` 當成取消。
   上游離開時立刻把殘影放回原位，經過兩個 zone 之間的空隙時原位會冒出來又收回去
 

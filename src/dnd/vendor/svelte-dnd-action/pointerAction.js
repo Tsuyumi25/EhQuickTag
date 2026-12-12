@@ -37,6 +37,11 @@ import {getBoundingRectNoTransforms, findCenterOfElement} from "./helpers/inters
 
 const DEFAULT_DROP_ZONE_TYPE = "--any--";
 const MIN_OBSERVATION_INTERVAL_MS = 100;
+// EQT: how long the pointer has to stay outside every zone before the shadow goes back to its origin. Crossing the gap
+// between two zones takes less; stopping outside on purpose takes more
+const RETURN_TO_ORIGIN_DELAY_MS = 1000;
+// EQT: set on the zone holding the shadow while the pointer is outside every zone, so the shadow can look like it no longer counts
+const POINTER_OUTSIDE_ATTRIBUTE = "data-eqt-dnd-pointer-outside";
 const DISABLED_OBSERVATION_INTERVAL_MS = 20;
 const MIN_MOVEMENT_BEFORE_DRAG_START_PX = 3;
 const DEFAULT_TOUCH_DELAY_MS = 80;
@@ -61,6 +66,8 @@ let isWorkingOnPreviousDrag = false;
 let finalizingPreviousDrag = false;
 let unlockOriginDzMinDimensions;
 let isDraggedOutsideOfAnyDz = false;
+let returnToOriginTimer;
+let zoneMarkedOutside;
 let scheduledForRemovalAfterDrop = [];
 let multiScroller;
 let touchDragHoldTimer;
@@ -171,6 +178,7 @@ function handleDraggedEntered(e) {
         return;
     }
     isDraggedOutsideOfAnyDz = false;
+    cancelReturnToOrigin();
     // this deals with another race condition. on some occasions (super rapid operations) the list hasn't updated yet
     items = items.filter(item => item[ITEM_ID_KEY] !== shadowElData[ITEM_ID_KEY] && item[ITEM_ID_KEY] !== SHADOW_PLACEHOLDER_ITEM_ID);
     printDebug(() => `dragged entered items ${toString(items)}`);
@@ -214,10 +222,14 @@ function handleDraggedLeft(e) {
         printDebug(() => "drop is currently disabled");
         return;
     }
-    // EQT: leaving every zone keeps the shadow where it is, the way SortableJS leaves the item at its last place until the drop.
-    // Upstream puts it back in its origin, so crossing a gap between two zones opens the origin for a moment and closes it again
+    // EQT: leaving every zone keeps the shadow where it is for a moment, the way SortableJS leaves the item at its last place.
+    // Upstream puts it back in its origin at once, so crossing a gap between two zones opens the origin for a moment and
+    // closes it again. Staying outside sends it back, so the shadow always shows where a drop would leave the item
     if (e.detail.type === DRAGGED_LEFT_TYPES.OUTSIDE_OF_ANY) {
         isDraggedOutsideOfAnyDz = true;
+        markZoneOutside(shadowElDropZone);
+        clearTimeoutIn(returnToOriginTimer);
+        returnToOriginTimer = setTimeoutIn(dragWindow, returnShadowToOrigin, RETURN_TO_ORIGIN_DELAY_MS);
         return;
     }
     const items = [...originalItems];
@@ -289,6 +301,45 @@ function moveDraggedElement() {
     }px, 0)`;
 }
 
+/* EQT: the shadow going back to its origin after the pointer stayed outside every zone */
+function returnShadowToOrigin() {
+    returnToOriginTimer = undefined;
+    if (!isWorkingOnPreviousDrag || finalizingPreviousDrag || !isDraggedOutsideOfAnyDz) return;
+    markZoneOutside(undefined);
+    const holder = shadowElDropZone;
+    const holderConfig = holder && holder !== originDropZone ? dzToConfig.get(holder) : undefined;
+    if (holderConfig) {
+        dispatchConsiderEvent(holder, holderConfig.items.filter(item => !item[SHADOW_ITEM_MARKER_PROPERTY_NAME]), {
+            trigger: TRIGGERS.DRAGGED_LEFT,
+            id: draggedElData[ITEM_ID_KEY],
+            source: SOURCES.POINTER
+        });
+        if (!isWorkingOnPreviousDrag) return;
+    }
+    const originConfig = dzToConfig.get(originDropZone);
+    if (!originConfig) return;
+    shadowElDropZone = originDropZone;
+    const originItems = originConfig.items.filter(item => !item[SHADOW_ITEM_MARKER_PROPERTY_NAME]);
+    originItems.splice(originIndex, 0, shadowElData);
+    dispatchConsiderEvent(originDropZone, originItems, {
+        trigger: TRIGGERS.DRAGGED_LEFT_ALL,
+        id: draggedElData[ITEM_ID_KEY],
+        source: SOURCES.POINTER
+    });
+}
+
+function cancelReturnToOrigin() {
+    clearTimeoutIn(returnToOriginTimer);
+    returnToOriginTimer = undefined;
+    markZoneOutside(undefined);
+}
+
+function markZoneOutside(zone) {
+    zoneMarkedOutside?.removeAttribute(POINTER_OUTSIDE_ATTRIBUTE);
+    zoneMarkedOutside = zone;
+    zone?.setAttribute(POINTER_OUTSIDE_ATTRIBUTE, "");
+}
+
 function handleDrop() {
     printDebug(() => "dropped");
     finalizingPreviousDrag = true;
@@ -299,6 +350,7 @@ function handleDrop() {
     dragWindow.removeEventListener("touchend", handleDrop);
     unWatchDraggedElement();
     moveDraggedElementToWasDroppedState(draggedEl);
+    cancelReturnToOrigin();
 
     if (!shadowElDropZone) {
         printDebug(() => "element was dropped right after it left origin but before entering somewhere else");
@@ -419,6 +471,7 @@ function cleanupPostDrop() {
     finalizingPreviousDrag = false;
     unlockOriginDzMinDimensions = undefined;
     isDraggedOutsideOfAnyDz = false;
+    cancelReturnToOrigin();
     dragWindow.removeEventListener("pagehide", handleDragWindowHidden);
     dragWindow = undefined;
     clearTimeoutIn(touchDragHoldTimer);
