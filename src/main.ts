@@ -23,6 +23,7 @@ import '@/styles/tag-icon.scss'
 import '@/styles/gallery-taglist.scss'
 import '@/styles/gallery-intro-panel.scss'
 import '@/styles/mytags-panel.scss'
+import '@/styles/dnd.scss'
 import 'vue-toastification/dist/index.css'
 import '@/styles/toast-overrides.scss'
 

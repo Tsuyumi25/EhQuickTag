@@ -770,6 +770,30 @@ test('拖行的把手可以把整行往上搬', async ({ page }) => {
   expect([...after].sort()).toEqual([...before].sort())
 })
 
+// 「目前」徽章跟的是 activeProfileIdx，排序時要跟著原本那一組移動，不能留在原本的位置上
+test('設定裡拖曳標籤組排序，目前使用中的那組跟著移動', async ({ page }) => {
+  await page.addInitScript(() => {
+    const profile = (name: string) => ({ name, lines: [{ kind: 'buttons', buttons: [] }] })
+    // GM shim 會再 JSON.parse 一層，而 store 存進去的本身就是 JSON 字串
+    const data = JSON.stringify({ active: 0, profiles: ['A', 'B', 'C'].map(profile) })
+    localStorage.setItem('eqt-test:eqt_profiles', JSON.stringify(data))
+  })
+  await injectUserscript(page)
+  await page.evaluate(() => {
+    const commands: Map<number, { onClick: () => void }> = Reflect.get(window, '__eqtMenuCommands')
+    ;[...commands.values()][0].onClick()
+  })
+
+  const items = page.locator('.eqt-settings__profiles .eqt-settings__ns-list >> nth=0 >> .eqt-settings__ns-item')
+  const names = () => items.locator('.eqt-settings__item-name').evaluateAll(els => els.map(el => el.firstChild?.textContent?.trim()))
+  await expect.poll(names).toEqual(['A', 'B', 'C'])
+
+  await dragTo(page, '.eqt-settings__profiles .eqt-settings__ns-item >> nth=2', '.eqt-settings__profiles .eqt-settings__ns-item >> nth=0')
+
+  await expect.poll(names).toEqual(['C', 'A', 'B'])
+  await expect(items.nth(1).locator('.eqt-settings__active-badge')).toBeVisible()
+})
+
 test('從工具箱拖出一行，行數增加而工具箱不變', async ({ page }) => {
   await injectUserscript(page)
   await page.locator('.eqt-tag-bar__ctrl--toggle').click()

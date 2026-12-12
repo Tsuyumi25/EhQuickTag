@@ -1,0 +1,254 @@
+import { computed, onBeforeUnmount, shallowRef, toRaw, watch, watchEffect, type ComputedRef, type Ref } from 'vue'
+import { dndzone, type DndZoneAction } from './vendor/svelte-dnd-action/pointerAction.js'
+import { SHADOW_ITEM_MARKER_PROPERTY_NAME, TRIGGERS, type Trigger } from './vendor/svelte-dnd-action/constants.js'
+
+const FLIP_MS = 150
+
+export interface DndEntry<T> {
+  readonly id: string
+  readonly item: T
+  readonly [SHADOW_ITEM_MARKER_PROPERTY_NAME]?: boolean
+}
+
+export interface DndZoneOptions<T extends object> {
+  /** The reactive array the zone renders; it is spliced in place on drop unless `move` / `remove` / `insert` take over */
+  list: () => T[]
+  /** Zones exchange items only with zones of the same type */
+  type: string
+  /** 'clone' leaves the item where it was; false makes the zone a drop target only */
+  pull?: 'move' | 'clone' | false
+  /** false refuses items from other zones */
+  put?: boolean
+  /** false keeps the order of this zone fixed; items can still leave it */
+  sort?: boolean
+  /** Asked once per drag, before the item can enter this zone from another one; `from` is the zone element it left */
+  accepts?: (item: object, from: HTMLElement | null) => boolean
+  /** What the item becomes when it lands in another zone */
+  convert?: (item: T) => object
+  move?: (from: number, to: number) => void
+  remove?: (item: T, index: number) => void
+  insert?: (item: T, index: number) => void
+  disabled?: () => boolean
+  handle?: string
+  filter?: string
+  /** false keeps the floating copy in its own shape over this zone, for drop areas whose shadow is not meant to be seen */
+  morph?: boolean
+  /** Keys items by content instead of by object, for lists that hand out fresh objects on every render */
+  key?: (item: T) => string
+}
+
+interface Zone {
+  readonly pull: 'move' | 'clone' | false
+  readonly el: Ref<HTMLElement | null>
+  list(): object[]
+  convert?(item: object): object
+  remove?(item: object, index: number): void
+}
+
+interface DragSession {
+  readonly item: object
+  /** What lands in another zone; target zones render it as the shadow, so the preview already has the target's shape */
+  readonly landed: object
+  readonly entryId: string
+  readonly from: Zone
+  readonly fromIndex: number
+}
+
+interface DndEventDetail<T> {
+  items: DndEntry<T>[]
+  info: { trigger: Trigger, id: string }
+}
+
+let nextId = 0
+const ids = new WeakMap<object, string>()
+
+// Key 跟著物件本身走，內容一樣的兩顆按鈕也是兩個 key。拖曳中 shadow 是 {...entry} 的新物件，
+// 但它帶著 entry 的字串 id，所以放手換回原物件時 key 不變，Vue 不會在落位那一格重建元素
+function idOf(item: object): string {
+  const raw = toRaw(item)
+  let id = ids.get(raw)
+  if (!id) {
+    id = `dnd-${++nextId}`
+    ids.set(raw, id)
+  }
+  return id
+}
+
+const session = shallowRef<DragSession | null>(null)
+
+/** True from the moment a drag starts until its drop is committed */
+export const dndActive: ComputedRef<boolean> = computed(() => session.value !== null)
+
+export function useDndZone<T extends object>(
+  el: Ref<HTMLElement | null>,
+  options: DndZoneOptions<T>,
+): { view: ComputedRef<DndEntry<T>[]> } {
+  const pull = options.pull ?? 'move'
+  const zone: Zone = {
+    pull,
+    el,
+    list: options.list,
+    convert: options.convert && (item => options.convert!(item as T)),
+    remove: options.remove && ((item, index) => options.remove!(item as T, index)),
+  }
+  // 複製來源被拖走的那一格要換 key，按內容發 key 的清單換不了物件上的號碼，改記在這裡
+  const renamed = new Map<string, string>()
+  function entryId(item: T): string {
+    if (!options.key) return idOf(item)
+    const key = options.key(item)
+    return renamed.get(key) ?? key
+  }
+  const dragView = shallowRef<DndEntry<T>[] | null>(null)
+  const view = computed<DndEntry<T>[]>(() =>
+    dragView.value ?? options.list().map(item => ({ id: entryId(item), item })))
+  // 複製來源拖出去之後自己的清單維持原樣，之後回到自己身上的 consider 都不採用
+  let keepOwnView = false
+
+  function acceptsCurrentDrag(): boolean {
+    const current = session.value
+    if (!current) return options.put !== false
+    if (current.from === zone) return true
+    if (options.put === false) return false
+    return options.accepts?.(current.landed, current.from.el.value) ?? true
+  }
+
+  function onConsider(event: Event): void {
+    const { items, info } = (event as CustomEvent<DndEventDetail<T>>).detail
+    if (info.trigger === TRIGGERS.DRAG_STARTED) {
+      const index = items.findIndex(entry => entry[SHADOW_ITEM_MARKER_PROPERTY_NAME])
+      const entry = view.value[index]
+      const landed = zone.convert ? zone.convert(entry.item) : entry.item
+      // 轉換後的物件沿用被拖那一格的 key，放手時落點那個元素直接留用，不會重建
+      if (landed !== entry.item) ids.set(toRaw(landed), entry.id)
+      session.value = { item: entry.item, landed, entryId: entry.id, from: zone, fromIndex: index }
+      if (pull === 'clone') {
+        // 換掉原本的 key，Vue 才會把被拖的那個元素拿掉；核心要等它離開 DOM 才開始判定
+        if (options.key) renamed.set(options.key(entry.item), `dnd-${++nextId}`)
+        else ids.set(toRaw(entry.item), `dnd-${++nextId}`)
+        dragView.value = view.value.map((other, i) => i === index ? { id: entryId(other.item), item: other.item } : other)
+        keepOwnView = true
+        return
+      }
+    }
+    if (keepOwnView) return
+    const current = session.value
+    if (current && current.from !== zone) {
+      dragView.value = items.map(entry =>
+        entry[SHADOW_ITEM_MARKER_PROPERTY_NAME] ? { ...entry, item: current.landed as T } : entry)
+      return
+    }
+    if (options.sort === false && current && info.trigger !== TRIGGERS.DRAGGED_LEFT && info.trigger !== TRIGGERS.DRAGGED_ENTERED_ANOTHER) {
+      const shadow = items.find(entry => entry[SHADOW_ITEM_MARKER_PROPERTY_NAME])
+      const rest = items.filter(entry => !entry[SHADOW_ITEM_MARKER_PROPERTY_NAME])
+      if (shadow) rest.splice(current.fromIndex, 0, shadow)
+      dragView.value = rest
+      return
+    }
+    dragView.value = items
+  }
+
+  function onFinalize(event: Event): void {
+    const { items, info } = (event as CustomEvent<DndEventDetail<T>>).detail
+    const current = session.value
+    if (current && info.trigger !== TRIGGERS.DROPPED_INTO_ANOTHER) {
+      const toIndex = items.findIndex(entry => entry.id === current.entryId)
+      if (toIndex !== -1) commit(current, toIndex)
+    }
+    dragView.value = null
+    keepOwnView = false
+    // 跨 zone 時目標先收到 finalize、來源最後收到，所以由來源收尾
+    if (current?.from === zone) session.value = null
+  }
+
+  function commit(current: DragSession, toIndex: number): void {
+    const from = current.from
+    if (current.from === zone) {
+      if (pull === 'clone' || options.sort === false || toIndex === current.fromIndex) return
+      if (options.move) {
+        options.move(current.fromIndex, toIndex)
+        return
+      }
+      const list = options.list()
+      const [moved] = list.splice(current.fromIndex, 1)
+      list.splice(toIndex, 0, moved)
+      return
+    }
+    const landed = current.landed as T
+    if (from.pull !== 'clone') {
+      if (from.remove) from.remove(current.item, current.fromIndex)
+      else from.list().splice(current.fromIndex, 1)
+    }
+    if (options.insert) options.insert(landed, toIndex)
+    else options.list().splice(toIndex, 0, landed)
+  }
+
+  let action: DndZoneAction | null = null
+  let actionNode: HTMLElement | null = null
+
+  function detach(): void {
+    action?.destroy()
+    actionNode?.removeEventListener('consider', onConsider)
+    actionNode?.removeEventListener('finalize', onFinalize)
+    action = null
+    actionNode = null
+  }
+
+  watchEffect(() => {
+    const node = el.value
+    const zoneOptions = {
+      items: view.value,
+      type: options.type,
+      flipDurationMs: FLIP_MS,
+      dropAnimationDisabled: true,
+      useCursorForDetection: true,
+      dropTargetStyle: {},
+      dragDisabled: pull === false || (options.disabled?.() ?? false),
+      dropFromOthersDisabled: !acceptsCurrentDrag(),
+      handle: options.handle,
+      filter: options.filter,
+      morphDisabled: options.morph === false,
+      // 複本的樣式靠祖先 class 決定（標籤列的按鈕外觀掛在 .eqt-tag-bar 上），
+      // 掛到外面就會變回素面；標了 data-eqt-dnd-root 的區塊自己收留複本
+      draggedElementRoot: node?.closest<HTMLElement>('[data-eqt-dnd-root]')
+        ?? document.getElementById('eqt-app') ?? undefined,
+    }
+    if (node !== actionNode) {
+      detach()
+      if (!node) return
+      node.addEventListener('consider', onConsider)
+      node.addEventListener('finalize', onFinalize)
+      action = dndzone(node, zoneOptions)
+      actionNode = node
+      return
+    }
+    action?.update(zoneOptions)
+  }, { flush: 'post' })
+
+  // FLIP：只在拖曳中補讓位動畫。開始前量的是畫面上的位置（含進行中的動畫），
+  // 取消舊動畫後再量版面位置，所以讓位被打斷時是從當下的位置接著滑，不會跳
+  let before: Map<Element, DOMRect> | null = null
+  watch(view, () => {
+    const node = el.value
+    before = node && session.value ? new Map([...node.children].map(child => [child, child.getBoundingClientRect()])) : null
+  }, { flush: 'pre' })
+  watch(view, () => {
+    const node = el.value
+    const previous = before
+    before = null
+    if (!node || !previous) return
+    for (const child of node.children) {
+      const old = previous.get(child)
+      if (!old) continue
+      for (const animation of child.getAnimations()) animation.cancel()
+      const now = child.getBoundingClientRect()
+      const dx = old.left - now.left
+      const dy = old.top - now.top
+      if (!dx && !dy) continue
+      child.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: FLIP_MS, easing: 'ease' })
+    }
+  }, { flush: 'post' })
+
+  onBeforeUnmount(detach)
+
+  return { view }
+}

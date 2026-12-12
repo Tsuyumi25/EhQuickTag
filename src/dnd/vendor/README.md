@@ -1,0 +1,25 @@
+# vendor/svelte-dnd-action
+
+來源：[isaacHagoel/svelte-dnd-action](https://github.com/isaacHagoel/svelte-dnd-action) 0.9.81，
+commit `063f2c52c34bcf66f4667a09d13484f463eff993`，MIT（`svelte-dnd-action/LICENSE`）。
+
+只搬了 pointer 路徑：`pointerAction.js`、`constants.js`、`featureFlags.js` 與 `helpers/` 裡它用到的檔案。
+鍵盤拖曳（`keyboardAction.js`、`helpers/aria.js`）、`action.js` 與 `wrappers/` 沒有搬；把手改由下面的 `handle` 選項處理。
+這些檔案不依賴 Svelte，Vue 這邊的接法在 `../useDndZone.ts`。
+
+## 與上游的差異
+
+改動處都標了 `// EQT:`，對照上游時搜這個字串。
+
+- `dndzone` 多三個選項：
+  - `handle`：選擇器；按下的位置不在它裡面就不起拖，而且不攔截事件，讓外層的 zone 接手
+  - `filter`：選擇器；按在它裡面就不起拖
+  - `draggedElementRoot`：跟著游標的複本掛在哪個元素底下，取代原本的 `dialog` / `[popover]` / `getRootNode()` 判斷
+- 有 `handle` 的 zone 不替項目設 `cursor: grab` 與 `user-select: none`
+- 有 `handle` 的 zone 在把手裡的按鈕、欄位上按下也照樣起拖；上游一律不從巢狀的輸入元素起拖，
+  這裡改由 `filter` 列出要留給點擊的元素
+- 不收這次拖曳的 zone 不參與落點判定：上游照樣判定它們，游標底下最深的 zone 就算不收也會擋住外層收的那一個
+
+## 更新上游
+
+拿新版的同名檔案覆蓋，再把 `// EQT:` 的改動補回去。

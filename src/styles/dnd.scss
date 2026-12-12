@@ -1,0 +1,12 @@
+// 拖曳核心把殘影設成 inline 的 visibility: hidden；這裡要的是原位留著半透明的殘影，透明度由各處的 --ghost class 給
+[data-is-dnd-shadow-item-internal] {
+  visibility: visible !important;
+}
+
+// 跟著游標的複本：核心變形時會把殘影的 computed style（含 opacity）整批抄過來，不拉回來的話手上那份會跟著殘影變淡。
+// 核心給的 z-index 是 9999，設定頁這類 overlay 比它高，複本會被蓋在後面
+#dnd-action-dragged-el {
+  z-index: calc(var(--eqt-z-popover) + 1) !important;
+  opacity: 0.85 !important;
+  box-shadow: var(--eqt-shadow-drag);
+}

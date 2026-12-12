@@ -1,8 +1,7 @@
 <script setup lang="ts">
-import { ref, computed, toRaw } from 'vue'
+import { ref, computed } from 'vue'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
-import Draggable from 'vuedraggable'
-import { baseDragOptions } from '@/utils/drag'
+import DndZone from '@/dnd/DndZone.vue'
 import type { Line } from '@/types'
 import { t } from '@/composables/useI18n'
 import {
@@ -26,12 +25,6 @@ import { askConfirm } from '@/services/confirmDialog'
 const emit = defineEmits<{
   'close': []
 }>()
-
-const dragOptions = {
-  ...baseDragOptions,
-  ghostClass: 'eqt-settings__ns-item--ghost',
-  chosenClass: 'eqt-settings__ns-item--chosen',
-}
 
 // --- tabs ---
 
@@ -85,39 +78,18 @@ const deletedTagCounts = computed(() => deletedProfiles.map(p => tagCount(p.line
 const popupEl = ref<HTMLElement | null>(null)
 usePopupBehavior({ popupEl, onClose: () => emit('close') })
 
-// --- profile uid ---
+// --- profile drag ---
 
-let nextUid = 0
-const uidMap = new WeakMap<object, string>()
-
-function profileUid(p: object): string {
-  const raw = toRaw(p)
-  if (!uidMap.has(raw)) {
-    uidMap.set(raw, 'p' + nextUid++)
+// 右邊開著的編輯器跟著它正在編的那一組走
+function moveProfile(from: number, to: number): void {
+  if (!editingDeleted.value && editingProfileIdx.value >= 0) {
+    const ed = editingProfileIdx.value
+    if (ed === from) editingProfileIdx.value = to
+    else if (from < ed && to >= ed) editingProfileIdx.value = ed - 1
+    else if (from > ed && to <= ed) editingProfileIdx.value = ed + 1
   }
-  return uidMap.get(raw)!
+  reorderProfiles(from, to)
 }
-
-// --- profile draggable ---
-
-let profileDragging = false
-
-function onProfileChange(evt: any) {
-  if (evt.moved) {
-    const from = evt.moved.oldIndex, to = evt.moved.newIndex
-    // track editingProfileIdx
-    if (!editingDeleted.value && editingProfileIdx.value >= 0) {
-      const ed = editingProfileIdx.value
-      if (ed === from) editingProfileIdx.value = to
-      else if (from < ed && to >= ed) editingProfileIdx.value = ed - 1
-      else if (from > ed && to <= ed) editingProfileIdx.value = ed + 1
-    }
-    reorderProfiles(from, to)
-  }
-}
-
-function onProfileStart() { profileDragging = true }
-function onProfileEnd() { setTimeout(() => { profileDragging = false }, 0) }
 
 // --- json editor (inline) ---
 // editor 內部 state（textarea / preview / copy / save / export）住在 ProfileJsonEditor。
@@ -197,7 +169,6 @@ async function onPurgeCorrupted(idx: number) {
 }
 
 function openEditor(idx: number, deleted = false) {
-  if (profileDragging) return
   activeTab.value = null
   editingProfileIdx.value = idx
   editingDeleted.value = deleted
@@ -278,31 +249,29 @@ function onEditorPurge() {
       <!-- 右欄：標籤組列表 -->
       <aside class="eqt-settings__profiles">
         <h4 class="eqt-settings__subtitle">{{ t('settings.profilesTitle') }}</h4>
-        <Draggable
-          v-bind="dragOptions"
-          :model-value="profiles"
-          :item-key="profileUid"
-          filter=".eqt-settings__item-btn"
-          :prevent-on-filter="false"
+        <DndZone
+          v-slot="{ view: profileView }"
           tag="ul"
           class="eqt-settings__ns-list"
-          @change="onProfileChange"
-          @start="onProfileStart"
-          @end="onProfileEnd"
+          :list="() => profiles"
+          type="eqt-profiles"
+          :put="false"
+          :move="moveProfile"
         >
-          <template #item="{ element: p, index: i }">
-            <ProfileListItem
-              :name="p.name"
-              :count="tagCounts[i]"
-              :is-active="i === activeProfileIdx"
-              :chosen="editingProfileIdx === i && !editingDeleted && !editingCorrupted"
-              :purgeable="profiles.length > 1"
-              :purge-title="t('settings.moveToTrash')"
-              @click="openEditor(i)"
-              @purge="onDelete(i)"
-            />
-          </template>
-        </Draggable>
+          <ProfileListItem
+            v-for="entry in profileView"
+            :key="entry.id"
+            :class="{ 'eqt-settings__ns-item--ghost': entry.isDndShadowItem }"
+            :name="entry.item.name"
+            :count="tagCounts[profiles.indexOf(entry.item)]"
+            :is-active="profiles.indexOf(entry.item) === activeProfileIdx"
+            :chosen="editingProfileIdx === profiles.indexOf(entry.item) && !editingDeleted && !editingCorrupted"
+            :purgeable="profiles.length > 1"
+            :purge-title="t('settings.moveToTrash')"
+            @click="openEditor(profiles.indexOf(entry.item))"
+            @purge="onDelete(profiles.indexOf(entry.item))"
+          />
+        </DndZone>
 
         <template v-if="deletedProfiles.length">
           <h4 class="eqt-settings__subtitle">{{ t('settings.trash') }}</h4>
