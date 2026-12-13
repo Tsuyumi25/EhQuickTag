@@ -87,7 +87,7 @@ test('剪貼簿裡不是圖庫網址時，toast 回顯實際讀到的文字，�
   })
   await setClipboard(page, '  not a gallery link  ')
   await page.locator('.eqt-gallery-actions__split-btn--import').click()
-  await expect(page.locator('.Vue-Toastification__toast')).toContainText('剪貼簿裡的不是圖庫網址：not a gallery link')
+  await expect(page.locator('.eqt-toaster__item')).toContainText('剪貼簿裡的不是圖庫網址：not a gallery link')
   expect(fetched).toBe(false)
 })
 

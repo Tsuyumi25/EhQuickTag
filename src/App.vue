@@ -23,6 +23,7 @@ import { t } from '@/composables/useI18n'
 import { evrInstalled } from '@/utils/evr'
 import { inGlanceFrame, forwardGlanceEscape, keepResultsInView } from '@/utils/glanceFrame'
 import { mpvGalleryUrl } from '@/services/reader/mpvGallery'
+import EqtToaster from '@/components/EqtToaster.vue'
 
 useGalleryRuleStore()
 // 標籤列與搜尋面板各自開關，共用同一個接管點；兩個都關才讓原生搜尋列原封不動
@@ -74,4 +75,5 @@ onMounted(() => {
 
   <ConfirmDialog />
   <MpvGalleryOverlay v-if="mpvGallery" :gallery-url="mpvGallery" />
+  <EqtToaster />
 </template>

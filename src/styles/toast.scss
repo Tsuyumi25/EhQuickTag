@@ -1,0 +1,93 @@
+// 倒數就是 __timer 這條動畫：跑完由 animationend 關掉那則通知，暫停只要讓動畫停住
+@keyframes eqt-toast-countdown {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+.eqt-toaster {
+  position: fixed;
+  top: 8px;
+  right: 8px;
+  z-index: calc(var(--eqt-z-popover) + 1);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+  font-size: var(--eqt-fs-lg);
+  color: var(--eqt-text);
+  text-align: left;
+
+  &__item {
+    --eqt-toast-tone: var(--eqt-text-hint);
+    --eqt-toast-icon: var(--eqt-text);
+    position: relative;
+    overflow: hidden;
+    min-width: 220px;
+    max-width: min(360px, calc(100vw - 16px));
+    border: var(--eqt-border-width-thin) solid var(--eqt-border);
+    border-radius: var(--eqt-radius-sm);
+    background: var(--eqt-bg);
+    box-shadow: var(--eqt-shadow-popover);
+    pointer-events: auto;
+    cursor: pointer;
+
+    &--success {
+      --eqt-toast-tone: var(--eqt-green);
+      --eqt-toast-icon: var(--eqt-green);
+    }
+
+    &--error {
+      --eqt-toast-tone: var(--eqt-danger);
+      --eqt-toast-icon: var(--eqt-danger-text);
+    }
+
+    &--warning {
+      --eqt-toast-tone: var(--eqt-status-or);
+      --eqt-toast-icon: var(--eqt-warning-text);
+    }
+  }
+
+  &__title {
+    position: relative;
+    z-index: 1;
+    padding: 2px 12px;
+    border-bottom: var(--eqt-border-width-thin) solid var(--eqt-border);
+    background: var(--eqt-bg-active);
+    font-size: var(--eqt-fs-sm);
+    font-weight: bold;
+  }
+
+  &__body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    color: var(--eqt-toast-icon);
+  }
+
+  &__message {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  &__timer {
+    position: absolute;
+    inset: 0;
+    background: color-mix(in srgb, var(--eqt-toast-tone) 18%, transparent);
+    transform-origin: left;
+    animation: eqt-toast-countdown 5s linear forwards;
+  }
+
+  &__item:hover &__timer,
+  &--paused &__timer {
+    animation-play-state: paused;
+  }
+}

@@ -1,6 +1,7 @@
 #eqt-bar-anchor,
 #eqt-gallery-anchor,
-#eqt-mytags-anchor {
+#eqt-mytags-anchor,
+#eqt-toast {
   font-family: var(--eqt-font-family, inherit);
   font-weight: var(--eqt-font-weight, inherit);
   line-height: 1.4;
@@ -28,7 +29,10 @@
 #eqt-gallery-anchor *::after,
 #eqt-mytags-anchor *,
 #eqt-mytags-anchor *::before,
-#eqt-mytags-anchor *::after {
+#eqt-mytags-anchor *::after,
+#eqt-toast *,
+#eqt-toast *::before,
+#eqt-toast *::after {
   box-sizing: border-box;
 }
 
@@ -190,6 +194,8 @@
   --eqt-danger-bg-hover: rgba(140, 51, 51, 0.15);
   // 紅色的字。--eqt-danger 是給色塊用的，dark 的 #4f535b 底上拿它當字只有 1.03:1，等於看不見
   --eqt-danger-text: #8c3333;
+  // dark 不另外寫：--eqt-text 在同一個 :root 上換掉，這行會跟著換
+  --eqt-warning-text: color-mix(in srgb, var(--eqt-status-or) 55%, var(--eqt-text));
 
   // 實色 button 上的前景色（白字）。跟 --eqt-green / --eqt-danger 配對用
   --eqt-text-on-color: #fff;

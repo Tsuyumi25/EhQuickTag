@@ -1,5 +1,4 @@
 import { createApp, effectScope } from 'vue'
-import Toast, { POSITION } from 'vue-toastification'
 import App from '@/App.vue'
 import { loadStore, startAutoSave, tagDbMirror, tagDbTtlDays, tagCountMirror, tagCountTtlDays, tagWikiMirror, tagWikiTtlDays, cjkDictMirror, cjkDictTtlDays, effectiveTagLanguage, localeTagsMirror, localeTagsTtlDays } from '@/services/store'
 import { loadSessionHistory } from '@/services/search/searchSession'
@@ -24,8 +23,7 @@ import '@/styles/gallery-taglist.scss'
 import '@/styles/gallery-intro-panel.scss'
 import '@/styles/mytags-panel.scss'
 import '@/styles/dnd.scss'
-import 'vue-toastification/dist/index.css'
-import '@/styles/toast-overrides.scss'
+import '@/styles/toast.scss'
 
 ;(async () => {
   // 讀不同 GM key、無依賴，並行省一條 round-trip
@@ -35,9 +33,7 @@ import '@/styles/toast-overrides.scss'
     document.documentElement.classList.add('eqt-dark')
   }
 
-  const toastContainer = document.createElement('div')
-  toastContainer.id = TOAST_ROOT_ID
-  document.body.append(toastContainer)
+  document.body.append(createAnchor(TOAST_ROOT_ID))
 
   const anchorScope = effectScope()
   const appContainer = anchorScope.run(() => {
@@ -48,15 +44,6 @@ import '@/styles/toast-overrides.scss'
 
   const app = createApp(App)
   app.onUnmount(() => anchorScope.stop())
-  app.use(Toast, {
-    container: toastContainer,
-    position: POSITION.TOP_RIGHT,
-    timeout: 5000,
-    closeOnClick: true,
-    pauseOnFocusLoss: true,
-    pauseOnHover: true,
-    draggable: true,
-  })
 
   const toast = useEqtToast()
   loadTagDb({ mirror: tagDbMirror.value, ttlDays: tagDbTtlDays.value })
