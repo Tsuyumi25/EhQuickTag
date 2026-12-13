@@ -1,5 +1,7 @@
 import { useToast as useToastification } from 'vue-toastification'
 
+export const TOAST_ROOT_ID = 'eqt-toast'
+
 const PREFIX = 'EhQuickTag - '
 
 export function useEqtToast() {

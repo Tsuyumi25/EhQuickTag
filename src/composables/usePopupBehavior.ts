@@ -1,6 +1,7 @@
 import { provide, type Ref } from 'vue'
 import { onClickOutside, useScrollLock, useEventListener } from '@vueuse/core'
 import { confirmRequest } from '@/services/confirmDialog'
+import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
 
 // 子元件（譬如 LineColorSwatch）可以 inject 這個 register 函數，
 // 把自己 teleport 到 body 的浮層 el 註冊進 ignore list。
@@ -18,7 +19,7 @@ export function usePopupBehavior(options: {
 }): void {
   // plain array：vueuse 的 onClickOutside 每次點擊事件 iterate 一次，
   // 所以後續 push/splice 都會被看到。reactive 不必要（DOM nodes 也不適合被 proxy）。
-  const ignoreList: HTMLElement[] = []
+  const ignoreList: (HTMLElement | string)[] = [`#${TOAST_ROOT_ID}`]
 
   provide<PopupIgnoreRegister>(POPUP_IGNORE_KEY, (el) => {
     ignoreList.push(el)

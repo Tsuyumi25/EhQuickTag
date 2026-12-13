@@ -3,6 +3,7 @@ import { ref, computed, inject, provide, watch, nextTick } from 'vue'
 import { onClickOutside, useEventListener } from '@vueuse/core'
 import { useFloating, autoUpdate, flip, shift, offset, type Placement, type ReferenceElement } from '@floating-ui/vue'
 import { POPUP_IGNORE_KEY, type PopupIgnoreRegister } from '@/composables/usePopupBehavior'
+import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
 
 const props = defineProps<{
   open: boolean
@@ -70,6 +71,7 @@ provide<PopupIgnoreRegister>(POPUP_IGNORE_KEY, (el) => {
   }
 })
 const outsideIgnoreList = computed(() => [
+  `#${TOAST_ROOT_ID}`,
   ...childIgnoreList.value,
   ...(props.ignore ?? []).filter((el): el is HTMLElement => el !== null),
 ])

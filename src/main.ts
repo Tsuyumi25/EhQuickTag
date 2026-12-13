@@ -11,7 +11,7 @@ import { loadTagCount } from '@/services/tags/tagCount'
 import { loadTagWiki, WikiSchemaMismatchError } from '@/services/tags/tagWiki'
 import { loadCjkDict } from '@/services/tags/cjkDict'
 import { watchLocaleNames } from '@/services/tags/localeNames'
-import { useEqtToast } from '@/composables/useEqtToast'
+import { useEqtToast, TOAST_ROOT_ID } from '@/composables/useEqtToast'
 import { t } from '@/composables/useI18n'
 import { registerMenuCommands } from '@/services/menuCommands'
 import '@/styles/tagbar.scss'
@@ -36,7 +36,7 @@ import '@/styles/toast-overrides.scss'
   }
 
   const toastContainer = document.createElement('div')
-  toastContainer.id = 'eqt-toast'
+  toastContainer.id = TOAST_ROOT_ID
   document.body.append(toastContainer)
 
   const anchorScope = effectScope()

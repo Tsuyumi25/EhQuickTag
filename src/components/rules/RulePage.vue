@@ -12,6 +12,7 @@ import RuleDigest from './RuleDigest.vue'
 import RuleMaterialPanel from './RuleMaterialPanel.vue'
 import { useGalleryRuleStore } from '@/composables/useGalleryRuleStore'
 import { t } from '@/composables/useI18n'
+import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
 import { createRule, duplicateRule, MAX_GROUP_DEPTH } from '@/services/listing/galleryRules'
 import {
   openSettings, requestedRuleId, ruleConditionSource, rulesCollapsed, showSettings,
@@ -117,7 +118,7 @@ function ownsTarget(target: EventTarget | null): boolean {
 }
 
 function onPointerdown(event: PointerEvent) {
-  if (event.target instanceof Element) engaged = ownsTarget(event.target)
+  if (event.target instanceof Element && !event.target.closest(`#${TOAST_ROOT_ID}`)) engaged = ownsTarget(event.target)
 }
 
 function onFocusin(event: FocusEvent) {

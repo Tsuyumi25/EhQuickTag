@@ -3,6 +3,7 @@ import { ref, inject, watch, toRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { useFloating, autoUpdate, flip, shift, offset, type Placement } from '@floating-ui/vue'
 import { POPUP_IGNORE_KEY, type PopupIgnoreRegister } from '@/composables/usePopupBehavior'
+import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
 
 // 共用 floating popover 殼：
 //   - Teleport 到 body（避開 parent overflow / stacking context）
@@ -39,7 +40,7 @@ const { floatingStyles } = useFloating(
 )
 
 onClickOutside(popupEl, () => emit('update:open', false), {
-  ignore: [anchorRef],
+  ignore: [anchorRef, `#${TOAST_ROOT_ID}`],
 })
 
 // 在 parent popup 裡使用時，自己向 parent 登記「這個 teleport 出去的浮層 el
