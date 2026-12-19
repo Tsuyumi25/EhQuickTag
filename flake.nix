@@ -15,6 +15,8 @@
             pkgs.nodejs_22
             pkgs.pnpm
             pkgs.playwright-driver.browsers
+            pkgs.ffmpeg
+            pkgs.gifski
           ];
 
           PLAYWRIGHT_BROWSERS_PATH = "${pkgs.playwright-driver.browsers}";

@@ -10,7 +10,12 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "release": "release-it"
+    "release": "release-it",
+    "demo:chrome": "node scripts/demo/chrome.mjs",
+    "demo:chrome:headless": "node scripts/demo/chrome.mjs --headless=new --force-device-scale-factor=2",
+    "demo:cursors": "node scripts/demo/cursors.mjs",
+    "demo:record": "node scripts/demo/record.mjs",
+    "demo:render": "node scripts/demo/render.mjs"
   },
   "dependencies": {
     "@excalidraw/laser-pointer": "1.3.2",

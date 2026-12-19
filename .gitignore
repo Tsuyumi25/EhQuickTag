@@ -8,4 +8,6 @@ playwright-report/
 __pycache__/
 .env
 .env.*
+scripts/demo/out/
+scripts/demo/assets/
 
