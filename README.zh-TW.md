@@ -4,36 +4,22 @@
 
 E-Hentai / ExHentai 快捷標籤搜尋（自訂配置、多語搜尋）、視覺化搜尋條件 & 搜尋歷史、圖庫標籤顯示顏色 & 批次投票、My Tags 視覺管理（批次編輯、過濾效果預覽）
 
-[tag-bar-and-search-panel.webm](https://github.com/user-attachments/assets/f3db2250-dc81-4e15-b50c-1555502debbb)
+## 示範
 
-[gallery-tagging.webm](https://github.com/user-attachments/assets/77448a48-2d9c-485c-aa8c-81d14e806e95)
-
-## 截圖
-
-一般模式
-<img width="1857" height="1295" alt="一般模式" src="https://github.com/user-attachments/assets/a60eddbb-692d-4620-9411-99c66ad221a1" />
+快捷標籤列
+<img width="1492" height="727" alt="快捷標籤列" src="https://github.com/user-attachments/assets/6781c71a-4f05-44d5-8d0f-2af6274214bf" />
 
 編輯模式
-<img width="2232" height="1226" alt="編輯模式" src="https://github.com/user-attachments/assets/caba3961-3067-48fa-b2f5-aa203dfac410" />
-
-標籤編輯器
-<img width="2078" height="992" alt="標籤編輯器" src="https://github.com/user-attachments/assets/16f28de7-dd27-4d94-a4ff-468234c795af" />
-
-連結按鈕編輯器
-<img width="2067" height="1272" alt="連結按鈕編輯器" src="https://github.com/user-attachments/assets/d2bbc76a-615b-42a4-872e-9fa6b219d898" />
-
-標籤瀏覽器
-<img width="2366" height="2008" alt="標籤瀏覽器" src="https://github.com/user-attachments/assets/6ed46053-80c7-4df9-a56b-4e92e21659c8" />
+<img width="1320" height="616" alt="編輯模式" src="https://github.com/user-attachments/assets/2a390df7-a2b1-45fc-83c7-b590a3cff772" />
 
 圖庫列表強化
-<img width="3400" height="1744" alt="圖庫列表強化" src="https://github.com/user-attachments/assets/5d2b5af3-ff96-48d6-8fe2-c3204ef7bd4b" />
-<img width="3305" height="1797" alt="圖庫列表強化" src="https://github.com/user-attachments/assets/2757d456-99fb-403e-ba3a-bf2cd3e418b6" />
+<img width="1536" height="864" alt="圖庫列表強化" src="https://github.com/user-attachments/assets/7727ef55-3f1c-40d7-93af-6ed968a56b22" />
 
 Gallery Tagging Enhancer
-<img width="1493" height="873" alt="Gallery Tagging Enhancer" src="https://github.com/user-attachments/assets/288883b5-a667-4f71-88be-203c1b5b0bac" />
+<img width="1432" height="554" alt="Gallery Tagging Enhancer" src="https://github.com/user-attachments/assets/46276437-0e02-4f40-90f5-752c264dd3f4" />
 
 My Tags Enhancer
-<img width="3333" height="1953" alt="My Tags Enhancer" src="https://github.com/user-attachments/assets/0a17e645-d9ce-4af0-9e10-ec844751cc51" />
+<img width="1592" height="1018" alt="My Tags Enhancer" src="https://github.com/user-attachments/assets/55c97664-a004-4a55-8ffb-0992d57ef14f" />
 
 ## 功能
 

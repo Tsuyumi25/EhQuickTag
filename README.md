@@ -2,36 +2,22 @@
 
 E-Hentai / ExHentai quick tag search (custom profiles, multilingual search), visual search filters & search history, gallery tag colors & batch voting, visual My Tags management (batch editing, filter previews)
 
-[tag-bar-and-search-panel.webm](https://github.com/user-attachments/assets/f3db2250-dc81-4e15-b50c-1555502debbb)
+## Demos
 
-[gallery-tagging.webm](https://github.com/user-attachments/assets/77448a48-2d9c-485c-aa8c-81d14e806e95)
-
-## Screenshots
-
-Normal mode
-<img width="1857" height="1295" alt="Normal mode" src="https://github.com/user-attachments/assets/a60eddbb-692d-4620-9411-99c66ad221a1" />
+Quick tag bar
+<img width="1492" height="727" alt="Quick tag bar" src="https://github.com/user-attachments/assets/6781c71a-4f05-44d5-8d0f-2af6274214bf" />
 
 Edit mode
-<img width="2232" height="1226" alt="Edit mode" src="https://github.com/user-attachments/assets/caba3961-3067-48fa-b2f5-aa203dfac410" />
-
-Tag editor
-<img width="2078" height="992" alt="Tag editor" src="https://github.com/user-attachments/assets/16f28de7-dd27-4d94-a4ff-468234c795af" />
-
-Link button editor
-<img width="2067" height="1272" alt="Link button editor" src="https://github.com/user-attachments/assets/d2bbc76a-615b-42a4-872e-9fa6b219d898" />
-
-Tag browser
-<img width="2366" height="2008" alt="Tag browser" src="https://github.com/user-attachments/assets/6ed46053-80c7-4df9-a56b-4e92e21659c8" />
+<img width="1320" height="616" alt="Edit mode" src="https://github.com/user-attachments/assets/2a390df7-a2b1-45fc-83c7-b590a3cff772" />
 
 Gallery List Enhancer
-<img width="3400" height="1744" alt="Gallery List Enhancer" src="https://github.com/user-attachments/assets/5d2b5af3-ff96-48d6-8fe2-c3204ef7bd4b" />
-<img width="3305" height="1797" alt="Gallery List Enhancer" src="https://github.com/user-attachments/assets/2757d456-99fb-403e-ba3a-bf2cd3e418b6" />
+<img width="1536" height="864" alt="Gallery List Enhancer" src="https://github.com/user-attachments/assets/7727ef55-3f1c-40d7-93af-6ed968a56b22" />
 
 Gallery Tagging Enhancer
-<img width="1493" height="873" alt="Gallery Tagging Enhancer" src="https://github.com/user-attachments/assets/288883b5-a667-4f71-88be-203c1b5b0bac" />
+<img width="1432" height="554" alt="Gallery Tagging Enhancer" src="https://github.com/user-attachments/assets/46276437-0e02-4f40-90f5-752c264dd3f4" />
 
 My Tags Enhancer
-<img width="3333" height="1953" alt="My Tags Enhancer" src="https://github.com/user-attachments/assets/0a17e645-d9ce-4af0-9e10-ec844751cc51" />
+<img width="1592" height="1018" alt="My Tags Enhancer" src="https://github.com/user-attachments/assets/55c97664-a004-4a55-8ffb-0992d57ef14f" />
 
 ## Features
 
