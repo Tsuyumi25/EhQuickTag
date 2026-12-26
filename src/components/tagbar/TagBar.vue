@@ -1,22 +1,26 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
 import DndZone from '@/dnd/DndZone.vue'
-import { AlignHorizontalSpaceBetween, ArrowLeftRight, ExternalLink, GripVertical, Pencil, Check, Settings, Plus, Info } from '@lucide/vue'
+import { AlignHorizontalSpaceBetween, ArrowLeftRight, ExternalLink, GripVertical, Pencil, Check, Settings, Plus, Info, X } from '@lucide/vue'
 import TagBarProfileSwitcher from './TagBarProfileSwitcher.vue'
 import TagBarLines from './TagBarLines.vue'
 import SearchPanel from '@/components/search/SearchPanel.vue'
 import TagNameModeToggle from '@/components/search/TagNameModeToggle.vue'
 import TagConfigPopup from './TagConfigPopup.vue'
 import UrlConfigPopup from './UrlConfigPopup.vue'
+import SearchControls from '@/components/search/SearchControls.vue'
+import { inGlanceFrame } from '@/utils/glanceFrame'
 import type { Line, SpacerButton } from '@/types'
-import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarEnabled, showSearchPanel, separatorLineTextAlign, searchPanelShowRaw, searchPanelTitleCase, type DblClickAction } from '@/services/store'
+import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarDisplay, searchPanelDisplay, separatorLineTextAlign, searchPanelShowRaw, searchPanelTitleCase, type DblClickAction } from '@/services/store'
 import { openSettings, openSearchPopup, openGlance } from '@/services/appOverlays'
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { recordSubmitAndFlush } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
 import { currentTagStyleClass } from '@/composables/useTagStyle'
 import { useTagButtonEditor } from '@/composables/useTagButtonEditor'
-import { useEhTagBarHost } from '@/composables/useEhFormHost'
+import { useEhFormHost, useEhTagBarHost } from '@/composables/useEhFormHost'
+import { useSearchBoxPopup } from '@/composables/useSearchBoxPopup'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { DEFAULT_SPACER_WIDTH } from '@/services/tagbar/spacerResize'
 
@@ -31,9 +35,6 @@ const ACTION_KEYS: Record<DblClickAction, string> = {
 }
 
 const host = useEhTagBarHost()!
-// 按鈕行左右那欄的寬度是 TagBarLines 量出來寫到宿主上的；當下關掉標籤列時它不會再更新，
-// 歸零才不會讓搜尋面板與原生搜尋列一直縮著
-watch(tagBarEnabled, (on) => { if (!on) host.setControlsWidth(0) })
 const { searchText, search, href: searchHref } = usePageSearch()
 
 const {
@@ -50,6 +51,51 @@ const {
 const editing = ref(false)
 const onCreationPage = ref(false)
 const editToggleEl = ref<HTMLButtonElement | null>(null)
+// 按鈕長在 zones 的 v-for 裡，字串 ref 會被收成陣列；同時只有一份
+function setEditToggleEl(el: unknown): void {
+  editToggleEl.value = el as HTMLButtonElement | null
+}
+
+const { input } = useEhFormHost()!
+const { visible: popupVisible, open: openPopup, close: closePopup } = useSearchBoxPopup({
+  input,
+  searchArea: host.searchArea,
+  enabled: computed(() => tagBarDisplay.value === 'onSearch' || searchPanelDisplay.value === 'onSearch'),
+})
+
+// 雙擊頁面上的搜尋面板也能進編輯，標籤列收著時要一起叫出來；收起就結束編輯
+watch(editing, (on) => { if (on && tagBarDisplay.value === 'onSearch') openPopup() })
+watch(popupVisible, (on) => { if (!on && tagBarDisplay.value === 'onSearch') editing.value = false })
+
+const barEl = ref<HTMLElement | null>(null)
+const popupStyle = ref<Record<string, string>>({})
+function measurePopup(): void {
+  if (!popupVisible.value || !barEl.value) return
+  const bar = barEl.value.getBoundingClientRect()
+  const area = host.searchArea.getBoundingClientRect()
+  const row = input.parentElement!.getBoundingClientRect()
+  popupStyle.value = {
+    '--eqt-popup-top': `${row.bottom - bar.top}px`,
+    '--eqt-popup-left': `${area.left - bar.left}px`,
+    '--eqt-popup-width': `${area.width}px`,
+    '--eqt-popup-cover': `${area.bottom - row.bottom}px`,
+    '--eqt-popup-row-inset': `${row.left - area.left}px`,
+  }
+}
+watch(popupVisible, measurePopup, { flush: 'sync' })
+// 挑標籤會讓底下常駐的搜尋面板長高，浮層的下緣要跟著蓋住；上緣掛在搜尋框，標籤不會移動
+useResizeObserver(host.searchArea, measurePopup)
+
+// 選「常駐」的留在頁面上，選「點擊時」的一起放進浮層。
+// 設定按鈕在頁面上留著的那份右下角；標籤列叫出來會蓋住它，所以標籤列的浮層也有一顆
+const zones = computed(() => {
+  const inline = { popup: false, tags: tagBarDisplay.value === 'always', panel: searchPanelDisplay.value === 'always' }
+  const popup = { popup: true, tags: tagBarDisplay.value === 'onSearch', panel: searchPanelDisplay.value === 'onSearch' }
+  const hasInline = inline.tags || inline.panel
+  return [{ ...inline, settings: hasInline }, { ...popup, settings: popup.tags || !hasInline }]
+    // 浮層收起時整份不掛上去：搜尋面板掛載時就要量寬度來分行，藏著量到的是 0
+    .filter(zone => (zone.tags || zone.panel) && (!zone.popup || popupVisible.value))
+})
 
 let lastRightClickTime = 0
 
@@ -146,17 +192,28 @@ const dragToolNames = computed(() => [
 
 <template>
   <div
+    ref="barEl"
     class="eqt-tag-bar"
-    :class="[currentTagStyleClass, { 'eqt-tag-bar--accent-on-include': useAccentOnInclude }]"
+    :class="[currentTagStyleClass, {
+      'eqt-tag-bar--accent-on-include': useAccentOnInclude,
+      'eqt-tag-bar--popup-only': tagBarDisplay !== 'always' && searchPanelDisplay !== 'always',
+    }]"
     data-eqt-dnd-root
     @dblclick="onBarDblClick"
     @contextmenu.capture="preventNativeContextMenuWhileEditing"
     @contextmenu="onBarContextMenu"
   >
     <!-- info hover 觸發的覆蓋層，樣式定義在 .eqt-tag-bar__overlay -->
-    <div class="eqt-tag-bar__overlay"></div>
-    <div class="eqt-tag-bar__lines">
-      <TagBarProfileSwitcher v-if="tagBarEnabled" v-model:on-creation-page="onCreationPage" :editing="editing">
+    <div v-if="tagBarDisplay === 'always'" class="eqt-tag-bar__overlay"></div>
+    <div
+      v-for="zone in zones"
+      :key="zone.popup ? 'popup' : 'inline'"
+      class="eqt-tag-bar__lines"
+      :class="{ 'eqt-tag-bar__lines--popup': zone.popup, 'eqt-tag-bar__lines--popup-tags': zone.popup && zone.tags }"
+      :style="zone.popup ? popupStyle : undefined"
+    >
+      <div v-if="zone.popup && zone.tags" class="eqt-tag-bar__overlay"></div>
+      <TagBarProfileSwitcher v-if="zone.tags" v-model:on-creation-page="onCreationPage" :editing="editing">
         <span class="eqt-tag-bar__info"><Info :size="16" /><span class="eqt-tag-bar__info-text">
           <span class="eqt-tag-bar__info-section">{{ t('tagbar.infoPreviewSection') }}</span>
           <span class="eqt-tag-bar__info-row">{{ t('tagbar.infoPreviewLeft', { action: t(ACTION_KEYS[dblClickLeft]) }) }}</span>
@@ -170,16 +227,15 @@ const dragToolNames = computed(() => [
       </TagBarProfileSwitcher>
 
       <TagBarLines
-        v-if="tagBarEnabled"
+        v-if="zone.tags"
         v-model="searchText"
         :editing="editing"
         :on-creation-page="onCreationPage"
         @configure="openButtonEditor"
-        @controls-width="host.setControlsWidth"
         @focus-edit-toggle="editToggleEl?.focus()"
       />
 
-      <div v-if="showSearchPanel" class="eqt-tag-bar__search-area">
+      <div v-if="zone.panel" class="eqt-tag-bar__search-area">
         <span class="eqt-tag-bar__search-area-label">{{ t('tagbar.searchPanel') }}</span>
         <!-- 原文狀態顯示的是搜尋語法本身，大小寫不能動，大小寫切換跟著停用。
              兩種字疊在同一格，切換時寬度不跳 -->
@@ -198,14 +254,24 @@ const dragToolNames = computed(() => [
         </div>
         <SearchPanel
           v-model="searchText"
-          :editing="editing && tagBarEnabled"
+          :editing="editing && tagBarDisplay !== 'off'"
           @add-to-search="openSearchPopup"
           @search="search('search')"
         />
       </div>
-      <div v-if="tagBarEnabled" class="eqt-tag-bar__bottom-row">
+      <!-- 搜尋面板沒有常駐，或被這份浮層蓋住時，它的操作列改放在標籤列這邊 -->
+      <SearchControls
+        v-if="!zone.panel && (zone.popup || searchPanelDisplay !== 'always')"
+        show-add-to-search
+        show-clear-search
+        show-search
+        :show-glance="!inGlanceFrame"
+        @add-to-search="openSearchPopup"
+        @search="search('search')"
+      />
+      <div v-if="zone.tags || zone.settings" class="eqt-tag-bar__bottom-row">
         <DndZone
-          v-if="editing"
+          v-if="editing && zone.tags"
           v-slot="{ view }"
           :list="() => lineTools"
           :type="EQT_LINES_GROUP"
@@ -234,7 +300,7 @@ const dragToolNames = computed(() => [
         </DndZone>
         <!-- 空位加的是行內物而不是行，所以不併進左邊那條 split -->
         <DndZone
-          v-if="editing"
+          v-if="editing && zone.tags"
           v-slot="{ view }"
           :list="() => spacerTools"
           :type="EQT_TAGS_GROUP"
@@ -262,7 +328,7 @@ const dragToolNames = computed(() => [
           </template>
         </DndZone>
         <div class="eqt-tag-bar__controls">
-          <div class="eqt-tag-bar__ctrl-split">
+          <div v-if="zone.tags" class="eqt-tag-bar__ctrl-split">
             <button
               class="eqt-tag-bar__ctrl-split-btn"
               type="button"
@@ -276,7 +342,8 @@ const dragToolNames = computed(() => [
           </div>
 
           <button
-            ref="editToggleEl"
+            v-if="zone.tags"
+            :ref="setEditToggleEl"
             class="eqt-tag-bar__ctrl eqt-tag-bar__ctrl--toggle"
             :class="{ 'is-active': editing }"
             type="button"
@@ -284,12 +351,21 @@ const dragToolNames = computed(() => [
           ><span :class="{ 'eqt-tag-bar__ctrl-hidden': !editing }"><Check :size="12" /> {{ t('tagbar.done') }}</span><span :class="{ 'eqt-tag-bar__ctrl-hidden': editing }"><Pencil :size="12" /> {{ t('tagbar.edit') }}</span></button>
 
           <button
+            v-if="zone.settings"
             class="eqt-tag-bar__ctrl"
             type="button"
             @click="openSettings()"
           ><Settings :size="12" /> {{ t('tagbar.settings') }}</button>
         </div>
       </div>
+      <button
+        v-if="zone.popup"
+        class="eqt-tag-bar__popup-close"
+        type="button"
+        :aria-label="t('tagbar.close')"
+        :title="t('tagbar.close')"
+        @click="closePopup"
+      ><X :size="16" /></button>
     </div>
   </div>
 

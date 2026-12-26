@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { ref, computed, nextTick, watch } from 'vue'
-import { useResizeObserver } from '@vueuse/core'
 import DndZone from '@/dnd/DndZone.vue'
 import { dndActive } from '@/dnd/useDndZone'
 import { ArrowLeft, CopyPlus, Ellipsis, ExternalLink, GripVertical, Palette, Settings, SquareDashedMousePointer, Trash2 } from '@lucide/vue'
@@ -38,7 +37,6 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   configure: [li: number, ti: number]
-  'controls-width': [width: number]
   'focus-edit-toggle': []
 }>()
 
@@ -47,14 +45,6 @@ const searchText = defineModel<string>({ required: true })
 const lineRows = ref<{ $el: HTMLElement } | null>(null)
 function getLineRowsEl(): HTMLElement | null {
   return lineRows.value?.$el ?? null
-}
-
-const controlsEl = ref<HTMLElement | null>(null)
-useResizeObserver(controlsEl, ([entry]) => {
-  emit('controls-width', entry.contentRect.width)
-})
-function captureControlsEl(el: unknown, li: number) {
-  if (li === 0) controlsEl.value = (el as HTMLElement) ?? null
 }
 
 // 選單開著時拖曳重排會讓選單捕捉的 (li, ti) 索引指到別顆按鈕——
@@ -328,7 +318,7 @@ function getState(b: TagButton): TagState {
 
 // toggle Off 走 dismissTerms（殘留 off 灰按鈕 + push history），跟 SearchPanel
 // 內部 button 被點 Off 的行為一致。session 是 module-level singleton、不需要
-// showSearchPanel 守衛（即使 panel 視覺收起，session 邏輯仍在）
+// searchPanelDisplay 守衛（即使 panel 沒顯示，session 邏輯仍在）
 function dispatchTransition(tags: string[], next: TagState): void {
   if (next === TagState.Off) {
     dismissTerms(tags)
@@ -402,10 +392,7 @@ function onLinesMouseDown(event: MouseEvent) {
           'eqt-tag-bar__line-wrap--ghost': lineGhost,
         }"
       >
-        <div
-          :ref="(el) => captureControlsEl(el, li)"
-          class="eqt-tag-bar__line-controls"
-        >
+        <div class="eqt-tag-bar__line-controls">
           <div class="eqt-tag-bar__handle" :class="{ 'eqt-tag-bar__handle--hidden': !editing }" :title="t('tagbar.handleTitle')"><GripVertical :size="14" /></div>
         </div>
 

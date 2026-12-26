@@ -9,7 +9,8 @@ export interface EhFormHost {
 
 export interface EhTagBarHost {
   anchor: HTMLElement
-  setControlsWidth(width: number): void
+  /** 整塊原生搜尋區：分類、搜尋列、進階選項。收藏頁只有搜尋列 */
+  searchArea: HTMLElement
 }
 
 // 只同步原生搜尋框的文字，不動 DOM：TagBar 關掉時，列表 dock、搜尋 popup 仍要能就地送出原生表單
@@ -53,9 +54,7 @@ function setupEhTagBarHost(): EhTagBarHost | null {
 
   return {
     anchor,
-    setControlsWidth(width) {
-      parent.style.setProperty('--eqt-controls-w', `${width}px`)
-    },
+    searchArea: input.closest<HTMLElement>('#searchbox') ?? parent,
   }
 }
 

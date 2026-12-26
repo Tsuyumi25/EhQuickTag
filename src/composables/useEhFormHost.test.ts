@@ -12,7 +12,7 @@ function nativeSearch(value: string) {
     appendChild: vi.fn(),
     style: { setProperty: vi.fn() },
   }
-  const input = Object.assign(new EventTarget(), { value, parentElement: parent })
+  const input = Object.assign(new EventTarget(), { value, parentElement: parent, closest: () => null })
   vi.stubGlobal('document', {
     querySelector: () => input,
     createElement: () => ({

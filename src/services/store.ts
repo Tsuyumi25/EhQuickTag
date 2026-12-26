@@ -61,6 +61,14 @@ export const READER_PANEL_POSITIONS = [
 ] as const
 export type ReaderPanelPosition = typeof READER_PANEL_POSITIONS[number]['id']
 
+// 標籤列與搜尋面板各自選一個。onSearch：平常不佔位置，點搜尋框時才浮出來
+export const SEARCH_AREA_DISPLAYS = [
+  { id: 'always', labelKey: 'settings.displayAlways' },
+  { id: 'onSearch', labelKey: 'settings.displayOnSearch' },
+  { id: 'off', labelKey: 'settings.displayOff' },
+] as const
+export type SearchAreaDisplay = typeof SEARCH_AREA_DISPLAYS[number]['id']
+
 const SELECTIONS: readonly Selection[] = ['positive', 'negative', 'or']
 
 // Gallery taglist 專屬 dblclick action。跟 tagbar 的 DblClickAction 分開——tagbar
@@ -113,13 +121,11 @@ const INITIAL_SETTINGS = {
   // 搜尋區目前的搜尋詞（不含歷史）用乾淨名稱顯示時，在全小寫與每個字首大寫之間切換；
   // 拖到標籤列時按鈕名也跟著是這個寫法
   searchPanelTitleCase: false,
-  // 搜尋頁／收藏頁的標籤列（分組、按鈕行、編輯工具），跟下面的搜尋面板各自開關。
-  // 兩個都關時原生搜尋列不被接管，設定改從 userscript manager 選單進；
-  // 接管只在載入時決定，從兩個都關的狀態打開要重新整理才生效
-  tagBarEnabled: true,
-  // SearchPanel 進階面板（legend-style 卡片）顯示開關，對應 SettingsPopup
-  // 'tagbar' tab 的 checkbox
-  showSearchPanel: true,
+  // 搜尋頁／收藏頁的標籤列（分組、按鈕行、編輯工具），跟下面的搜尋面板各自選。
+  // 兩個都 off 時原生搜尋列不被接管，設定改從 userscript manager 選單進；
+  // 接管只在載入時決定，從兩個都 off 的狀態打開要重新整理才生效
+  tagBarDisplay: 'always' as SearchAreaDisplay,
+  searchPanelDisplay: 'always' as SearchAreaDisplay,
   // 標籤名稱的顯示語言。中文兩種都出自 EhTagTranslation DB（原文簡體）：繁體是過
   // cjkDict.toTW 字面繁化（一對多取第一個、沒考慮地區慣用詞，譬如「软件」→「軟件」
   // 而非「軟體」）。日韓用 localeNames.ts 載入的譯名，沒譯名的退回英文原文
@@ -227,8 +233,8 @@ export const separatorLineTextAlign = refs.separatorLineTextAlign
 export const useAccentOnInclude = refs.useAccentOnInclude
 export const searchPanelShowRaw = refs.searchPanelShowRaw
 export const searchPanelTitleCase = refs.searchPanelTitleCase
-export const tagBarEnabled      = refs.tagBarEnabled
-export const showSearchPanel    = refs.showSearchPanel
+export const tagBarDisplay      = refs.tagBarDisplay
+export const searchPanelDisplay = refs.searchPanelDisplay
 export const tagLanguage = refs.tagLanguage
 
 const AUTO_TAG_LANGUAGE: Record<Locale, Exclude<TagLanguage, 'auto'>> = {
@@ -289,6 +295,8 @@ const SETTING_VALIDATORS: Partial<{ [K in SettingKey]: (v: unknown) => boolean }
     return new Set(roles).size === roles.length && roles.every(role => SELECTIONS.includes(role as Selection))
   },
   tagLanguage:            v => TAG_LANGUAGES.includes(v as TagLanguage),
+  tagBarDisplay:          v => SEARCH_AREA_DISPLAYS.some(d => d.id === v),
+  searchPanelDisplay:     v => SEARCH_AREA_DISPLAYS.some(d => d.id === v),
   introPanelPrimaryLang:  v => INTRO_PANEL_PRIMARY_LANGS.some(m => m.id === v),
   readerPanelPosition:    v => READER_PANEL_POSITIONS.some(m => m.id === v),
   readerPanelOpacity:     v => typeof v === 'number' && Number.isFinite(v) && v >= 30 && v <= 100,
@@ -623,7 +631,12 @@ export async function loadStore(): Promise<void> {
     searchPanelLangMode?: unknown
     searchPanelShowZh?: unknown
     searchPanelShowCJK?: unknown
+    tagBarEnabled?: unknown
+    showSearchPanel?: unknown
   }
+  // 舊版標籤列與搜尋面板各是一個開關
+  if (legacy.tagBarEnabled === false && !('tagBarDisplay' in parsed)) refs.tagBarDisplay.value = 'off'
+  if (legacy.showSearchPanel === false && !('searchPanelDisplay' in parsed)) refs.searchPanelDisplay.value = 'off'
   // 舊版的搜尋面板分「跟著 UI 語言／中英切換／只顯示英文」三種模式，英文那面就是現在的原文。
   // 明確選過只顯示英文、或在切換模式下停在英文的，升級後留在原文；
   // 非中文介面沒動過的 auto 本來就只能看英文，改成新的乾淨名稱

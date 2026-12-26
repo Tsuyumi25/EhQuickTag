@@ -10,7 +10,7 @@ import {
   getDefaultLines,
   dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive,
   tagStylePreset, buttonLineTextAlign, separatorLineTextAlign, useAccentOnInclude, type DblClickAction,
-  tagBarEnabled, showSearchPanel, enableHistory, followCurrentSite,
+  tagBarDisplay, searchPanelDisplay, SEARCH_AREA_DISPLAYS, enableHistory, followCurrentSite,
 } from '@/services/store'
 import { TAG_STYLE_PRESETS, currentTagStyleClass } from '@/composables/useTagStyle'
 import { buttonPreviewLabel } from '@/utils/buttonPreview'
@@ -18,6 +18,11 @@ import { buttonPreviewLabel } from '@/utils/buttonPreview'
 const dblClickOptions = [
   { labelKey: 'settings.dblClickLeft', ref: dblClickLeft, newTabRef: dblClickLeftNewTabActive },
   { labelKey: 'settings.dblClickRight', ref: dblClickRight, newTabRef: dblClickRightNewTabActive },
+]
+
+const displaySettings = [
+  { labelKey: 'settings.tagBarDisplay', ref: tagBarDisplay },
+  { labelKey: 'settings.searchPanelDisplay', ref: searchPanelDisplay },
 ]
 
 const lineAlignSettings = [
@@ -32,28 +37,29 @@ const previewLines = computed(() => getDefaultLines())
   <div class="eqt-settings__tab-content">
     <section class="eqt-settings__section">
       <h4 class="eqt-settings__subtitle"><LayoutPanelTop :size="14" /> {{ t('settings.searchBarVisibility') }}</h4>
-      <label class="eqt-settings__row">
-        <input
-          type="checkbox"
-          :checked="tagBarEnabled"
-          @change="tagBarEnabled = ($event.target as HTMLInputElement).checked"
-        />
-        <span class="eqt-settings__label">{{ t('settings.tagBarEnabled') }}</span>
-      </label>
-      <label class="eqt-settings__row">
-        <input
-          type="checkbox"
-          :checked="showSearchPanel"
-          @change="showSearchPanel = ($event.target as HTMLInputElement).checked"
-        />
-        <span class="eqt-settings__label">{{ t('settings.showSearchPanel') }}</span>
-      </label>
+      <div class="eqt-settings__field-grid">
+        <template v-for="{ labelKey, ref: r } in displaySettings" :key="labelKey">
+          <span>{{ t(labelKey) }}</span>
+          <div class="eqt-settings__locale-row" role="group" :aria-label="t(labelKey)">
+            <button
+              v-for="display in SEARCH_AREA_DISPLAYS"
+              :key="display.id"
+              type="button"
+              class="eqt-settings__locale-btn"
+              :class="{ 'eqt-settings__locale-btn--active': r.value === display.id }"
+              :aria-pressed="r.value === display.id"
+              @click="r.value = display.id"
+            >{{ t(display.labelKey) }}</button>
+          </div>
+        </template>
+      </div>
+      <p class="eqt-settings__hint">{{ t('settings.displayOnSearchHint') }}</p>
 
-      <label class="eqt-settings__row eqt-settings__row--sub">
+      <label class="eqt-settings__row">
         <input
           type="checkbox"
           :checked="enableHistory"
-          :disabled="!showSearchPanel"
+          :disabled="searchPanelDisplay === 'off'"
           @change="enableHistory = ($event.target as HTMLInputElement).checked"
         />
         <span class="eqt-settings__label">{{ t('settings.enableHistory') }}</span>

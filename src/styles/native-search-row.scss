@@ -1,11 +1,11 @@
 // 包住 EH 原生 f_search + Search + Clear 三件套的 wrapper，跟
-// .eqt-tag-bar__lines 共用置中縮窄公式（--eqt-controls-w 由 ehFormHost 寫到
-// EH form 父 <div>）。!important 全套蓋 EH inline / EHS 漢化插件 hostile CSS
+// .eqt-tag-bar__lines 共用置中縮窄公式，左右各讓出一格放標籤列的把手與說明圖示。
+// !important 全套蓋 EH inline / EHS 漢化插件 hostile CSS
 .eqt-native-search-row {
   display: flex;
   align-items: center;
   gap: 4px;
-  width: calc(100% - 2 * var(--eqt-controls-w, 0px));
+  width: calc(100% - 2 * var(--eqt-row-h));
   margin: 0 auto;
 
   > input[name="f_search"] {

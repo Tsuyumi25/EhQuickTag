@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import TagBar from '@/components/tagbar/TagBar.vue'
 import GalleryTagList from '@/components/gallery/GalleryTagList.vue'
 import MyTagsPanel from '@/components/mytags/MyTagsPanel.vue'
@@ -16,7 +16,7 @@ import { useEhMyTagsHost } from '@/composables/useEhMyTagsHost'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { showSettings, initialSettingsTab, showSearchPopup, showRules, glanceSrc } from '@/services/appOverlays'
 import SearchGlance from '@/components/SearchGlance.vue'
-import { taggingEnhancerEnabled, myTagsEnhancerEnabled, tagBarEnabled, showSearchPanel } from '@/services/store'
+import { taggingEnhancerEnabled, myTagsEnhancerEnabled, tagBarDisplay, searchPanelDisplay } from '@/services/store'
 import { refreshMyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { t } from '@/composables/useI18n'
@@ -26,8 +26,9 @@ import { mpvGalleryUrl } from '@/services/reader/mpvGallery'
 import EqtToaster from '@/components/EqtToaster.vue'
 
 useGalleryRuleStore()
-// 標籤列與搜尋面板各自開關，共用同一個接管點；兩個都關才讓原生搜尋列原封不動
-const tagBarHost = tagBarEnabled.value || showSearchPanel.value ? useEhTagBarHost() : null
+// 標籤列與搜尋面板各自選怎麼顯示，共用同一個接管點；兩個都不顯示才讓原生搜尋列原封不動
+const showsSearchArea = computed(() => tagBarDisplay.value !== 'off' || searchPanelDisplay.value !== 'off')
+const tagBarHost = showsSearchArea.value ? useEhTagBarHost() : null
 if (inGlanceFrame) forwardGlanceEscape()
 if (inGlanceFrame && tagBarHost) keepResultsInView(tagBarHost.anchor)
 const galleryHost = taggingEnhancerEnabled.value ? useEhGalleryHost() : null
@@ -46,7 +47,7 @@ onMounted(() => {
   <ListingRules v-if="evrInstalled" />
   <RulePage v-if="showRules" @close="showRules = false" />
 
-  <Teleport v-if="tagBarHost && (tagBarEnabled || showSearchPanel)" :to="tagBarHost.anchor">
+  <Teleport v-if="tagBarHost && showsSearchArea" :to="tagBarHost.anchor">
     <TagBar />
   </Teleport>
 

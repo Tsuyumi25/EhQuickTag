@@ -189,18 +189,11 @@ test('頁面上的文字選取蓋住 tag 列時，從分隔線開始刷選照樣
   await expect(target).toHaveClass(/eqt-tag-bar__btn--include/)
 })
 
-// === Tier 1 / ⑥：--eqt-controls-w 鏈完整性（ResizeObserver → emit → CSS var）===
+// === Tier 1 / ⑥：左右兩欄的寬度 ===
 test('__lines 寬度 = bar 寬 − 2 × line-controls 寬', async ({ page }) => {
   await injectUserscript(page)
 
   await expect(page.locator('.eqt-tag-bar')).toBeVisible()
-  // 等 ResizeObserver 量到 controls 寬度、setProperty 寫進 EH form 父層
-  await page.waitForFunction(() => {
-    const parent = document.querySelector('#f_search')?.parentElement?.parentElement
-    if (!parent) return false
-    const v = (parent as HTMLElement).style.getPropertyValue('--eqt-controls-w')
-    return v && parseFloat(v) > 0
-  })
 
   const barBox = await page.locator('.eqt-tag-bar').boundingBox()
   const linesBox = await page.locator('.eqt-tag-bar__lines').boundingBox()

@@ -132,8 +132,45 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    width: calc(100% - 2 * var(--eqt-controls-w, 0px));
+    width: calc(100% - 2 * var(--eqt-row-h));
     margin: 0 auto;
+  }
+
+  // 點搜尋框時才出現的那一份：接在搜尋框下面，左右比搜尋區的外框寬一圈，蓋在頁面上，不推開任何東西。
+  // 裡面的東西跟搜尋列左右切齊。--eqt-popup-* 由 TagBar 量出來
+  &__lines--popup {
+    --eqt-popup-overhang: 8px;
+    --eqt-popup-gutter: calc(var(--eqt-popup-row-inset) + var(--eqt-popup-overhang) - var(--eqt-border-width));
+
+    position: absolute;
+    top: calc(var(--eqt-popup-top) + 4px);
+    left: calc(var(--eqt-popup-left) - var(--eqt-popup-overhang));
+    z-index: 20;
+    width: calc(var(--eqt-popup-width) + 2 * var(--eqt-popup-overhang));
+    margin: 0;
+    padding: 6px var(--eqt-popup-gutter);
+    border: var(--eqt-border-width) solid var(--eqt-border);
+    border-radius: var(--eqt-radius-md);
+    background: var(--eqt-bg);
+    box-shadow: var(--eqt-shadow-popover);
+  }
+
+  // 佔右邊那條 controls 欄的最上面，跟左邊的說明圖示同一排
+  &__popup-close {
+    @include btn-icon;
+    position: absolute;
+    top: 12px;
+    right: calc((var(--eqt-popup-gutter) - var(--eqt-row-h)) / 2);
+  }
+
+  // 至少蓋過搜尋區的底框，標籤很少時底下才不會露出半截搜尋面板
+  &__lines--popup-tags {
+    min-height: calc(var(--eqt-popup-cover) + var(--eqt-popup-overhang));
+  }
+
+  // 頁面上什麼都沒留，連自己的外距也不佔
+  &--popup-only {
+    margin: 0;
   }
 
   // 左右 controls 欄伸出內容欄之外。負邊距放在整塊行區而不是每一行：拖行時用游標
@@ -142,7 +179,7 @@
   // 輔助線不能放進 line-rows——那裡每個子元素都會被當成一行來拖
   &__line-rows-wrap {
     position: relative;
-    margin-inline: calc(-1 * var(--eqt-controls-w, var(--eqt-row-h)));
+    margin-inline: calc(-1 * var(--eqt-row-h));
   }
 
   &__line-rows {
@@ -249,9 +286,9 @@
     position: relative;
     display: grid;
     grid-template-columns:
-      var(--eqt-controls-w, var(--eqt-row-h))
+      var(--eqt-row-h)
       minmax(0, 1fr)
-      var(--eqt-controls-w, var(--eqt-row-h));
+      var(--eqt-row-h);
     align-items: flex-start;
     padding-block: 2px;
 
@@ -276,7 +313,7 @@
 
   // 建立新 profile 時的空行不在行區裡，自己伸出去對齊
   &__lines > &__line-wrap--placeholder {
-    margin-inline: calc(-1 * var(--eqt-controls-w, var(--eqt-row-h)));
+    margin-inline: calc(-1 * var(--eqt-row-h));
   }
 
   &__line-controls {

@@ -127,6 +127,11 @@ function onSearchAuxClick(e: MouseEvent): void {
   display: flex;
   align-items: center;
   gap: 4px;
+
+  // 空的群組還是會吃掉一段 gap，讓整排跟上下的元件對不齊
+  &:empty {
+    display: none;
+  }
 }
 
 .eqt-search-controls__lang-toggle {
