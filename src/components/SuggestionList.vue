@@ -99,8 +99,8 @@ const rowsEl = computed(() => rowsZone.value?.$el ?? null)
 const rowsOffset = ref(0)
 
 // virtualizer 的座標（scrollTop、ResizeObserver 回報的尺寸）和寫回 CSS 的寬度都是元素
-// 自己未縮放的 CSS px，getBoundingClientRect 卻是乘過祖先 CSS zoom 的畫面 px。SearchPopup
-// 整個掛著 zoom: 1.15、MyTagsPanel 有使用者設定的 zoom，從 rect 換算的值都要除回來，
+// 自己未縮放的 CSS px，getBoundingClientRect 卻是乘過祖先 CSS zoom 的畫面 px。MyTagsPanel
+// 有使用者設定的 zoom，從 rect 換算的值都要除回來，
 // 不然同一列兩條量測路徑報出兩種高度，捲動一停就互相修正、清單跳一下
 function layoutPx(el: Element, rectPx: number): number {
   return rectPx / ((el as HTMLElement).currentCSSZoom || 1)

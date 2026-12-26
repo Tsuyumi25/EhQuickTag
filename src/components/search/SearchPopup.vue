@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref, shallowRef, watch, onMounted, computed } from 'vue'
+import { X } from '@lucide/vue'
 import { loadTagDb, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
 import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, type DblClickAction } from '@/services/store'
 import { openGlance } from '@/services/appOverlays'
@@ -11,11 +12,12 @@ import { tokenize, tokenIdentity, buildIdentityIndex, nextTagState } from '@/ser
 import type { Selection } from '@/services/tagPick'
 import { sessionTerms, dismissTerms, recordSubmitAndFlush, setTermsState } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
-import SuggestionList from '@/components/SuggestionList.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
 import SearchTermRows from '@/components/search/SearchTermRows.vue'
 import SearchControls from '@/components/search/SearchControls.vue'
 import TagIntroPanel from '@/components/TagIntroPanel.vue'
+import TagNameModeToggle from './TagNameModeToggle.vue'
+import TagWall from './TagWall.vue'
 import { createIntroPanel } from '@/composables/useIntroPanel'
 import { useMyTagsPalette } from '@/composables/useMyTagsPalette'
 import { useMyTagsColors } from '@/composables/useMyTagsColors'
@@ -24,11 +26,11 @@ import { TagState } from '@/types'
 // === 心智模型 ===
 //
 // SearchPopup 是「深度編輯 search」的全功能 popup——SearchPanel 提供的功能
-// 這裡都有，外加候選池、namespace 篩選與標籤說明。由左到右跟圖庫頁的 tagging 同一個排法：
-//   - namespace 篩選按鈕（影響候選池內容）
-//   - input + SuggestionList（候選池，每 item 上色顯示當前 search state）
-//   - SearchTermRows（當前 search chip）+ SearchControls（lang toggle / clear search / submit）
-//   - 標籤說明：最後一個按下或刷過的標籤
+// 這裡都有，外加候選池、namespace 篩選與標籤說明。由上到下：
+//   - 輸入框、namespace 篩選按鈕（影響候選池內容）
+//   - TagWall（候選池，每顆上色顯示當前 search state）
+//   - SearchTermRows（當前 search chip）+ SearchControls（clear search / submit）
+// 右邊獨立一塊是標籤說明：最後一個按下或刷過的標籤
 //
 // 這層 toggle 走的 dismissTerms 跟 SearchPanel 內部 chip toggle 是同個 ref，
 // 行為等價（共用 services/searchSession 的 state）。
@@ -48,20 +50,14 @@ const emit = defineEmits<{
 const query = ref('')
 const inputEl = ref<HTMLInputElement | null>(null)
 const popupEl = ref<HTMLElement | null>(null)
-const selectedIdx = ref(0)
+// 鍵盤游標，按過上下鍵才有；-1 是沒有
+const selectedIdx = ref(-1)
 // shallowRef：跟 useTagSuggestions.suggestions 同理，永遠整批 reassign
 const fallbackEntries = shallowRef<TagEntry[]>([])
 
 // 篩選按鈕：單選 + 可清除。null = 不篩選（預設，顯示全部 namespace 的 nh 熱榜）；
 // 點一個 ns = 只看該 ns；點同一個 = 取消回 null
 const selectedNs = ref<string | null>(null)
-
-
-// 包成 computed 給 SuggestionList 用的 nsList prop——避免 template 內每次 render
-// 都建一個新的 [selectedNs] 陣列字面量、讓 SuggestionList 的 nsColWidth 在每次
-// 父 re-render（譬如 selectedIdx / query 變動）都因為 prop reference 不同而 dirty
-const popupNsList = computed(() => selectedNs.value ? [selectedNs.value] : undefined)
-
 
 // 跟其他 popup 同套：onClickOutside + Escape + useScrollLock 一條龍，
 // 避免 SearchPopup 開啟時滾輪穿透到背景 EH 列表
@@ -76,7 +72,7 @@ function inspectEntry(entry: TagEntry): void {
   intro.setPanelTag({ ns: entry.ns, raw: entry.raw, nsRaw: entry.fullTag })
 }
 
-// 跟 /mytags 標籤目錄一樣不另設開關：有 My Tags 配色的標籤就照配色畫，搜尋狀態仍是左側色條
+// 跟 /mytags 標籤目錄一樣不另設開關：有 My Tags 配色的標籤就照配色畫，選進搜尋之後改畫搜尋狀態
 const palette = useMyTagsPalette()
 const chipStyle = useMyTagsColors()
 function styleOf(entry: TagEntry) {
@@ -84,14 +80,24 @@ function styleOf(entry: TagEntry) {
   return colors ? chipStyle(colors) : undefined
 }
 
-const { dbReady, suggestions } = useTagSuggestions({
+const { dbReady, suggestions: found } = useTagSuggestions({
   query: () => query.value,
   namespaces: () => selectedNs.value ? [selectedNs.value] : undefined,
   emptyFallback: () => fallbackEntries.value,
 })
 
-// suggestions 換新清單時拉回頂端，避免過濾完按 Enter 拿到 undefined / 高亮看不見
-watch(suggestions, () => { selectedIdx.value = 0 })
+// 標籤牆照 namespace 分段，同一類要排在一起，上下鍵才會照畫面順序走
+const suggestions = computed(() => {
+  const groups = new Map<string, TagEntry[]>()
+  for (const entry of found.value) {
+    const group = groups.get(entry.ns)
+    if (group) group.push(entry)
+    else groups.set(entry.ns, [entry])
+  }
+  return [...groups.values()].flat()
+})
+
+watch(suggestions, () => { selectedIdx.value = -1 })
 
 // 篩選按鈕變動：重抓 fallbackEntries（query 結果由 useTagSuggestions 內部 watcher 處理）
 watch(selectedNs, () => {
@@ -107,13 +113,13 @@ onMounted(async () => {
   inputEl.value?.focus()
 })
 
-// === state lookup：把 modelValue 解析後給 SuggestionList 上色 ===
-// SuggestionList 自己不知道 search syntax，靠 stateOf function prop 查狀態。
+// === state lookup：把 modelValue 解析後給 TagWall 上色 ===
+// TagWall 自己不知道 search syntax，靠 stateOf function prop 查狀態。
 //
-// 為什麼是 function 而不是預算好的 Map：popup 開啟時 suggestions 可能上千筆，
-// 但只有 SuggestionList 虛擬滾動可見的 ~20 個 item 需要 state。預先全量算 Map
+// 為什麼是 function 而不是預算好的 Map：popup 開啟時 suggestions 有四萬多筆，
+// 但 TagWall 只畫看得到的幾排、只有那兩百多顆需要 state。預先全量算 Map
 // 是 popup 開啟時 long task 的主要結構性 cost（O(N) computed iterate 全部
-// suggestions），改成 function 後只對 visible items call ~20 次
+// suggestions），改成 function 後只對看得到的呼叫
 const identityIndex = computed(() => buildIdentityIndex(tokenize(props.modelValue)))
 
 function entryStateOf(entry: TagEntry): TagState {
@@ -151,7 +157,7 @@ function pressEntry(entry: TagEntry, key: Selection): void {
 //
 // 「背景」= popup 內非互動區域。用 closest(INTERACTIVE_SELECTOR) 過濾——
 // 用 @dblclick.self 太嚴格（popup 子節點幾乎填滿視覺空間，使用者感知的
-// 「背景」其實大多落在 SuggestionList wrapper 等子元素上）。
+// 「背景」其實大多落在 TagWall 等子元素上）。
 //
 // dblclick 預設會選下層文字，即使 action 不執行也要 preventDefault 殺掉，
 // 否則背景雙擊冒出劃詞選單。contextmenu 同理對稱處理
@@ -160,7 +166,7 @@ const BG_DBL_ALLOWED: ReadonlySet<DblClickAction> = new Set<DblClickAction>([
 ])
 
 const INTERACTIVE_SELECTOR =
-  'button, a, input, select, textarea, [contenteditable], .eqt-popup__suggestion, .eqt-search-panel__button, .eqt-intro-panel'
+  'button, a, input, select, textarea, [contenteditable], .eqt-search-panel__button, .eqt-intro-panel'
 
 function isInteractive(e: MouseEvent): boolean {
   return !!(e.target as HTMLElement).closest(INTERACTIVE_SELECTOR)
@@ -218,7 +224,8 @@ function onKeydown(e: KeyboardEvent): void {
     if (selectedIdx.value > 0) selectedIdx.value--
   } else if (e.key === 'Enter') {
     e.preventDefault()
-    const entry = suggestions.value[selectedIdx.value]
+    // 沒用上下鍵挑過，打了字就取最相關的第一顆；什麼都沒打時畫面上看不出會選到誰，不動作
+    const entry = suggestions.value[selectedIdx.value] ?? (query.value.trim() ? suggestions.value[0] : undefined)
     if (!entry) return
     pressEntry(entry, 'positive')
     inspectEntry(entry)
@@ -235,17 +242,7 @@ function onKeydown(e: KeyboardEvent): void {
       @dblclick="onBgDblClick"
       @contextmenu="onBgContextMenu"
     >
-      <div class="eqt-search-popup__rail">
-        <NamespaceFilter v-model="selectedNs" />
-        <button
-          class="eqt-popup__btn eqt-search-popup__close-btn"
-          type="button"
-          @click="emit('close')"
-        >
-          {{ t('settings.close') }}
-        </button>
-      </div>
-      <div class="eqt-search-popup__finder">
+      <div class="eqt-search-popup__bar">
         <input
           ref="inputEl"
           v-model="query"
@@ -255,21 +252,28 @@ function onKeydown(e: KeyboardEvent): void {
           autocomplete="off"
           spellcheck="false"
         />
-        <SuggestionList
-          v-if="suggestions.length"
-          class="eqt-search-popup__list"
-          :suggestions="suggestions"
-          :selected-idx="selectedIdx"
-          :state-of="entryStateOf"
-          :style-of="styleOf"
-          :ns-list="popupNsList"
-          @update:selected-idx="selectedIdx = $event"
-          @select="pressEntry"
-          @inspect="inspectEntry"
-        />
-        <div v-else-if="dbReady" class="eqt-search-popup__empty">
-          {{ t('tagConfig.noResult') }}
-        </div>
+        <TagNameModeToggle class="eqt-search-popup__names" />
+        <button
+          class="eqt-search-popup__close"
+          type="button"
+          :aria-label="t('settings.close')"
+          :title="t('settings.close')"
+          @click="emit('close')"
+        ><X :size="18" aria-hidden="true" /></button>
+      </div>
+      <NamespaceFilter v-model="selectedNs" class="eqt-search-popup__filter" />
+      <TagWall
+        v-if="suggestions.length"
+        class="eqt-search-popup__pool"
+        :suggestions="suggestions"
+        :selected-idx="selectedIdx"
+        :state-of="entryStateOf"
+        :style-of="styleOf"
+        @select="pressEntry"
+        @inspect="inspectEntry"
+      />
+      <div v-else class="eqt-search-popup__pool eqt-search-popup__empty">
+        {{ dbReady ? t('tagConfig.noResult') : '' }}
       </div>
       <div class="eqt-search-popup__terms">
         <div class="eqt-search-popup__chips-scroll">
@@ -281,14 +285,13 @@ function onKeydown(e: KeyboardEvent): void {
             @inspect="intro.setPanelTag"
           />
         </div>
-        <SearchControls
-          class="eqt-search-popup__controls"
-          show-lang-toggle
-          show-clear-search
-          show-search
-          @search="emit('search', 'search')"
-        />
       </div>
+      <SearchControls
+        class="eqt-search-popup__actions"
+        show-clear-search
+        show-search
+        @search="emit('search', 'search')"
+      />
       <div class="eqt-search-popup__intro">
         <TagIntroPanel :panel="intro" />
         <p v-if="!introTag" class="eqt-search-popup__intro-hint">{{ t('intro.pickHint') }}</p>
@@ -300,53 +303,70 @@ function onKeydown(e: KeyboardEvent): void {
 <style lang="scss">
 @use '../../styles/buttons' as *;
 
-// 由左到右：namespace 篩選 | 輸入框 + 候選池 | 當前搜尋 chip + 按鈕 | 標籤說明
 // 尺寸要壓過 popup.scss 的 .eqt-popup：同權重時它排在後面，寬高會被它蓋掉
 .eqt-popup.eqt-search-popup {
-  // 整個 popup 等比例放大——zoom 比 transform: scale 乾淨，會影響 layout 計算所以
-  // overlay 置中跟 click 位置不會錯位
-  zoom: 1.15;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr);
-  width: clamp(48rem, 80vw, 100rem);
-  height: 80vh;
+  // 主視窗跟說明是兩塊，加起來置中
+  --sp-intro: clamp(15rem, 23vw, 28rem);
+  --sp-gap: 10px;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: calc(clamp(48rem, 80vw, 100rem) - var(--sp-intro) - var(--sp-gap));
+  height: calc(100vh - 32px);
   min-height: 0;
   max-height: none;
+  margin-right: calc(var(--sp-intro) + var(--sp-gap));
   padding: 10px;
-  gap: 10px;
-  overflow: hidden;
+  overflow: visible;
 }
 
-.eqt-search-popup__rail {
+.eqt-search-popup__bar {
+  flex: none;
   display: flex;
-  flex-direction: column;
-  min-height: 0;
+  align-items: center;
+  gap: 4px;
 }
 
-// 關閉鍵：margin-top auto 推到底，跟 namespace 按鈕中間留空
-.eqt-search-popup__close-btn {
-  margin-top: auto;
-  flex-shrink: 0;
+.eqt-search-popup .eqt-search-popup__input {
+  box-sizing: border-box;
+  flex: 1;
+  height: 34px;
+  margin: 0;
+  padding: 0 10px;
+
+  // 旁邊的按鈕跟它齊高
+  ~ * {
+    height: 34px;
+  }
 }
 
-// 每一欄都是撐滿高度的 flex column；捲動交給欄裡那個主要區塊
-.eqt-search-popup__finder,
-.eqt-search-popup__terms,
-.eqt-search-popup__intro {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  min-height: 0;
+.eqt-search-popup__names {
+  @include btn-toned;
+  // btn-toned 是 flex，會把切換鈕疊在同一格的兩種字攤成並排
+  display: inline-grid;
+  flex: none;
+  padding: 0 10px;
 }
 
-.eqt-search-popup__input {
-  flex-shrink: 0;
+.eqt-search-popup__close {
+  @include btn-icon;
+  flex: none;
+  width: 34px;
 }
 
-// SuggestionList 額外給的 flex 撐滿規則——SuggestionList 自帶 background / border /
-// overflow-y / text-align，這裡只補「在 flex column 裡撐滿剩餘空間」的部分
-.eqt-search-popup__list {
+.eqt-search-popup .eqt-search-popup__filter {
+  flex-flow: row wrap;
+  gap: 4px;
+
+  .eqt-namespace-filter__button {
+    padding: 3px 10px;
+    font-size: var(--eqt-fs-md);
+  }
+}
+
+.eqt-search-popup__pool {
   flex: 1;
   min-height: 0;
 }
@@ -358,32 +378,65 @@ function onKeydown(e: KeyboardEvent): void {
   text-align: center;
 }
 
+// 放在標籤牆底下：條件變多時縮的是牆的下緣，游標底下的標籤不會移位
+.eqt-search-popup__terms {
+  flex: none;
+  box-sizing: border-box;
+  display: flex;
+  min-height: 3.5rem;
+  max-height: 30%;
+  border-radius: var(--eqt-radius-md);
+  background: color-mix(in srgb, var(--eqt-text) 5%, var(--eqt-bg));
+}
+
 // 外 wrap 負責 scroll、內 chips 只當 grid container——兩者拆開避免 flex item
 // 預設 min-height: auto 讓高度限制失效造成內部 row 重疊（無 scrollbar）
 .eqt-search-popup__chips-scroll {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  border: var(--eqt-border-width) solid var(--eqt-border);
-  border-radius: var(--eqt-radius-sm);
 }
 
 .eqt-search-popup__chips {
   padding: 6px 4px 2px;
 }
 
-.eqt-search-popup__controls {
-  flex-shrink: 0;
+.eqt-search-popup .eqt-search-popup__actions {
+  flex: none;
+  justify-content: flex-end;
+
+  .eqt-search-controls__text-btn {
+    height: 30px;
+  }
 }
 
 .eqt-search-popup__intro {
+  position: absolute;
+  inset-block: calc(-1 * var(--eqt-border-width));
+  left: calc(100% + var(--eqt-border-width) + var(--sp-gap));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: var(--sp-intro);
   border: var(--eqt-border-width) solid var(--eqt-border);
-  border-radius: var(--eqt-radius-sm);
-  overflow: hidden;
+  border-radius: 0.5rem;
+  background: var(--eqt-bg);
+  box-shadow: var(--eqt-shadow);
 
   > .eqt-intro-panel {
     flex: 1;
     min-height: 0;
+    border-radius: inherit;
+  }
+
+  // 中間的縫算 popup 裡面，手滑點到不會把整個視窗關掉
+  &::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    right: calc(100% + var(--eqt-border-width));
+    width: var(--sp-gap);
   }
 }
 

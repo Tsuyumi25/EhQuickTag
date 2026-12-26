@@ -5,15 +5,12 @@ import { enableHistory } from '@/services/store'
 import { clearSearch, clearHistory, recordSubmitAndFlush } from '@/services/search/searchSession'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { t } from '@/composables/useI18n'
-import TagNameModeToggle from './TagNameModeToggle.vue'
 import { openGlance } from '@/services/appOverlays'
 
-// 共用 controls：譯名／原文切換 / clearHistory / addToSearch / clearSearch / search。
-// caller 用 prop 控制顯示哪些——SearchPanel 的切換在標籤列搜尋區的角落，這裡不顯示；
-// SearchPopup 顯示切換 + clearSearch + search（不要 addToSearch 因為自己就是 add 模式、
-// 不要 clearHistory 因為 popup 內沒 history 視覺呈現）。
+// 共用 controls：clearHistory / addToSearch / clearSearch / search。
+// caller 用 prop 控制顯示哪些——SearchPopup 只要 clearSearch + search（不要 addToSearch
+// 因為自己就是 add 模式、不要 clearHistory 因為 popup 內沒 history 視覺呈現）。
 defineProps<{
-  showLangToggle?: boolean
   showClearHistory?: boolean
   showAddToSearch?: boolean
   showClearSearch?: boolean
@@ -60,7 +57,6 @@ function onSearchAuxClick(e: MouseEvent): void {
 <template>
   <div class="eqt-search-controls">
     <div class="eqt-search-controls__group">
-      <TagNameModeToggle v-if="showLangToggle" class="eqt-search-controls__lang-toggle" />
       <button
         v-if="showClearHistory && enableHistory"
         class="eqt-search-controls__text-btn"
@@ -134,13 +130,6 @@ function onSearchAuxClick(e: MouseEvent): void {
   }
 }
 
-.eqt-search-controls__lang-toggle {
-  @include btn-toned;
-  display: inline-grid;
-  height: 36px;
-  padding: 0 10px;
-}
-
 // 「瀏覽標籤」按鈕：兩側 control group 之間撐滿剩餘寬度——SearchPanel 場景下
 // 這是打開 SearchPopup 的主要入口，視覺上做大方便瞄準。
 // 「+」icon 用 22px 當視覺主角；label 12px 跟旁邊 text-btn 字級對齊
@@ -162,7 +151,7 @@ function onSearchAuxClick(e: MouseEvent): void {
   font-size: 12px;
 }
 
-// 文字按鈕：跟 __add / __lang-toggle 同高，寬度跟著圖示 + 文字 + 水平 padding
+// 文字按鈕：跟 __add 同高，寬度跟著圖示 + 文字 + 水平 padding
 .eqt-search-controls__text-btn {
   @include btn-toned;
   height: 36px;
