@@ -233,7 +233,7 @@ function onMousedown(e: MouseEvent): void {
             class="eqt-search-panel__button eqt-tag-wall__chip"
             :class="[
               stateOf(entry) !== TagState.Off && TERM_STATE_CLASS[stateOf(entry)],
-              { 'eqt-tag-wall__chip--active': row.from + i === selectedIdx },
+              { 'eqt-tag-wall__chip--colored': styleOf(entry), 'eqt-tag-wall__chip--active': row.from + i === selectedIdx },
             ]"
             :style="chipStyle(entry)"
             :title="entry.fullTag"
@@ -306,7 +306,7 @@ function onMousedown(e: MouseEvent): void {
     line-height: 1;
   }
 
-  // 配色跟標籤列的按鈕一樣：滑過不變色，選中只換中間的底色
+  // 配色跟標籤列的按鈕一樣：滑過不變色；選中時，有 My Tags 顏色的只換中間的底色，其他整顆換成狀態色
   .eqt-tag-wall__chip {
     border-color: var(--eqt-border);
 
@@ -317,7 +317,11 @@ function onMousedown(e: MouseEvent): void {
 
     @each $state in 'include', 'or', 'exclude' {
       &.eqt-search-panel__button--#{$state} {
-        @include vote-halo-text;
+        border-color: var(--eqt-status-#{$state});
+
+        &.eqt-tag-wall__chip--colored {
+          @include vote-halo-text;
+        }
 
         &,
         &:hover {

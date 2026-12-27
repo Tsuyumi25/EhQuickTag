@@ -1,16 +1,20 @@
 @use 'halo' as *;
 @use 'tag-state' as *;
 
+// --eqt-tag-state 給框線、陰影與底座：沒有自訂顏色的按鈕，選中時整顆換成狀態色
 @mixin tag-state-modifiers($under: transparent) {
   &.eqt-tag-bar__btn--include {
+    --eqt-tag-state: var(--eqt-status-include);
     @include tag-state-fill(var(--eqt-status-include), var(--eqt-tag-h), var(--eqt-tag-border), $under);
   }
 
   &.eqt-tag-bar__btn--or {
+    --eqt-tag-state: var(--eqt-status-or);
     @include tag-state-fill(var(--eqt-status-or), var(--eqt-tag-h), var(--eqt-tag-border), $under);
   }
 
   &.eqt-tag-bar__btn--exclude {
+    --eqt-tag-state: var(--eqt-status-exclude);
     @include tag-state-fill(var(--eqt-status-exclude), var(--eqt-tag-h), var(--eqt-tag-border), $under);
     text-decoration: line-through;
     text-decoration-thickness: 2px;
@@ -23,8 +27,8 @@
 .eqt-tag-bar__btn {
   @include tag-state-modifiers;
 
-  // 字會壓在狀態色跟三角形的自訂顏色上，用圖庫頁 chip 的光暈保留對比
-  &:is(.eqt-tag-bar__btn--include, .eqt-tag-bar__btn--or, .eqt-tag-bar__btn--exclude) {
+  // 有自訂顏色時，字會壓在狀態色跟右上角的三角形兩種顏色上，用圖庫頁 chip 的光暈保留對比
+  &--colored:is(.eqt-tag-bar__btn--include, .eqt-tag-bar__btn--or, .eqt-tag-bar__btn--exclude) {
     @include vote-halo-text;
   }
 }
@@ -51,8 +55,8 @@ $scale: var(--eqt-tag-scale, 1);
 // 3D border preset: vertical hard shadow + lift on hover
 .eqt-tag-style-3d {
   :is(.eqt-tag-bar__btn, .eqt-settings__preview-tag, .eqt-popup__name-input) {
-    border-color: var(--line-color, var(--eqt-border));
-    box-shadow: 0 calc(2px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
+    border-color: var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
+    box-shadow: 0 calc(2px * #{$scale}) 0 0 var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
     background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
     transition: var(--eqt-transition-base), transform 0.1s ease, box-shadow 0.1s ease;
@@ -61,7 +65,7 @@ $scale: var(--eqt-tag-scale, 1);
   .eqt-tag-bar__btn {
     &:hover {
       transform: translateY(calc(-1px * #{$scale}));
-      box-shadow: 0 calc(3px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
+      box-shadow: 0 calc(3px * #{$scale}) 0 0 var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
     }
 
     &:active {
@@ -76,12 +80,12 @@ $scale: var(--eqt-tag-scale, 1);
 
       &:hover {
         transform: none;
-        box-shadow: 0 calc(2px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
+        box-shadow: 0 calc(2px * #{$scale}) 0 0 var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
       }
     }
 
     &#dnd-action-dragged-el {
-      box-shadow: 0 calc(2px * #{$scale}) 0 0 var(--line-color, var(--eqt-border)), var(--eqt-shadow-drag);
+      box-shadow: 0 calc(2px * #{$scale}) 0 0 var(--line-color, var(--eqt-tag-state, var(--eqt-border))), var(--eqt-shadow-drag);
     }
   }
 }
@@ -95,7 +99,7 @@ $scale: var(--eqt-tag-scale, 1);
 .eqt-tag-style-pushable {
   :is(.eqt-tag-bar__btn, .eqt-settings__preview-tag, .eqt-popup__name-input) {
     position: relative;
-    border-color: var(--line-color, var(--eqt-border));
+    border-color: var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
     // 底座整塊墊在按鈕後面，半透明的框線與底色會透出它；先用頁面底色擋住
     background:
       linear-gradient(color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) 0 100%) padding-box,
@@ -113,9 +117,9 @@ $scale: var(--eqt-tag-scale, 1);
     height: 100%;
     top: 0;
     left: 0;
-    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-active)) 70%, var(--eqt-bg-active));
+    background: color-mix(in srgb, var(--line-color, var(--eqt-tag-state, var(--eqt-bg-active))) 70%, var(--eqt-bg-active));
     border-radius: inherit;
-    box-shadow: 0 0 0 var(--eqt-tag-border, 2px) var(--line-color, var(--eqt-border));
+    box-shadow: 0 0 0 var(--eqt-tag-border, 2px) var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
     transform: translate3d(0, 0.3em, -1em);
     transition: transform 150ms cubic-bezier(0, 0, 0.58, 1);
   }
@@ -164,11 +168,11 @@ $scale: var(--eqt-tag-scale, 1);
 // Offset shadow preset: diagonal hard shadow + press-down on active
 .eqt-tag-style-offset {
   :is(.eqt-tag-bar__btn, .eqt-settings__preview-tag, .eqt-popup__name-input) {
-    border-color: var(--line-color, var(--eqt-border));
+    border-color: var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
     background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
     border-radius: calc(5px * #{$scale});
-    box-shadow: calc(1.5px * #{$scale}) calc(1.5px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
+    box-shadow: calc(1.5px * #{$scale}) calc(1.5px * #{$scale}) 0 0 var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
     transition: var(--eqt-transition-base), transform 0.1s ease, box-shadow 0.1s ease;
   }
 
@@ -185,12 +189,12 @@ $scale: var(--eqt-tag-scale, 1);
 
       &:hover {
         transform: none;
-        box-shadow: calc(1.5px * #{$scale}) calc(1.5px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
+        box-shadow: calc(1.5px * #{$scale}) calc(1.5px * #{$scale}) 0 0 var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
       }
     }
 
     &#dnd-action-dragged-el {
-      box-shadow: calc(1.5px * #{$scale}) calc(1.5px * #{$scale}) 0 0 var(--line-color, var(--eqt-border)), var(--eqt-shadow-drag);
+      box-shadow: calc(1.5px * #{$scale}) calc(1.5px * #{$scale}) 0 0 var(--line-color, var(--eqt-tag-state, var(--eqt-border))), var(--eqt-shadow-drag);
     }
   }
 }

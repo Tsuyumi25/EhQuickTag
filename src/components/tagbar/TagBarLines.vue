@@ -472,7 +472,7 @@ function onLinesMouseDown(event: MouseEvent) {
             <button
               v-else
               class="eqt-tag-bar__btn"
-              :class="[editing ? 'eqt-tag-bar__btn--editing' : STATE_CLASS[buttonState(b.tags)], { 'eqt-tag-bar__btn--ghost': ghost }]"
+              :class="[editing ? 'eqt-tag-bar__btn--editing' : STATE_CLASS[buttonState(b.tags)], { 'eqt-tag-bar__btn--colored': b.color || line.color, 'eqt-tag-bar__btn--ghost': ghost }]"
               type="button"
               :style="b.color ? { '--line-color': b.color } : undefined"
               :data-li="li" :data-ti="ti" data-tag-btn

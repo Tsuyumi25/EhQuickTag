@@ -784,7 +784,7 @@
     box-sizing: border-box;
     height: var(--eqt-tag-h);
     padding: 0 calc(8px * var(--eqt-tag-scale));
-    border: var(--eqt-tag-border) solid var(--line-color, var(--eqt-border));
+    border: var(--eqt-tag-border) solid var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
     border-radius: calc(3px * var(--eqt-tag-scale));
     background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
