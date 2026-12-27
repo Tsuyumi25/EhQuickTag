@@ -8,14 +8,14 @@ import LineColorSwatch from '@/components/LineColorSwatch.vue'
 import ContextMenu from '@/components/ContextMenu.vue'
 import SeparatorSettingsPopup from './SeparatorSettingsPopup.vue'
 import { TagState, type Line, type Button, type ButtonLine, type TagButton, type LineTextAlign } from '@/types'
-import { tokenize, buildIdentityIndex, getState as _getState, setTagState, nextTagState, PICK_OF_STATE } from '@/services/search/tagState'
+import { tokenize, buildIdentityIndex, getState as _getState, nextTagState, PICK_OF_STATE } from '@/services/search/tagState'
 import type { Selection } from '@/services/tagPick'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import { useDragSelect } from '@/composables/useDragSelect'
 import { lines, profiles, activeProfileIdx, moveLineToProfile, moveButtonToProfile, tagBarZoom, buttonLineTextAlign, separatorLineTextAlign, followCurrentSite } from '@/services/store'
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { resolveButtonUrl } from '@/utils/ehUrl'
-import { dismissTerms } from '@/services/search/searchSession'
+import { dismissTerms, setTermsState } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
 import { useSpacerResize } from '@/composables/useSpacerResize'
 import { askConfirm } from '@/services/confirmDialog'
@@ -31,6 +31,9 @@ const STATE_CLASS: Record<TagState, string> = {
 }
 
 const props = defineProps<{
+  // 只拿來算按鈕的狀態。寫入一律走 searchSession：刷選在同一個事件裡會連改好幾顆，
+  // 這個 prop 要等下一輪 render 才更新，拿它算下一筆會把前一筆蓋掉
+  searchText: string
   editing: boolean
   onCreationPage: boolean
 }>()
@@ -39,8 +42,6 @@ const emit = defineEmits<{
   configure: [li: number, ti: number]
   'focus-edit-toggle': []
 }>()
-
-const searchText = defineModel<string>({ required: true })
 
 const lineRows = ref<{ $el: HTMLElement } | null>(null)
 function getLineRowsEl(): HTMLElement | null {
@@ -308,7 +309,7 @@ function onUpdateLine(li: number, newLine: Line) {
 
 // 整個按鈕牆共用一張身份索引表，只在 searchText 變時重算。
 // 拆 computed（而非塞進 getState 內）避免 N 顆按鈕各自重建一次。
-const identityIndex = computed(() => buildIdentityIndex(tokenize(searchText.value)))
+const identityIndex = computed(() => buildIdentityIndex(tokenize(props.searchText)))
 
 function getState(b: TagButton): TagState {
   return _getState(b.tags, identityIndex.value)
@@ -320,11 +321,8 @@ function getState(b: TagButton): TagState {
 // 內部 button 被點 Off 的行為一致。session 是 module-level singleton、不需要
 // searchPanelDisplay 守衛（即使 panel 沒顯示，session 邏輯仍在）
 function dispatchTransition(tags: string[], next: TagState): void {
-  if (next === TagState.Off) {
-    dismissTerms(tags)
-  } else {
-    searchText.value = setTagState(searchText.value, tags, next)
-  }
+  if (next === TagState.Off) dismissTerms(tags)
+  else setTermsState(tags, next)
 }
 
 function press(b: TagButton, key: Selection) {

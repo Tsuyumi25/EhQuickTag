@@ -169,6 +169,24 @@ test('刷過的歷史 chip 放開才加回搜尋，沒刷到的留在歷史', as
   await expect(chip(third)).toBeVisible()
 })
 
+// 甩得快時一次 mousemove 跨過好幾顆，每一顆都要留得住，不能只剩最後一顆
+test('一次 mousemove 跨過的 tag 按鈕全部選上', async ({ page }) => {
+  await injectUserscript(page)
+  const button = (name: string) => page.locator('.eqt-tag-bar__line').getByRole('button', { name, exact: true })
+  const from = (await button('韓語').boundingBox())!
+  const to = (await button('中文').boundingBox())!
+  const y = from.y + from.height / 2
+
+  await page.mouse.move(from.x + from.width / 2, y)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, y)
+  await page.mouse.up()
+
+  for (const name of ['中文', '英語', '日語', '韓語']) {
+    await expect(button(name)).toHaveClass(/eqt-tag-bar__btn--include/)
+  }
+})
+
 test('頁面上的文字選取蓋住 tag 列時，從分隔線開始刷選照樣刷得到 tag', async ({ page }) => {
   await injectUserscript(page)
 

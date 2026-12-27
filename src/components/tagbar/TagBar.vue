@@ -228,7 +228,7 @@ const dragToolNames = computed(() => [
 
       <TagBarLines
         v-if="zone.tags"
-        v-model="searchText"
+        :search-text="searchText"
         :editing="editing"
         :on-creation-page="onCreationPage"
         @configure="openButtonEditor"
