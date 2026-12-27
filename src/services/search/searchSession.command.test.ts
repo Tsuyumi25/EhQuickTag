@@ -24,12 +24,16 @@ import {
   sessionTerms,
   history,
   bindSearchBar,
-  dismissTerms,
+  buttonState,
   clearSearch,
   clearHistory,
   recordSubmitAndFlush,
-  setTermsState,
+  pressButton,
+  pressTerm,
+  termState,
 } from './searchSession'
+import { parseTerm, serializeTerm } from '@/services/search/searchSyntax'
+import type { Selection } from '@/services/tagPick'
 import { TagState } from '@/types'
 
 // === Session test 環境 ===
@@ -144,9 +148,10 @@ describe('bindSearchBar 契約', () => {
 // ============================================================
 
 describe('單一 command 後 invariant 成立', () => {
-  test('dismissTerms 後 I1/I3/I4 成立', async () => {
+  test('關掉一個標籤後 I1/I3/I4 成立', async () => {
     setupSession('foo$ bar$')
-    dismissTerms(['foo$'])
+    pressTerm('foo$', 'positive')
+    expect(searchText.value).toBe('bar$')
     await nextTick()
     verifyInvariants()
     teardownSession()
@@ -178,13 +183,38 @@ describe('單一 command 後 invariant 成立', () => {
     teardownSession()
   })
 
-  test('歷史加回搜尋（setTermsState）後 I1/I3/I4 成立', async () => {
+  test('歷史加回搜尋後 I1/I3/I4 成立', async () => {
     setupSession('foo$')
     clearSearch()         // foo$ 變 off entry + 進 H
     await nextTick()
-    setTermsState(['bar$'], TagState.Include)
+    pressTerm('bar$', 'positive')
     await nextTick()
     verifyInvariants()
+    teardownSession()
+  })
+})
+
+// ============================================================
+// 刷選：一個事件裡連按好幾顆，中間沒有 nextTick
+// ============================================================
+
+describe('同一個事件裡連續按下', () => {
+  test('每一顆都留得住', () => {
+    setupSession('')
+    for (const tag of ['a$', 'b$', 'c$']) pressTerm(tag, 'positive')
+    expect(searchText.value).toBe('a$ b$ c$')
+    teardownSession()
+  })
+
+  // 組合按鈕跟單顆按鈕管到同一個標籤：關掉其中一顆，另一顆當下就不再是選中，
+  // 刷選才會跟慢慢刷的時候一樣跳過它
+  test('狀態立刻反映前一顆剛改的結果', () => {
+    setupSession('a$ -b$')
+    const combo = ['a$', '-b$']
+    expect(buttonState(combo)).toBe(TagState.Include)
+    pressButton(['a$'], 'positive')
+    expect(buttonState(combo)).toBe(TagState.Off)
+    expect(termState('b$')).toBe(TagState.Exclude)
     teardownSession()
   })
 })
@@ -195,14 +225,15 @@ describe('單一 command 後 invariant 成立', () => {
 
 describe('隨機 command 序列', () => {
   type Command =
-    | { kind: 'dismiss'; positives: string[] }
+    | { kind: 'press'; positive: string; key: Selection }
     | { kind: 'clearSearch' }
     | { kind: 'clearHistory' }
     | { kind: 'recordSubmit' }
     | { kind: 'setText'; text: string }
 
   const commandArb: fc.Arbitrary<Command> = fc.oneof(
-    fc.array(tokenArb, { minLength: 1, maxLength: 2 }).map(positives => ({ kind: 'dismiss' as const, positives })),
+    fc.tuple(tokenArb, fc.constantFrom<Selection>('positive', 'negative', 'or'))
+      .map(([token, key]) => ({ kind: 'press' as const, positive: serializeTerm({ ...parseTerm(token), prefix: null }), key })),
     fc.constant({ kind: 'clearSearch' as const }),
     fc.constant({ kind: 'clearHistory' as const }),
     fc.constant({ kind: 'recordSubmit' as const }),
@@ -219,8 +250,8 @@ describe('隨機 command 序列', () => {
       try {
         for (const cmd of commands) {
           switch (cmd.kind) {
-            case 'dismiss':
-              dismissTerms(cmd.positives)
+            case 'press':
+              pressTerm(cmd.positive, cmd.key)
               break
             case 'clearSearch':
               clearSearch()

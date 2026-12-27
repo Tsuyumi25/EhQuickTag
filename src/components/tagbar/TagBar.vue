@@ -228,7 +228,6 @@ const dragToolNames = computed(() => [
 
       <TagBarLines
         v-if="zone.tags"
-        :search-text="searchText"
         :editing="editing"
         :on-creation-page="onCreationPage"
         @configure="openButtonEditor"
@@ -253,7 +252,6 @@ const dragToolNames = computed(() => [
           <TagNameModeToggle class="eqt-tag-bar__search-area-corner-btn" />
         </div>
         <SearchPanel
-          v-model="searchText"
           :editing="editing && tagBarDisplay !== 'off'"
           @add-to-search="openSearchPopup"
           @search="search('search')"

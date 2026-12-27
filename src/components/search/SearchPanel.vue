@@ -2,14 +2,14 @@
 import { computed, ref } from 'vue'
 import DndZone from '@/dnd/DndZone.vue'
 import { parseTerm } from '@/services/search/searchSyntax'
-import { tokenize, tokenIdentity, nextTagState } from '@/services/search/tagState'
+import { tokenIdentity, nextTagState } from '@/services/search/tagState'
 import { lines, enableHistory, searchPanelShowRaw } from '@/services/store'
 import { tagDbVersion } from '@/services/tags/tagDb'
 import { t } from '@/composables/useI18n'
 import { EQT_TAGS_GROUP } from '@/utils/drag'
 import {
   sessionTerms, history, sessionIdentitySet,
-  setTermsState, removeHistoryTerm,
+  pressTerm, removeHistoryTerm,
 } from '@/services/search/searchSession'
 import { useBilingualWrap } from '@/composables/useBilingualWrap'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
@@ -22,12 +22,10 @@ import { inGlanceFrame } from '@/utils/glanceFrame'
 import { TagState, type TagButton } from '@/types'
 
 const props = defineProps<{
-  modelValue: string
   editing?: boolean
 }>()
 
 const emit = defineEmits<{
-  'update:modelValue': [value: string]
   addToSearch: []
   search: []
 }>()
@@ -135,9 +133,7 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
 // 歷史 chip 都不在搜尋裡（Off），按法跟搜尋 chip 同一套：哪顆鍵就加回成那顆鍵的狀態。
 // editing 時鎖住、只剩拖拽路徑
 function pressHistory(positive: string, key: Selection): void {
-  if (props.editing) return
-  const next = nextTagState([positive], TagState.Off, key)
-  if (next !== TagState.Off) setTermsState([positive], next)
+  if (!props.editing) pressTerm(positive, key)
 }
 
 // 加回搜尋的 chip 會離開歷史列，邊刷邊套會讓後面的 chip 補位滑進游標底下，所以放開才套
@@ -170,7 +166,6 @@ function historyClass(positive: string): string {
   >
     <SearchTermRows
       flat
-      :model-value="modelValue"
       :session-terms="sessionTerms"
       :editing="editing"
     />

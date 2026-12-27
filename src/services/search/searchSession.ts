@@ -1,5 +1,7 @@
-import { ref, computed, watch, onScopeDispose, getCurrentScope } from 'vue'
-import { tokenIdentity, removeTag, setTagState } from './tagState'
+import { ref, shallowRef, computed, watch, onScopeDispose, getCurrentScope } from 'vue'
+import { buildIdentityIndex, getState, nextTagState, removeTag, setTagState, tokenIdentity, tokenize } from './tagState'
+import { parseTerm } from './searchSyntax'
+import type { Selection } from '../tagPick'
 import { cacheGet, cacheSet } from '../gmStorage'
 import { enableHistory } from '../store'
 import { TagState } from '@/types'
@@ -101,7 +103,8 @@ const UNBOUND_EMITTER: (v: string) => void = () => {
   throw new Error('searchSession: bindSearchBar must be called before emitUpdate')
 }
 
-let getModelValue: () => string = UNBOUND_GETTER
+const modelGetter = shallowRef(UNBOUND_GETTER)
+const getModelValue = (): string => modelGetter.value()
 let emitUpdate: (value: string) => void = UNBOUND_EMITTER
 
 export function bindSearchBar(opts: {
@@ -121,7 +124,7 @@ export function bindSearchBar(opts: {
     console.warn('[searchSession] bindSearchBar called before loadSessionHistory; mount-initial history will not include cached entries')
   }
 
-  getModelValue = opts.modelValue
+  modelGetter.value = opts.modelValue
   emitUpdate = opts.emitUpdate
 
   // initialSubmittedIds：「mount 那一刻就已存在於 modelValue 的 token id」snapshot。
@@ -149,7 +152,7 @@ export function bindSearchBar(opts: {
     }
     // 清回 throwing default，避免 unmount 後 stale closure 被讀（hot reload /
     // remount 場景），下一次 bindSearchBar 才會正確重設
-    getModelValue = UNBOUND_GETTER
+    modelGetter.value = UNBOUND_GETTER
     emitUpdate = UNBOUND_EMITTER
   })
 }
@@ -207,12 +210,46 @@ function assertInvariants(): void {
 
 // === Public commands ===
 
-/**
- * 把指定 positives 對應的 sessionTerm entry mark off + emit removeTag。
- * TagBar button click toggle Off 時也透過這條路徑（讓 TagBar 也走「殘留 off +
- * push history」，不要走 syncFromSearch 推導路徑被當 active entry 不在 T 直接丟）。
- */
-export function dismissTerms(positives: string[]): void {
+// 直接讀綁定的那份 model，不經過元件的 prop：刷選在同一個事件裡會連改好幾顆，prop 要等
+// 下一輪 render 才更新，拿它判斷或計算，後一顆就看不到前一顆剛改的結果
+const identityIndex = computed(() => buildIdentityIndex(tokenize(getModelValue())))
+
+/** 標籤列按鈕的狀態：它管的 token 全部跟搜尋裡一模一樣才算，見 getState */
+export function buttonState(tags: string[]): TagState {
+  return getState(tags, identityIndex.value)
+}
+
+/** 單一標籤的狀態：只認身份，後綴或寫法不同也算同一個 */
+export function termState(positive: string): TagState {
+  const id = tokenIdentity(positive)
+  const present = id && identityIndex.value.get(id)
+  if (!present) return TagState.Off
+  const { prefix } = parseTerm(present)
+  if (prefix === '-') return TagState.Exclude
+  if (prefix === '~') return TagState.Or
+  return TagState.Include
+}
+
+/** 在標籤列按鈕上按下一顆鍵 */
+export function pressButton(tags: string[], key: Selection): void {
+  press(tags, buttonState(tags), key)
+}
+
+/** 在單一標籤上按下一顆鍵；positive 是不帶前綴、含空格時有引號的 token */
+export function pressTerm(positive: string, key: Selection): void {
+  press([positive], termState(positive), key)
+}
+
+function press(positives: string[], current: TagState, key: Selection): void {
+  const next = nextTagState(positives, current, key)
+  if (next === current) return
+  if (next === TagState.Off) dismissTerms(positives)
+  else emitUpdate(setTagState(getModelValue(), positives, next))
+}
+
+// 關掉的標籤留在搜尋面板上變灰，並進歷史。只從搜尋裡拿掉的話，syncFromSearch 會把它
+// 當成使用者自己刪的，直接丟掉不留
+function dismissTerms(positives: string[]): void {
   const entries = findEntriesByPositives(sessionTerms.value, positives)
   if (!entries.length) return  // 無對應 sessionTerm → no-op，不 push ghost history
   markEntriesOff(entries)
@@ -252,15 +289,6 @@ export function clearHistory(): void {
 export async function recordSubmitAndFlush(): Promise<void> {
   recordSubmit()
   await flushPersist()
-}
-
-/**
- * 把幾個身份設成指定 state（Off 走 dismissTerms）。讀寫都走 bindSearchBar 綁的那份 model：
- * 筆刷在同一個事件裡會連續改好幾顆 chip，元件的 modelValue prop 要等下一輪 render 才更新，
- * 拿 prop 算的話後一顆會蓋掉前一顆
- */
-export function setTermsState(positives: string[], state: TagState): void {
-  emitUpdate(setTagState(getModelValue(), positives, state))
 }
 
 /** 歷史 chip 被拖進標籤列後從歷史剔掉；比對走 identity，大小寫與引號寫法不同也算同一個 */

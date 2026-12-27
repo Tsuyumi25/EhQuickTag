@@ -67,7 +67,6 @@ onMounted(() => {
 
   <SearchPopup
     v-if="showSearchPopup"
-    v-model="pageSearch.searchText.value"
     @search="pageSearch.search"
     @close="showSearchPopup = false"
   />

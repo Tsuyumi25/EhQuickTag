@@ -8,10 +8,9 @@ import { inGlanceFrame } from '@/utils/glanceFrame'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
-import { parseTerm, serializeEntry } from '@/services/search/searchSyntax'
-import { tokenize, tokenIdentity, buildIdentityIndex, nextTagState } from '@/services/search/tagState'
+import { serializeEntry } from '@/services/search/searchSyntax'
 import type { Selection } from '@/services/tagPick'
-import { sessionTerms, dismissTerms, recordSubmitAndFlush, setTermsState } from '@/services/search/searchSession'
+import { sessionTerms, pressTerm, recordSubmitAndFlush, termState } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
 import SearchTermRows from '@/components/search/SearchTermRows.vue'
@@ -34,14 +33,9 @@ import { TagState } from '@/types'
 //   - SearchTermRows（當前 search chip）+ SearchControls（clear search / submit）
 // 右邊獨立一塊是標籤說明：最後一個按下或刷過的標籤
 //
-// 這層 toggle 走的 dismissTerms 跟 SearchPanel 內部 chip toggle 是同個 ref，
+// 這層的按法跟 SearchPanel 的 chip 走同一個 pressTerm，
 // 行為等價（共用 services/searchSession 的 state）。
-const props = defineProps<{
-  modelValue: string
-}>()
-
 const emit = defineEmits<{
-  'update:modelValue': [value: string]
   // 帶 action payload：背景雙擊路徑要區分 search / searchNewTab，搜尋送出端
   // 才能走對 branch。SearchControls submit 永遠送 'search'。
   // newTabActive 只在 searchNewTab 有意義：帶觸發側的「切換過去」開關
@@ -118,42 +112,18 @@ onMounted(async () => {
   inputEl.value?.focus()
 })
 
-// === state lookup：把 modelValue 解析後給 TagWall 上色 ===
 // TagWall 自己不知道 search syntax，靠 stateOf function prop 查狀態。
 //
 // 為什麼是 function 而不是預算好的 Map：popup 開啟時 suggestions 有四萬多筆，
 // 但 TagWall 只畫看得到的幾排、只有那兩百多顆需要 state。預先全量算 Map
 // 是 popup 開啟時 long task 的主要結構性 cost（O(N) computed iterate 全部
 // suggestions），改成 function 後只對看得到的呼叫
-const identityIndex = computed(() => buildIdentityIndex(tokenize(props.modelValue)))
+const entryStateOf = (entry: TagEntry): TagState => termState(entry.fullTag)
 
-function entryStateOf(entry: TagEntry): TagState {
-  const id = tokenIdentity(entry.fullTag)
-  if (!id) return TagState.Off
-  const present = identityIndex.value.get(id)
-  if (!present) return TagState.Off
-  const prefix = parseTerm(present).prefix
-  if (prefix === '-') return TagState.Exclude
-  if (prefix === '~') return TagState.Or
-  return TagState.Include
-}
-
-// === toggle 路徑：跟 SearchTermRows / TagBar 同邏輯 ===
-// Off 直接呼 dismissTerms → markEntriesOff + push history + emit update。
-// 其他態走 setTermsState（in-place 替換、保留位置）；筆刷一個事件裡會連改好幾筆，不能拿 prop 算。
-// token 走 serializeEntry 而不是裸 entry.fullTag：含空格的 raw 餵 setTagState 會被空格切開
-// 成兩個 token、進 misc row（symptom：search panel 看到孤兒 chip）
-function applyEntryState(entry: TagEntry, next: TagState): void {
-  const token = serializeEntry(entry)
-  if (next === TagState.Off) dismissTerms([token])
-  else setTermsState([token], next)
-}
-
-// 跟 SearchTermRows.pressTerm 同一套按法
+// token 走 serializeEntry 而不是裸 entry.fullTag：含空格的 raw 會被空格切開成兩個 token、
+// 進 misc row（symptom：search panel 看到孤兒 chip）
 function pressEntry(entry: TagEntry, key: Selection): void {
-  const cur = entryStateOf(entry)
-  const next = nextTagState([entry.fullTag], cur, key)
-  if (next !== cur) applyEntryState(entry, next)
+  pressTerm(serializeEntry(entry), key)
 }
 
 // === 背景雙擊 action ===
@@ -183,7 +153,7 @@ function isInteractive(e: MouseEvent): boolean {
 async function execBgDblClick(action: DblClickAction, newTabActive?: boolean): Promise<void> {
   if (!BG_DBL_ALLOWED.has(action)) return
   if (action === 'clearSearch') {
-    emit('update:modelValue', '')
+    pageSearch.searchText.value = ''
   } else if (action === 'glance') {
     openGlance(pageSearch.href())
   } else {
@@ -287,9 +257,7 @@ function onKeydown(e: KeyboardEvent): void {
         <div class="eqt-search-popup__chips-scroll">
           <SearchTermRows
             class="eqt-search-popup__chips"
-            :model-value="modelValue"
             :session-terms="sessionTerms"
-            :identity-index="identityIndex"
             @inspect="intro.setPanelTag"
           />
         </div>

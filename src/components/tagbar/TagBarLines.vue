@@ -8,14 +8,14 @@ import LineColorSwatch from '@/components/LineColorSwatch.vue'
 import ContextMenu from '@/components/ContextMenu.vue'
 import SeparatorSettingsPopup from './SeparatorSettingsPopup.vue'
 import { TagState, type Line, type Button, type ButtonLine, type TagButton, type LineTextAlign } from '@/types'
-import { tokenize, buildIdentityIndex, getState as _getState, nextTagState, PICK_OF_STATE } from '@/services/search/tagState'
+import { PICK_OF_STATE } from '@/services/search/tagState'
 import type { Selection } from '@/services/tagPick'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import { useDragSelect } from '@/composables/useDragSelect'
 import { lines, profiles, activeProfileIdx, moveLineToProfile, moveButtonToProfile, tagBarZoom, buttonLineTextAlign, separatorLineTextAlign, followCurrentSite } from '@/services/store'
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { resolveButtonUrl } from '@/utils/ehUrl'
-import { dismissTerms, setTermsState } from '@/services/search/searchSession'
+import { buttonState, pressButton } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
 import { useSpacerResize } from '@/composables/useSpacerResize'
 import { askConfirm } from '@/services/confirmDialog'
@@ -31,9 +31,6 @@ const STATE_CLASS: Record<TagState, string> = {
 }
 
 const props = defineProps<{
-  // 只拿來算按鈕的狀態。寫入一律走 searchSession：刷選在同一個事件裡會連改好幾顆，
-  // 這個 prop 要等下一輪 render 才更新，拿它算下一筆會把前一筆蓋掉
-  searchText: string
   editing: boolean
   onCreationPage: boolean
 }>()
@@ -305,32 +302,6 @@ function onUpdateLine(li: number, newLine: Line) {
   lines[li] = newLine
 }
 
-// --- search text parsing ---
-
-// 整個按鈕牆共用一張身份索引表，只在 searchText 變時重算。
-// 拆 computed（而非塞進 getState 內）避免 N 顆按鈕各自重建一次。
-const identityIndex = computed(() => buildIdentityIndex(tokenize(props.searchText)))
-
-function getState(b: TagButton): TagState {
-  return _getState(b.tags, identityIndex.value)
-}
-
-// --- normal mode handlers ---
-
-// toggle Off 走 dismissTerms（殘留 off 灰按鈕 + push history），跟 SearchPanel
-// 內部 button 被點 Off 的行為一致。session 是 module-level singleton、不需要
-// searchPanelDisplay 守衛（即使 panel 沒顯示，session 邏輯仍在）
-function dispatchTransition(tags: string[], next: TagState): void {
-  if (next === TagState.Off) dismissTerms(tags)
-  else setTermsState(tags, next)
-}
-
-function press(b: TagButton, key: Selection) {
-  const current = getState(b)
-  const next = nextTagState(b.tags, current, key)
-  if (next !== current) dispatchTransition(b.tags, next)
-}
-
 // tagbar 的按鈕也能刷：跟 tagging list 同一台拖曳狀態機，左／右／中鍵按下去在放開時才生效，
 // 拖過門檻就沿路套到同態的按鈕上。tag 按鈕和行裡的空白處都能起筆；URL 按鈕、行選單這類
 // 其他互動元素不起筆，也不算 chip。按鈕缺筆刷要的狀態時 nextTagState 原地不動，所以刷不動它
@@ -344,7 +315,7 @@ function chipAt(x: number, y: number): ChipRef | null {
   const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-tag-btn]')
   if (!el) return null
   const button = tagButtonAt(Number(el.dataset.li), Number(el.dataset.ti))
-  return button ? { id: `${el.dataset.li}:${el.dataset.ti}`, state: PICK_OF_STATE[getState(button)] } : null
+  return button ? { id: `${el.dataset.li}:${el.dataset.ti}`, state: PICK_OF_STATE[buttonState(button.tags)] } : null
 }
 
 const { onAreaMouseDown } = useDragSelect({
@@ -352,7 +323,7 @@ const { onAreaMouseDown } = useDragSelect({
   applySelection: (id, mode) => {
     const [li, ti] = id.split(':').map(Number)
     const button = tagButtonAt(li, ti)
-    if (button) press(button, mode)
+    if (button) pressButton(button.tags, mode)
   },
 })
 
@@ -501,11 +472,11 @@ function onLinesMouseDown(event: MouseEvent) {
             <button
               v-else
               class="eqt-tag-bar__btn"
-              :class="[editing ? 'eqt-tag-bar__btn--editing' : STATE_CLASS[getState(b)], { 'eqt-tag-bar__btn--ghost': ghost }]"
+              :class="[editing ? 'eqt-tag-bar__btn--editing' : STATE_CLASS[buttonState(b.tags)], { 'eqt-tag-bar__btn--ghost': ghost }]"
               type="button"
               :style="b.color ? { '--line-color': b.color } : undefined"
               :data-li="li" :data-ti="ti" data-tag-btn
-              @click="editing ? emit('configure', li, ti) : $event.detail === 0 && press(b, 'positive')"
+              @click="editing ? emit('configure', li, ti) : $event.detail === 0 && pressButton(b.tags, 'positive')"
               @contextmenu.prevent.stop="editing && openTagMenu($event, li, ti)"
             >{{ b.label || b.tags.join(', ') }}</button>
           </template>

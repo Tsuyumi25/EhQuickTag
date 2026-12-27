@@ -21,8 +21,8 @@ export const TERM_STATE_CLASS: Record<TagState, string> = {
 import { computed, ref } from 'vue'
 import DndZone from '@/dnd/DndZone.vue'
 import { parseTerm, serializeTerm, type Prefix } from '@/services/search/searchSyntax'
-import { tokenize, tokenIdentity, nextTagState, buildIdentityIndex, PICK_OF_STATE } from '@/services/search/tagState'
-import { dismissTerms, setTermsState } from '@/services/search/searchSession'
+import { PICK_OF_STATE } from '@/services/search/tagState'
+import { pressTerm, termState } from '@/services/search/searchSession'
 import type { Selection } from '@/services/tagPick'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import { useDragSelect } from '@/composables/useDragSelect'
@@ -37,12 +37,8 @@ import type { IntroTag } from '@/composables/useIntroPanel'
 import type { TagButton } from '@/types'
 
 const props = defineProps<{
-  modelValue: string
   sessionTerms: TermEntry[]
   editing?: boolean
-  // caller 已算好 identityIndex 時傳進來（避免同個 modelValue 在 caller 跟這層
-  // 各 build 一份）。SearchPopup 用此路徑；SearchPanel 沒算就讓我自己 build
-  identityIndex?: Map<string, string | null>
   // flat=true 時 root 用 display: contents，row label / cells 攤平到 caller 的
   // outer grid——SearchPanel 用此模式讓 namespace label 跟 history label 跨 row
   // 對齊。SearchPopup 不傳（自帶 grid，獨立的工作區視窗）
@@ -59,8 +55,6 @@ const emit = defineEmits<{
 const MISC_KEY = null
 
 const { friendlyName } = useDisplayConfig()
-
-const identityIndex = computed(() => props.identityIndex ?? buildIdentityIndex(tokenize(props.modelValue)))
 
 interface TermInfo {
   positive: string
@@ -84,17 +78,6 @@ const STATE_PREFIX: Record<TagState, Prefix> = {
   [TagState.Or]:      '~',
   [TagState.Exclude]: '-',
   [TagState.Off]:     null,
-}
-
-function stateOf(positive: string): TagState {
-  const id = tokenIdentity(positive)
-  if (!id) return TagState.Off
-  const present = identityIndex.value.get(id)
-  if (!present) return TagState.Off
-  const prefix = parseTerm(present).prefix
-  if (prefix === '-') return TagState.Exclude
-  if (prefix === '~') return TagState.Or
-  return TagState.Include
 }
 
 const groups = computed<TermGroup[]>(() => {
@@ -129,12 +112,12 @@ const groups = computed<TermGroup[]>(() => {
     buckets.get(groupKey)!.push(term)
   }
 
-  // sessionTerms 順序 = 顯示順序。entry.active 決定 state 來源：true 走 stateOf 推導、
+  // sessionTerms 順序 = 顯示順序。entry.active 決定 state 來源：true 走 termState 推導、
   // false 固定顯示 Off。Off entry 全部顯示（本 session 內手動 Off 過的 term 應該維持
   // 灰 chip 讓使用者一鍵 reactivate）
   for (const entry of props.sessionTerms) {
     if (entry.active) {
-      pushTerm(entry.positive, stateOf(entry.positive))
+      pushTerm(entry.positive, termState(entry.positive))
     } else {
       pushTerm(entry.positive, TagState.Off)
     }
@@ -181,16 +164,9 @@ const groupRows = computed<TermGroupRows[]>(() => {
   }))
 })
 
-function applyTermState(positive: string, next: TagState): void {
-  if (next === TagState.Off) dismissTerms([positive])
-  else setTermsState([positive], next)
-}
-
 // editing 時 chip 只負責被拖拽，不再切態——避免「拖之前不小心點到變 Off」
-function pressTerm(term: TermInfo, key: Selection): void {
-  if (props.editing) return
-  const next = nextTagState([term.positive], term.state, key)
-  if (next !== term.state) applyTermState(term.positive, next)
+function onPress(positive: string, key: Selection): void {
+  if (!props.editing) pressTerm(positive, key)
 }
 
 // 搜尋欄的 chip 也能刷：跟 tagging list 同一台拖曳狀態機，chip 和 rows 裡的空白處都能起筆，
@@ -205,10 +181,7 @@ function chipAt(x: number, y: number): ChipRef | null {
 
 const { onAreaMouseDown } = useDragSelect({
   chipAt,
-  applySelection: (positive, mode) => {
-    const term = termByPositive.value.get(positive)
-    if (term) pressTerm(term, mode)
-  },
+  applySelection: onPress,
   setPanelTag: (positive) => {
     const { namespace, tag } = parseTerm(positive)
     if (namespace) emit('inspect', { ns: namespace, raw: tag, nsRaw: `${namespace}:${tag}` })
@@ -259,7 +232,7 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
             :class="TERM_STATE_CLASS[term.state]"
             type="button"
             :data-term="term.positive"
-            @click="$event.detail === 0 && pressTerm(term, 'positive')"
+            @click="$event.detail === 0 && onPress(term.positive, 'positive')"
           >{{ group.key === MISC_KEY ? term.displayFull : term.displayShort }}</button>
         </DndZone>
       </div>
