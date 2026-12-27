@@ -1,4 +1,4 @@
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { computed, onScopeDispose, ref, watch, type ComputedRef, type Ref } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
 import { glanceSrc } from '@/services/appOverlays'
@@ -32,6 +32,11 @@ export function useSearchBoxPopup({ input, searchArea, enabled }: {
 
   const isInside = (path: EventTarget[]) => path.some(el =>
     el === input || (el instanceof Element && el.matches(OWN_LAYERS)))
+
+  // Chrome 點一下空的輸入框就列出以前送出過的字，畫在網頁之上，浮層蓋不過它
+  const nativeAutocomplete = input.autocomplete
+  watch(enabled, (on) => { input.autocomplete = on ? 'off' : nativeAutocomplete }, { immediate: true })
+  onScopeDispose(() => { input.autocomplete = nativeAutocomplete })
 
   // 聽 click 而不是 focus：切回視窗時瀏覽器會把焦點還給搜尋框，浮層會自己冒出來
   useEventListener(input, 'click', open)
