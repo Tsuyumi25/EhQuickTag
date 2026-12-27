@@ -183,6 +183,46 @@
     }
   }
 
+  // 三顆滑桿共用。軌道跟把手自己畫，淺色深色才會跟其他控制項同色
+  &__range {
+    width: 160px;
+    height: var(--eqt-ctrl-h);
+    margin: 0;
+    appearance: none;
+    background: none;
+    cursor: pointer;
+
+    @mixin track {
+      height: 6px;
+      border-radius: 3px;
+      background: var(--eqt-border);
+    }
+
+    @mixin thumb {
+      box-sizing: border-box;
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--eqt-bg);
+      border-radius: 50%;
+      background: var(--eqt-text);
+    }
+
+    &::-webkit-slider-runnable-track { @include track; }
+    &::-moz-range-track { @include track; }
+    &::-webkit-slider-thumb { @include thumb; appearance: none; margin-top: -6px; }
+    &::-moz-range-thumb { @include thumb; }
+
+    &:focus-visible {
+      outline: var(--eqt-border-width) solid var(--eqt-text);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
   &__input--short {
     width: 5em;
     height: var(--eqt-ctrl-h);

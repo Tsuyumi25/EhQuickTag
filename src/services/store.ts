@@ -238,6 +238,8 @@ const INITIAL_SETTINGS = {
 type Settings = typeof INITIAL_SETTINGS
 type SettingKey = keyof Settings
 
+export type { SettingKey }
+export { INITIAL_SETTINGS as DEFAULT_SETTINGS, refs as settingRefs }
 const refs = Object.fromEntries(
   Object.entries(INITIAL_SETTINGS).map(([k, v]) => [k, ref(v)]),
 ) as { [K in SettingKey]: Ref<Settings[K]> }

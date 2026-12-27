@@ -313,11 +313,10 @@ function onEditorPurge() {
 <style lang="scss">
 @use '../../styles/settings';
 
-.eqt-settings__layout {
+// 兩個 class 一起寫才壓得過 popup.scss 的寬度，它排在後面
+.eqt-popup.eqt-settings__layout {
   display: flex;
   width: clamp(44rem, 94vw, 88rem);
-  min-height: 94vh;
-  max-height: 94vh;
   // 面板內所有表單控制項的統一高度。25px 對齊原設計的中心值：全域自繪
   // checkbox 是 25px（--eqt-checkbox-size）、locale-btn 原本 padding 撐出
   // ~25px，其餘控制項向這個基準收斂

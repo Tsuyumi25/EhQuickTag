@@ -121,17 +121,6 @@ const galleryDblClickOptions = [
 
 <style lang="scss">
 .eqt-settings {
-  &__range {
-    width: 160px;
-    height: var(--eqt-ctrl-h);
-    margin: 0;
-    accent-color: var(--eqt-border);
-
-    &:disabled {
-      opacity: 0.5;
-    }
-  }
-
   // 迷你 taglist 預覽：直接複用 gallery-taglist.scss 的 chip/grid class，
   // 跟實際 gallery 同一套樣式源，不另維護一份「長得像」的複製品。
   // pointer-events 關掉——純展示，不讓 chip :hover 假裝可點

@@ -18,18 +18,26 @@ $line: var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
   }
 }
 
+@mixin tag-lifted {
+  transform: translate(calc(var(--eqt-tag-lift-x) * -1 * #{$scale}), calc(var(--eqt-tag-lift-y) * -1 * #{$scale}));
+  box-shadow: shadow(var(--eqt-tag-lift-shadow));
+}
+
+@mixin tag-sunk {
+  transform: translate(calc(var(--eqt-tag-sink-x) * #{$scale}), calc(var(--eqt-tag-sink-y) * #{$scale}));
+  box-shadow: shadow(var(--eqt-tag-sink-shadow));
+}
+
 @mixin tag-press {
   transition: var(--eqt-transition-base), transform 0.1s ease, box-shadow 0.1s ease;
 
   &:hover {
-    transform: translate(calc(var(--eqt-tag-lift-x) * -1 * #{$scale}), calc(var(--eqt-tag-lift-y) * -1 * #{$scale}));
-    box-shadow: shadow(var(--eqt-tag-lift-shadow));
+    @include tag-lifted;
   }
 
   &:active,
   &[data-pressed] {
-    transform: translate(calc(var(--eqt-tag-sink-x) * #{$scale}), calc(var(--eqt-tag-sink-y) * #{$scale}));
-    box-shadow: shadow(var(--eqt-tag-sink-shadow));
+    @include tag-sunk;
   }
 }
 
