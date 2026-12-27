@@ -58,7 +58,7 @@ const previewLines = computed(() => getDefaultLines())
           max="900"
           step="100"
           :value="fontWeight || '400'"
-          class="eqt-settings__weight-slider"
+          class="eqt-settings__range eqt-settings__weight-slider"
           @input="fontWeight = ($event.target as HTMLInputElement).value"
         />
         <span class="eqt-settings__weight-value">{{ fontWeight || '400' }}</span>
@@ -95,7 +95,6 @@ const previewLines = computed(() => getDefaultLines())
 
 .eqt-settings__weight-slider {
   flex: 1;
-  accent-color: var(--eqt-green);
 }
 
 .eqt-settings__weight-value {

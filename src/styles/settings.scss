@@ -2,8 +2,8 @@
 @use './tag-chip' as *;
 
 // 層級規則（統一制）：每個控制項必屬於一個 section、每個 section 必有
-// subtitle。層級感靠三者疊加——14px bold 標題、section 間 hairline 分隔線、
-// 間距尺度差（section 間 28px vs 行間 6px）——不再只靠字重單打。
+// subtitle。層級感靠 14px bold 標題與間距尺度差（section 間 24px vs 行間 6px）；
+// 不畫分隔線，同樣粗的線會跟控制項的框搶注意力。
 //
 // about tab 走自己的 spacing system（about__hero/about__section 用 margin-bottom
 // 串接），所以用 :not(.eqt-settings__about) 排除。
@@ -16,18 +16,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 14px 0;
-
-  &:first-child {
-    padding-top: 0;
-  }
-
-  &:last-child {
-    padding-bottom: 0;
-  }
 
   & + & {
-    border-top: var(--eqt-border-width) solid var(--eqt-border);
+    margin-top: 24px;
   }
 }
 
@@ -88,19 +79,44 @@
     font-size: var(--eqt-fs-lg);
   }
 
+  // 單選一排，長相跟樣式頁的 SettingsChoice 一樣；選項長短差很多，所以寬度照內容
   &__locale-row {
     display: flex;
-    gap: 4px;
+    align-self: flex-start;
+    justify-self: start;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--eqt-border) 24%, transparent);
   }
 
   &__locale-btn {
-    @include btn-toned;
-    height: var(--eqt-ctrl-h);
+    min-width: 64px;
+    height: 28px;
     padding: 0 10px;
+    box-sizing: border-box;
+    border: var(--eqt-border-width) solid transparent;
+    border-radius: var(--eqt-radius-md);
+    background: none;
+    color: var(--eqt-text);
+    font-size: var(--eqt-fs-md);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: var(--eqt-transition-base);
 
-    &--active {
-      background: var(--eqt-bg-active);
-      font-weight: bold;
+    &:hover {
+      background: var(--eqt-bg-hover);
+    }
+
+    &--active,
+    &--active:hover {
+      border-color: var(--eqt-text);
+      background: var(--eqt-bg);
+    }
+
+    &:focus-visible {
+      outline: var(--eqt-border-width) solid var(--eqt-text);
+      outline-offset: 1px;
     }
   }
 

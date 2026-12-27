@@ -321,6 +321,8 @@ function onEditorPurge() {
   // checkbox 是 25px（--eqt-checkbox-size）、locale-btn 原本 padding 撐出
   // ~25px，其餘控制項向這個基準收斂
   --eqt-ctrl-h: 25px;
+  // 分欄的線比控制項的框細、淡，視線先落在控制項上
+  --eqt-settings-line: 1px solid color-mix(in srgb, var(--eqt-border) 45%, transparent);
 }
 
 .eqt-settings__sidebar {
@@ -333,7 +335,7 @@ function onEditorPurge() {
   flex-shrink: 0;
   padding: 1.25rem 0.625rem;
   gap: 2px;
-  border-right: var(--eqt-border-width) solid var(--eqt-border);
+  border-right: var(--eqt-settings-line);
   background: var(--eqt-bg);
 
   .eqt-popup__title {
@@ -382,7 +384,7 @@ function onEditorPurge() {
 .eqt-settings__tab-divider {
   flex-shrink: 0;
   margin: 6px 10px;
-  border-top: var(--eqt-border-width) solid var(--eqt-border);
+  border-top: var(--eqt-settings-line);
 }
 
 // scroll 跟 padding 分屬兩個 element (跟 Radix / shadcn / MUI dialog 同 pattern)：
@@ -415,7 +417,7 @@ function onEditorPurge() {
   width: 15rem;
   flex-shrink: 0;
   padding: 1.25rem 0.75rem;
-  border-left: var(--eqt-border-width) solid var(--eqt-border);
+  border-left: var(--eqt-settings-line);
   overflow-y: auto;
 }
 

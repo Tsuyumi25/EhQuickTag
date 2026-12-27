@@ -407,7 +407,7 @@ const { onAreaMouseDown } = useDragSelect({
     gap: calc(4px * var(--eqt-tag-scale));
     height: 266px;
     padding: 8px 16px;
-    border: 1px solid color-mix(in srgb, var(--eqt-border) 45%, transparent);
+    border: var(--eqt-settings-line);
     border-radius: 6px;
     overflow: hidden auto;
     user-select: none;
