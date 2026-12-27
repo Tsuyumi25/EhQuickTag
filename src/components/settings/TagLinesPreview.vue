@@ -44,15 +44,12 @@ const { onAreaMouseDown } = useDragSelect({
   },
 })
 
-function onMouseDown(event: MouseEvent): void {
-  // 按在捲軸上時 target 是捲動容器自己；連結照瀏覽器的行為
-  if ((event.target as Element).closest('a')) return
-  onAreaMouseDown(event)
-}
+// 連結照瀏覽器的行為：左鍵開分頁、右鍵有選單
+const onLink = (event: MouseEvent) => (event.target as Element).closest('a') !== null
 </script>
 
 <template>
-  <div ref="rootEl" class="eqt-tag-lines-preview" @mousedown="onMouseDown" @contextmenu.prevent>
+  <div ref="rootEl" class="eqt-tag-lines-preview" @mousedown="!onLink($event) && onAreaMouseDown($event)" @contextmenu="!onLink($event) && $event.preventDefault()">
     <template v-for="(line, li) in lines" :key="li">
       <div
         v-if="line.kind === 'separator'"
@@ -107,7 +104,7 @@ function onMouseDown(event: MouseEvent): void {
   gap: calc(4px * var(--eqt-tag-scale));
   padding: 8px 16px;
   border: var(--eqt-settings-line);
-  border-radius: 6px;
+  border-radius: var(--eqt-radius-md);
   overflow: hidden auto;
   user-select: none;
 }

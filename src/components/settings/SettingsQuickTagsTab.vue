@@ -278,6 +278,19 @@ const previewLines = computed<Line[]>(() => {
     --eqt-tag-border: var(--eqt-border-width);
   }
 
+  // 窄的時候一格放不下放大的標籤
+  @container (width < 600px) {
+    &__grid .eqt-tag-bar__btn {
+      --eqt-tag-scale: 1;
+      --eqt-tag-h: var(--eqt-row-h);
+      --eqt-tag-border: var(--eqt-border-width);
+    }
+
+    &__row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
   .eqt-choice__option:hover .eqt-tag-bar__btn {
     @include tag-lifted;
   }
@@ -294,7 +307,7 @@ const previewLines = computed<Line[]>(() => {
     height: 36px;
 
     > span:first-child {
-      font-size: 11px;
+      font-size: var(--eqt-fs-sm);
     }
 
     > span {
