@@ -36,7 +36,23 @@ $line: var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
 }
 
 @mixin tag-press {
+  position: relative;
   transition: var(--eqt-transition-base), transform 0.1s ease, box-shadow 0.1s ease;
+
+  // 浮起或沉下去之後，原本的位置仍要算在這顆身上：游標在邊緣會變成不在按鈕上，浮起時不停抖動，
+  // 按下去的那顆收不到 click，連結就點不開
+  &:is(:hover, :active)::after {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--eqt-tag-border));
+    right: calc(-1 * var(--eqt-tag-border) - var(--eqt-tag-lift-x) * #{$scale});
+    bottom: calc(-1 * var(--eqt-tag-border) - var(--eqt-tag-lift-y) * #{$scale});
+  }
+
+  &:active::after {
+    top: calc(-1 * var(--eqt-tag-border) - (var(--eqt-tag-sink-y) + var(--eqt-tag-lift-y)) * #{$scale});
+    left: calc(-1 * var(--eqt-tag-border) - (var(--eqt-tag-sink-x) + var(--eqt-tag-lift-x)) * #{$scale});
+  }
 
   // data-held 由 useDragSelect 給：刷動時游標離開的那顆是 false，瀏覽器還當它按著
   &:hover:not(:where([data-held='false'])) {
