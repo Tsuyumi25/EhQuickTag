@@ -24,13 +24,19 @@ import { endTrail, extendTrail, startTrail } from '@/composables/paintTrailCanva
 import { dragTrailEnabled, mouseRoles } from '@/services/store'
 import type { MouseButtonName } from '@/services/mouseRoles'
 
+/** 至少沉這麼久，跟 tag-press 的 transition 一樣長：刷得快時游標幾毫秒就離開，太短看不出按了 */
+const PRESS_MS = 100
+
 const BUTTON_NAMES: Record<number, MouseButtonName> = { 0: 'left', 1: 'middle', 2: 'right' }
 
 export interface UseDragSelectOptions {
   /** viewport 座標底下的 chip ref，不在 chip 上是 null。補出來的點沒有事件，所以只能吃座標 */
   chipAt: (x: number, y: number) => ChipRef | null
-  /** 對 chip 套用 selection delta（toggle 邏輯由 caller 那邊的 setSelection 負責） */
-  applySelection: (id: string, mode: Selection) => void
+  /**
+   * 對 chip 套用 selection delta（toggle 邏輯由 caller 那邊的 setSelection 負責）。
+   * 回傳 false 代表這顆沒有這個狀態、什麼都沒改，刷過時就不沉
+   */
+  applySelection: (id: string, mode: Selection) => void | boolean
   /** chip 被選取時觸發 intro panel 顯示 */
   setPanelTag?: (id: string) => void
   /** reducer 設定。預設 dragThresholdPx=3 */
@@ -53,12 +59,42 @@ export function useDragSelect(opts: UseDragSelectOptions): {
   onAreaMouseDown: (e: MouseEvent) => void
   /** deferApply 時這趟刷到、還沒套的 chip 跟按下的動作，給 caller 畫預覽；沒開 deferApply 恆為空 */
   pending: Readonly<Ref<ReadonlyMap<string, Selection>>>
+  /**
+   * 接到 `data-held`，給用 tag-press 的 chip 畫按壓。true：正按著或剛刷到；false：滑鼠鍵還按著，
+   * 但游標已經離開。瀏覽器的 :active 從按下到放開都黏在第一顆，刷過的其他顆不會有
+   */
+  held: Readonly<Ref<ReadonlyMap<string, boolean>>>
 } {
   const dragThresholdPx = opts.config?.dragThresholdPx ?? 3
   const store = createDragSelectStore(() => ({ dragThresholdPx }))
   let lastPoint: Point | null = null
   const pending = shallowRef<ReadonlyMap<string, Selection>>(new Map())
   let scrub: { from: Point; trailing: boolean; last: string | null } | null = null
+
+  const held = shallowRef<ReadonlyMap<string, boolean>>(new Map())
+  const releaseTimers = new Map<string, ReturnType<typeof setTimeout>>()
+  let heldId: string | null = null
+  let heldSince = 0
+
+  function hold(id: string | null): void {
+    if (id === heldId) return
+    if (heldId !== null) {
+      const left = heldId
+      releaseTimers.set(left, setTimeout(() => {
+        releaseTimers.delete(left)
+        const next = new Map(held.value)
+        if (store.isIdle()) next.delete(left)
+        else next.set(left, false)
+        held.value = next
+      }, Math.max(0, heldSince + PRESS_MS - performance.now())))
+    }
+    heldId = id
+    if (id === null) return
+    clearTimeout(releaseTimers.get(id))
+    releaseTimers.delete(id)
+    heldSince = performance.now()
+    held.value = new Map(held.value).set(id, true)
+  }
 
   function scrubTo(x: number, y: number): void {
     const chip = opts.chipAt(x, y)
@@ -69,13 +105,16 @@ export function useDragSelect(opts: UseDragSelectOptions): {
 
   function dispatch(event: DragSelectEvent): void {
     const effects = store.dispatch(event)
-    const deferring = opts.deferApply && store.state().kind === 'dragging'
+    const dragging = store.state().kind === 'dragging'
+    const deferring = opts.deferApply && dragging
     for (const eff of effects) {
       if (eff.kind === 'apply') {
         if (deferring) pending.value = new Map(pending.value).set(eff.id, eff.mode)
-        else opts.applySelection(eff.id, eff.mode)
+        // 只有真的被這一趟改到的才沉；同一趟再經過不會再改，也就不再沉
+        if ((deferring || opts.applySelection(eff.id, eff.mode) !== false) && dragging) hold(eff.id)
       } else if (eff.kind === 'panelTag') opts.setPanelTag?.(eff.id)
     }
+    if (dragging && event.kind === 'mousemove' && event.chip?.id !== heldId) hold(null)
   }
 
   function flushPending(): void {
@@ -98,7 +137,10 @@ export function useDragSelect(opts: UseDragSelectOptions): {
       return
     }
     lastPoint = { x: e.clientX, y: e.clientY }
-    dispatch({ kind: 'mousedown', mode: mouseRoles.value[button], x: e.clientX, y: e.clientY, chip: opts.chipAt(e.clientX, e.clientY) })
+    const chip = opts.chipAt(e.clientX, e.clientY)
+    // 刷到一半又按另一顆鍵，這一趟照原本那顆鍵繼續
+    if (store.isIdle()) hold(chip?.id ?? null)
+    dispatch({ kind: 'mousedown', mode: mouseRoles.value[button], x: e.clientX, y: e.clientY, chip })
   }
 
   useEventListener(document, 'mousemove', (e: MouseEvent) => {
@@ -150,10 +192,15 @@ export function useDragSelect(opts: UseDragSelectOptions): {
     endTrail()
     dispatch({ kind: 'mouseup' })
     flushPending()
+    hold(null)
+    held.value = new Map([...held.value].filter(([, down]) => down))
   }, { capture: opts.takeOver })
 
   // 刷到一半按 Esc 收掉浮層或視窗，mouseup 的監聽跟著拆掉，軌跡沒人收尾會一直留在畫面上重畫
-  onScopeDispose(() => { if (!store.isIdle() || scrub) endTrail() })
+  onScopeDispose(() => {
+    if (!store.isIdle() || scrub) endTrail()
+    releaseTimers.forEach(clearTimeout)
+  })
 
   // 按在既有的文字選取上（容器之間的換行也算，畫面上看不出來），瀏覽器不發 selectstart，
   // 直接把那段選取當成拖曳來源，之後的 mousemove / mouseup 全被原生拖放吃掉。
@@ -162,5 +209,5 @@ export function useDragSelect(opts: UseDragSelectOptions): {
     if (!store.isIdle() || scrub) e.preventDefault()
   }, { capture: true })
 
-  return { onAreaMouseDown, pending }
+  return { onAreaMouseDown, pending, held }
 }

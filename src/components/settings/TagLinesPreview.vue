@@ -20,8 +20,10 @@ const identityIndex = computed(() => buildIdentityIndex(tokenize(search.value)))
 const stateOf = (button: TagButton) => getState(button.tags, identityIndex.value)
 const urlOf = (raw: string) => resolveButtonUrl(raw, followCurrentSite.value, location.origin)
 
-function press(button: TagButton, key: Selection): void {
-  search.value = setTagState(search.value, button.tags, nextTagState(button.tags, stateOf(button), key))
+function press(button: TagButton, key: Selection): boolean {
+  const before = search.value
+  search.value = setTagState(before, button.tags, nextTagState(button.tags, stateOf(button), key))
+  return search.value !== before
 }
 
 function tagButton(id: string): TagButton | null {
@@ -32,7 +34,7 @@ function tagButton(id: string): TagButton | null {
 }
 
 const rootEl = ref<HTMLElement | null>(null)
-const { onAreaMouseDown } = useDragSelect({
+const { onAreaMouseDown, held } = useDragSelect({
   chipAt: (x, y) => {
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-preview-btn]')
     const button = el && rootEl.value?.contains(el) ? tagButton(el.dataset.previewBtn!) : null
@@ -40,7 +42,7 @@ const { onAreaMouseDown } = useDragSelect({
   },
   applySelection: (id, mode) => {
     const button = tagButton(id)
-    if (button) press(button, mode)
+    return button !== null && press(button, mode)
   },
 })
 
@@ -87,6 +89,7 @@ const onLink = (event: MouseEvent) => (event.target as Element).closest('a') !==
             :class="[BUTTON_STATE_CLASS[stateOf(b)], { 'eqt-tag-bar__btn--colored': b.color || line.color }]"
             :style="b.color ? { '--line-color': b.color } : undefined"
             :data-preview-btn="`${li}:${bi}`"
+            :data-held="held.get(`${li}:${bi}`)"
             @click="$event.detail === 0 && press(b, 'positive')"
           ><span class="eqt-tag-bar__label">{{ b.label || b.tags.join(', ') || t('settings.emptyTag') }}</span></button>
         </template>

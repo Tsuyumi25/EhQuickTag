@@ -230,9 +230,9 @@ export function termState(positive: string): TagState {
   return TagState.Include
 }
 
-/** 在標籤列按鈕上按下一顆鍵 */
-export function pressButton(tags: string[], key: Selection): void {
-  press(tags, buttonState(tags), key)
+/** 在標籤列按鈕上按下一顆鍵。回傳有沒有改到：帶多個標籤的按鈕沒有排除狀態，按了不會動 */
+export function pressButton(tags: string[], key: Selection): boolean {
+  return press(tags, buttonState(tags), key)
 }
 
 /** 在單一標籤上按下一顆鍵；positive 是不帶前綴、含空格時有引號的 token */
@@ -240,11 +240,12 @@ export function pressTerm(positive: string, key: Selection): void {
   press([positive], termState(positive), key)
 }
 
-function press(positives: string[], current: TagState, key: Selection): void {
+function press(positives: string[], current: TagState, key: Selection): boolean {
   const next = nextTagState(positives, current, key)
-  if (next === current) return
+  if (next === current) return false
   if (next === TagState.Off) dismissTerms(positives)
   else emitUpdate(setTagState(getModelValue(), positives, next))
+  return true
 }
 
 // 關掉的標籤留在搜尋面板上變灰，並進歷史。只從搜尋裡拿掉的話，syncFromSearch 會把它

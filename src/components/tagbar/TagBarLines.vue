@@ -309,12 +309,12 @@ function chipAt(x: number, y: number): ChipRef | null {
   return button ? { id: `${el.dataset.li}:${el.dataset.ti}`, state: PICK_OF_STATE[buttonState(button.tags)] } : null
 }
 
-const { onAreaMouseDown } = useDragSelect({
+const { onAreaMouseDown, held } = useDragSelect({
   chipAt,
   applySelection: (id, mode) => {
     const [li, ti] = id.split(':').map(Number)
     const button = tagButtonAt(li, ti)
-    if (button) pressButton(button.tags, mode)
+    return button !== null && pressButton(button.tags, mode)
   },
 })
 
@@ -458,6 +458,7 @@ function onLinesMouseDown(event: MouseEvent) {
               type="button"
               :style="b.color ? { '--line-color': b.color } : undefined"
               :data-li="li" :data-ti="ti" data-tag-btn
+              :data-held="held.get(`${li}:${ti}`)"
               @click="editing ? emit('configure', li, ti) : $event.detail === 0 && pressButton(b.tags, 'positive')"
               @contextmenu.prevent.stop="editing && openTagMenu($event, li, ti)"
             ><span class="eqt-tag-bar__label">{{ b.label || b.tags.join(', ') }}</span></button>

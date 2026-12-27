@@ -38,12 +38,13 @@ $line: var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
 @mixin tag-press {
   transition: var(--eqt-transition-base), transform 0.1s ease, box-shadow 0.1s ease;
 
-  &:hover {
+  // data-held 由 useDragSelect 給：刷動時游標離開的那顆是 false，瀏覽器還當它按著
+  &:hover:not(:where([data-held='false'])) {
     @include tag-lifted;
   }
 
-  &:active,
-  &[data-pressed] {
+  &:is(:active, [data-pressed]):not(:where([data-held='false'])),
+  &[data-held='true'] {
     @include tag-sunk;
   }
 }
