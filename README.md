@@ -8,7 +8,7 @@ Quick tag bar
 <img width="1492" height="727" alt="Quick tag bar" src="https://github.com/user-attachments/assets/6781c71a-4f05-44d5-8d0f-2af6274214bf" />
 
 Edit mode
-<img width="1320" height="616" alt="Edit mode" src="https://github.com/user-attachments/assets/2a390df7-a2b1-45fc-83c7-b590a3cff772" />
+<img width="1320" height="616" alt="Edit mode" src="https://github.com/user-attachments/assets/f2643267-5c7e-40df-8f96-fc3508127611" />
 
 Gallery List Enhancer
 <img width="1536" height="864" alt="Gallery List Enhancer" src="https://github.com/user-attachments/assets/7727ef55-3f1c-40d7-93af-6ed968a56b22" />

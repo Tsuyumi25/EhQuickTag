@@ -10,7 +10,7 @@ E-Hentai / ExHentai 快捷標籤搜尋（自訂配置、多語搜尋）、視覺
 <img width="1492" height="727" alt="快捷標籤列" src="https://github.com/user-attachments/assets/6781c71a-4f05-44d5-8d0f-2af6274214bf" />
 
 編輯模式
-<img width="1320" height="616" alt="編輯模式" src="https://github.com/user-attachments/assets/2a390df7-a2b1-45fc-83c7-b590a3cff772" />
+<img width="1320" height="616" alt="編輯模式" src="https://github.com/user-attachments/assets/f2643267-5c7e-40df-8f96-fc3508127611" />
 
 圖庫列表強化
 <img width="1536" height="864" alt="圖庫列表強化" src="https://github.com/user-attachments/assets/7727ef55-3f1c-40d7-93af-6ed968a56b22" />
