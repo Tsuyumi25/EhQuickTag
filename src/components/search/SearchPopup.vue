@@ -351,11 +351,33 @@ function onKeydown(e: KeyboardEvent): void {
 
 .eqt-search-popup .eqt-search-popup__filter {
   flex-flow: row wrap;
-  gap: 4px;
+  gap: 4px 0;
+  // 補回第一顆往左疊的那一條框線；真的放不下折行時，每一行的左緣照樣對齊
+  padding-left: var(--eqt-border-width);
 
+  // 相鄰兩顆共用一條框線，剩下的寬度平分。內距只寫下限：英文的分類名最長，1280 寬的視窗剛好放得下一行
   .eqt-namespace-filter__button {
-    padding: 3px 10px;
+    position: relative;
+    flex: 1 1 auto;
+    margin-left: calc(-1 * var(--eqt-border-width));
+    padding: 3px 4px;
+    border-radius: 0;
     font-size: var(--eqt-fs-md);
+
+    &:first-child {
+      border-start-start-radius: var(--eqt-radius-sm);
+      border-end-start-radius: var(--eqt-radius-sm);
+    }
+
+    &:last-child {
+      border-start-end-radius: var(--eqt-radius-sm);
+      border-end-end-radius: var(--eqt-radius-sm);
+    }
+  }
+
+  // 選中的框要蓋過右邊鄰居疊上來的那一條
+  .eqt-namespace-filter__button--active {
+    z-index: 1;
   }
 }
 
