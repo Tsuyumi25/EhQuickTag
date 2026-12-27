@@ -4,7 +4,6 @@ import { GM } from '$'
 import { hasGMXHR } from '@/services/gmStorage'
 import { Star } from '@lucide/vue'
 import ContentEditable from 'vue-contenteditable'
-import { currentTagStyleClass } from '@/composables/useTagStyle'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
 import type { UrlButton } from '@/types'
 import { toAbsoluteUrl } from '@/utils/ehUrl'
@@ -92,7 +91,7 @@ function onSave() {
       <div class="eqt-popup__body">
       <div class="eqt-popup__field">
         <label class="eqt-popup__label">{{ t('urlConfig.displayName') }}</label>
-        <div class="eqt-popup__field-row" :class="currentTagStyleClass">
+        <div class="eqt-popup__field-row">
           <ContentEditable
             tag="span"
             :model-value="label"

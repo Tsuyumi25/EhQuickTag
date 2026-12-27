@@ -8,7 +8,6 @@ import { TAG_WIKI_MIRRORS, type TagWikiMirror } from '@/services/tags/tagWiki'
 import { CJK_DICT_MIRRORS, type CjkDictMirror } from '@/services/tags/cjkDict'
 import { LOCALE_TAGS_MIRRORS, type LocaleTagsMirror } from '@/services/tags/localeNames'
 import { locale, setLocale, detectLocale, t, type Locale } from '@/composables/useI18n'
-import { PRESETS_BY_ID, type TagStylePresetId } from '@/composables/useTagStyle'
 import type { Selection } from '@/services/tagPick'
 import { MOUSE_BUTTONS, type MouseRoles } from '@/services/mouseRoles'
 
@@ -34,7 +33,7 @@ export interface Profile {
 
 export type DblClickAction = 'search' | 'searchNewTab' | 'glance' | 'clearSearch' | 'toggleEdit' | 'openSearchPopup' | 'none'
 
-// --- enum-shape settings：id + i18n labelKey 物件陣列（跟 TAG_STYLE_PRESETS 同 pattern）---
+// --- enum-shape settings：id + i18n labelKey 物件陣列---
 // 一處定義同時餵 loadAllSettings 的 enum validator + SettingsPopup 的 v-for tristate UI，
 // 加第 4 個 mode 只需要 append 一個物件、validation + UI 同步生效。
 //
@@ -68,6 +67,34 @@ export const SEARCH_AREA_DISPLAYS = [
   { id: 'off', labelKey: 'settings.displayOff' },
 ] as const
 export type SearchAreaDisplay = typeof SEARCH_AREA_DISPLAYS[number]['id']
+
+export const TAG_SHAPES = [
+  { id: 'square', labelKey: 'settings.tagShapeSquare' },
+  { id: 'capsule', labelKey: 'settings.tagShapeCapsule' },
+  { id: 'pill', labelKey: 'settings.tagShapePill' },
+] as const
+export type TagShape = typeof TAG_SHAPES[number]['id']
+
+export const TAG_SHADOWS = [
+  { id: 'none', labelKey: 'settings.tagShadowNone' },
+  { id: 'bottom', labelKey: 'settings.tagShadowBottom' },
+  { id: 'corner', labelKey: 'settings.tagShadowCorner' },
+] as const
+export type TagShadow = typeof TAG_SHADOWS[number]['id']
+
+export const TAG_PRESSES = [
+  { id: 'none', labelKey: 'settings.tagPressNone' },
+  { id: 'sink', labelKey: 'settings.tagPressSink' },
+  { id: 'lift', labelKey: 'settings.tagPressLift' },
+] as const
+export type TagPress = typeof TAG_PRESSES[number]['id']
+
+// 舊版把外形、陰影、按壓綁成一個 tagStylePreset；'flat' 就是現在三項的預設值
+const LEGACY_TAG_STYLES: Record<string, { shape: TagShape, shadow: TagShadow, press: TagPress }> = {
+  '3d-border': { shape: 'square', shadow: 'bottom', press: 'lift' },
+  'offset-shadow': { shape: 'capsule', shadow: 'corner', press: 'sink' },
+  'pushable': { shape: 'capsule', shadow: 'bottom', press: 'sink' },
+}
 
 const SELECTIONS: readonly Selection[] = ['positive', 'negative', 'or']
 
@@ -110,8 +137,11 @@ const INITIAL_SETTINGS = {
   cjkDictTtlDays: 30,
   localeTagsMirror: 'jsdelivr' as LocaleTagsMirror,
   localeTagsTtlDays: 7,
-  tagStylePreset: 'flat' as TagStylePresetId,
-  // 標籤列按鈕縮放 (%)。按鈕自己的尺寸乘上倍率，不用 CSS zoom：拖曳與間隔調寬都拿滑鼠座標
+  // 標籤列、搜尋面板、瀏覽標籤共用的標籤樣式
+  tagShape: 'square' as TagShape,
+  tagShadow: 'none' as TagShadow,
+  tagPress: 'none' as TagPress,
+  // 標籤列、搜尋面板、瀏覽標籤的標籤縮放 (%)。按鈕自己的尺寸乘上倍率，不用 CSS zoom：拖曳與間隔調寬都拿滑鼠座標
   // 寫回 CSS px，套了 zoom 兩邊單位就不同
   tagBarZoom: 100,
   buttonLineTextAlign: 'left' as LineTextAlign,
@@ -228,7 +258,9 @@ export const cjkDictMirror     = refs.cjkDictMirror
 export const cjkDictTtlDays    = refs.cjkDictTtlDays
 export const localeTagsMirror  = refs.localeTagsMirror
 export const localeTagsTtlDays = refs.localeTagsTtlDays
-export const tagStylePreset    = refs.tagStylePreset
+export const tagShape          = refs.tagShape
+export const tagShadow         = refs.tagShadow
+export const tagPress          = refs.tagPress
 export const tagBarZoom        = refs.tagBarZoom
 export const buttonLineTextAlign = refs.buttonLineTextAlign
 export const separatorLineTextAlign = refs.separatorLineTextAlign
@@ -303,6 +335,9 @@ const SETTING_VALIDATORS: Partial<{ [K in SettingKey]: (v: unknown) => boolean }
   readerPanelOpacity:     v => typeof v === 'number' && Number.isFinite(v) && v >= 30 && v <= 100,
   galleryDblClickLeft:    v => GALLERY_DBL_CLICK_ACTIONS.some(a => a.id === v),
   galleryDblClickRight:   v => GALLERY_DBL_CLICK_ACTIONS.some(a => a.id === v),
+  tagShape:               v => TAG_SHAPES.some(s => s.id === v),
+  tagShadow:              v => TAG_SHADOWS.some(s => s.id === v),
+  tagPress:               v => TAG_PRESSES.some(p => p.id === v),
   tagBarZoom:             v => typeof v === 'number' && Number.isFinite(v) && v >= 50 && v <= 200,
   galleryTaglistZoom:     v => typeof v === 'number' && Number.isFinite(v) && v >= 50 && v <= 200,
   buttonLineTextAlign:    v => v === 'left' || v === 'center' || v === 'right',
@@ -635,6 +670,13 @@ export async function loadStore(): Promise<void> {
     searchPanelShowCJK?: unknown
     tagBarEnabled?: unknown
     showSearchPanel?: unknown
+    tagStylePreset?: unknown
+  }
+  const legacyStyle = LEGACY_TAG_STYLES[String(legacy.tagStylePreset)]
+  if (legacyStyle && !('tagShape' in parsed)) {
+    refs.tagShape.value = legacyStyle.shape
+    refs.tagShadow.value = legacyStyle.shadow
+    refs.tagPress.value = legacyStyle.press
   }
   // 舊版標籤列與搜尋面板各是一個開關
   if (legacy.tagBarEnabled === false && !('tagBarDisplay' in parsed)) refs.tagBarDisplay.value = 'off'
@@ -656,8 +698,6 @@ export async function loadStore(): Promise<void> {
     refs.galleryDblClickLeftNewTabActive.value = legacy.galleryNewTabActive
     refs.galleryDblClickRightNewTabActive.value = legacy.galleryNewTabActive
   }
-  // tagStylePreset 需要對「不認得的 preset id」做 fallback（其他 setting 走 strict additive）
-  if (!PRESETS_BY_ID.has(tagStylePreset.value)) tagStylePreset.value = 'flat'
   setLocale(parsed.locale ? parsed.locale as Locale : detectLocale())
 }
 

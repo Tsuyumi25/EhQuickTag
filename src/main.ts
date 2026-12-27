@@ -4,6 +4,7 @@ import { loadStore, startAutoSave, tagDbMirror, tagDbTtlDays, tagCountMirror, ta
 import { loadSessionHistory } from '@/services/search/searchSession'
 import { createAnchor } from '@/utils/createAnchor'
 import { bindFontVariables } from '@/utils/fontVariables'
+import { bindTagStyleVariables } from '@/utils/tagStyleVariables'
 import { loadTagDb } from '@/services/tags/tagDb'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 import { loadTagCount } from '@/services/tags/tagCount'
@@ -16,7 +17,6 @@ import { registerMenuCommands } from '@/services/menuCommands'
 import '@/styles/tagbar.scss'
 import '@/styles/theme.scss'
 import '@/styles/popup.scss'
-import '@/styles/tag-style.scss'
 import '@/styles/native-search-row.scss'
 import '@/styles/tag-icon.scss'
 import '@/styles/gallery-taglist.scss'
@@ -38,6 +38,7 @@ import '@/styles/toast.scss'
   const anchorScope = effectScope()
   const appContainer = anchorScope.run(() => {
     bindFontVariables(document.documentElement)
+    bindTagStyleVariables(document.documentElement)
     return createAnchor('eqt-app')
   })!
   document.body.append(appContainer)

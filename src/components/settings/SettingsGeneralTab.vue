@@ -7,7 +7,6 @@ import {
   fontFamily, fontWeight, getDefaultLines,
   buttonLineTextAlign,
 } from '@/services/store'
-import { currentTagStyleClass } from '@/composables/useTagStyle'
 import { buttonPreviewLabel } from '@/utils/buttonPreview'
 
 const localeOptions: { value: Locale; label: string }[] = [
@@ -68,7 +67,7 @@ const previewLines = computed(() => getDefaultLines())
 
     <section class="eqt-settings__section">
       <h4 class="eqt-settings__subtitle"><Eye :size="14" /> {{ t('settings.preview') }}</h4>
-      <div class="eqt-settings__font-preview" :class="currentTagStyleClass">
+      <div class="eqt-settings__font-preview">
         <template v-for="(line, li) in previewLines" :key="li">
           <div
             v-if="line.kind === 'buttons' && line.buttons.some(b => b.kind !== 'spacer')"

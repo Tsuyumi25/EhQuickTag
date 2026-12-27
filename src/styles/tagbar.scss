@@ -1,10 +1,8 @@
 @use './buttons' as *;
+@use './halo' as *;
+@use './tag-chip' as *;
 
 .eqt-tag-bar {
-  // --eqt-tag-scale 是使用者設的按鈕縮放，由 TagBar.vue 寫在 inline style。框寬取整：
-  // 瀏覽器本來就會把框線取整，照沒取整的值算選中的三角形會差一點
-  --eqt-tag-h: calc(var(--eqt-row-h) * var(--eqt-tag-scale));
-  --eqt-tag-border: max(1px, round(down, var(--eqt-border-width) * var(--eqt-tag-scale), 1px));
   position: relative;
   margin: 6px 0;
 
@@ -784,8 +782,8 @@
     box-sizing: border-box;
     height: var(--eqt-tag-h);
     padding: 0 calc(8px * var(--eqt-tag-scale));
-    border: var(--eqt-tag-border) solid var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
-    border-radius: calc(3px * var(--eqt-tag-scale));
+    border: var(--eqt-tag-border) solid;
+    @include tag-shape;
     background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
     cursor: pointer;
@@ -798,6 +796,27 @@
       flex: none;
       width: 1em;
       height: 1em;
+    }
+
+    // 編輯時按下去是要拖，不沉也不浮
+    &:not(#{&}--editing) {
+      @include tag-press;
+    }
+
+    @each $state in 'include', 'or', 'exclude' {
+      &--#{$state} {
+        @include tag-state($state);
+      }
+    }
+
+    &--exclude {
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+    }
+
+    // 有自訂顏色時，字會壓在狀態色跟右上角的三角形兩種顏色上，用圖庫頁 chip 的光暈保留對比
+    &--colored:is(#{&}--include, #{&}--or, #{&}--exclude) {
+      @include vote-halo-text;
     }
 
     &--url {

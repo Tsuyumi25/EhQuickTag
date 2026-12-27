@@ -116,6 +116,10 @@
 // Non-themed design tokens
 :root {
   --eqt-row-h: 24px;
+  // 標籤縮放之後的高度與框寬，--eqt-tag-scale 由 tagStyleVariables.ts 寫在 <html>。框寬取整：
+  // 瀏覽器本來就會把框線取整，照沒取整的值算選中的三角形會差一點
+  --eqt-tag-h: calc(var(--eqt-row-h) * var(--eqt-tag-scale));
+  --eqt-tag-border: max(1px, round(down, var(--eqt-border-width) * var(--eqt-tag-scale), 1px));
   // suggestion 列裡 name 與 fullTag 並排時的最小間距
   --eqt-suggestion-gap: 8px;
   --eqt-border-width-thin: 1px;

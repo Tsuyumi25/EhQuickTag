@@ -1,3 +1,4 @@
+@use './tag-chip' as *;
 // Popup 共用結構：overlay 黑罩、modal container、container 內常見元件
 // （field、name input、input、label、divider、actions、btn、tag-remove 等）。
 //
@@ -59,9 +60,10 @@
   &__name-input {
     display: inline-block;
     padding: 2px 8px;
-    border: var(--eqt-border-width) solid var(--line-color, var(--eqt-border));
-    border-radius: var(--eqt-radius-sm);
-    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn));
+    border: var(--eqt-border-width) solid;
+    --eqt-tag-scale: 1;
+    @include tag-shape;
+    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
     font-size: var(--eqt-fs-md);
     line-height: 1.4;
@@ -70,7 +72,6 @@
     min-width: 6em;
     white-space: nowrap;
 
-    // ::after for placeholder so pushable preset's ::before (pedestal) doesn't clash.
     // :has(> br:only-child) covers contenteditable 全選刪光後的 <br> 幽靈情況。
     &:empty::after,
     &:has(> br:only-child)::after {

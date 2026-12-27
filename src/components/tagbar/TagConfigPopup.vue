@@ -3,7 +3,6 @@ import { reactive, ref, watch, onMounted, nextTick, computed } from 'vue'
 import { ExternalLink, MousePointerClick, Star } from '@lucide/vue'
 import ContentEditable from 'vue-contenteditable'
 import SearchTermEditor from '@/components/SearchTermEditor.vue'
-import { currentTagStyleClass } from '@/composables/useTagStyle'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
 import { makeRow, type RowState } from '@/composables/useSearchTerm'
 import { readEhSearchSnapshot } from '@/composables/ehSearchSnapshot'
@@ -203,7 +202,7 @@ const simOutput = computed(() => {
       <!-- name -->
       <div class="eqt-popup__field">
         <label class="eqt-popup__label">{{ t('tagConfig.displayName') }}</label>
-        <div class="eqt-popup__field-row" :class="currentTagStyleClass">
+        <div class="eqt-popup__field-row">
           <ContentEditable
             tag="span"
             :model-value="label"

@@ -1,19 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import {
-  Eye, LayoutPanelTop, Palette, MousePointerClick, ExternalLink,
-} from '@lucide/vue'
-import { textAlignToJustify } from '@/utils/align'
-import type { LineTextAlign } from '@/types'
+import { LayoutPanelTop, MousePointerClick, ExternalLink } from '@lucide/vue'
 import { t } from '@/composables/useI18n'
 import {
-  getDefaultLines,
   dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive,
-  tagStylePreset, tagBarZoom, buttonLineTextAlign, separatorLineTextAlign, type DblClickAction,
+  type DblClickAction,
   tagBarDisplay, searchPanelDisplay, SEARCH_AREA_DISPLAYS, enableHistory, followCurrentSite,
 } from '@/services/store'
-import { TAG_STYLE_PRESETS, currentTagStyleClass } from '@/composables/useTagStyle'
-import { buttonPreviewLabel } from '@/utils/buttonPreview'
 
 const dblClickOptions = [
   { labelKey: 'settings.dblClickLeft', ref: dblClickLeft, newTabRef: dblClickLeftNewTabActive },
@@ -24,13 +16,6 @@ const displaySettings = [
   { labelKey: 'settings.tagBarDisplay', ref: tagBarDisplay },
   { labelKey: 'settings.searchPanelDisplay', ref: searchPanelDisplay },
 ]
-
-const lineAlignSettings = [
-  { labelKey: 'settings.buttonLineTextAlign', ref: buttonLineTextAlign },
-  { labelKey: 'settings.separatorLineTextAlign', ref: separatorLineTextAlign },
-]
-
-const previewLines = computed(() => getDefaultLines())
 </script>
 
 <template>
@@ -108,75 +93,6 @@ const previewLines = computed(() => getDefaultLines())
         />
         <span class="eqt-settings__label">{{ t('settings.followCurrentSite') }}</span>
       </label>
-    </section>
-
-    <section class="eqt-settings__section">
-      <h4 class="eqt-settings__subtitle"><Palette :size="14" /> {{ t('settings.tagStyle') }}</h4>
-      <div class="eqt-settings__locale-row">
-        <button
-          v-for="preset in TAG_STYLE_PRESETS"
-          :key="preset.id"
-          type="button"
-          class="eqt-settings__locale-btn"
-          :class="{ 'eqt-settings__locale-btn--active': tagStylePreset === preset.id }"
-          @click="tagStylePreset = preset.id"
-        >{{ t(preset.labelKey) }}</button>
-      </div>
-      <div class="eqt-settings__field-row">
-        <label class="eqt-settings__field-label">{{ t('settings.galleryTaglistZoom') }}</label>
-        <input
-          v-model.number="tagBarZoom"
-          class="eqt-settings__range"
-          type="range"
-          min="50"
-          max="200"
-          step="5"
-          :title="t('settings.galleryTaglistZoom')"
-        />
-        <span class="eqt-settings__label">{{ tagBarZoom }}%</span>
-      </div>
-    </section>
-
-    <section class="eqt-settings__section">
-      <h4 class="eqt-settings__subtitle"><LayoutPanelTop :size="14" /> {{ t('settings.sectionLineAlignment') }}</h4>
-      <div
-        v-for="row in lineAlignSettings"
-        :key="row.labelKey"
-        class="eqt-settings__field-row"
-      >
-        <label class="eqt-settings__field-label">{{ t(row.labelKey) }}</label>
-        <div class="eqt-settings__locale-row">
-          <button
-            v-for="align in (['left', 'center', 'right'] as LineTextAlign[])"
-            :key="align"
-            type="button"
-            class="eqt-settings__locale-btn"
-            :class="{ 'eqt-settings__locale-btn--active': row.ref.value === align }"
-            @click="row.ref.value = align"
-          >{{ t(`tagbar.separatorTextAlign_${align}`) }}</button>
-        </div>
-      </div>
-    </section>
-
-    <section class="eqt-settings__section">
-      <h4 class="eqt-settings__subtitle"><Eye :size="14" /> {{ t('settings.preview') }}</h4>
-      <div class="eqt-settings__font-preview" :class="currentTagStyleClass">
-        <template v-for="(line, li) in previewLines" :key="li">
-          <div
-            v-if="line.kind === 'buttons' && line.buttons.some(b => b.kind !== 'spacer')"
-            class="eqt-settings__preview-line"
-            :style="{ justifyContent: textAlignToJustify(line.style?.textAlign ?? buttonLineTextAlign), zoom: tagBarZoom / 100 }"
-          >
-            <template v-for="(b, ti) in line.buttons" :key="ti">
-              <span
-                v-if="b.kind !== 'spacer'"
-                class="eqt-settings__preview-tag"
-                :class="{ 'eqt-settings__preview-tag--url': b.kind === 'url' }"
-              >{{ buttonPreviewLabel(b) }}</span>
-            </template>
-          </div>
-        </template>
-      </div>
     </section>
   </div>
 </template>

@@ -1,0 +1,45 @@
+// 標籤列的按鈕、搜尋面板與瀏覽標籤的標籤共用的長相。外形、陰影、按壓是使用者選的，
+// 由 tagStyleVariables.ts 寫在 <html> 上；尺寸都乘上 --eqt-tag-scale
+$scale: var(--eqt-tag-scale);
+// 自己的顏色優先；沒有的話，選中時整顆換成狀態色
+$line: var(--line-color, var(--eqt-tag-state, var(--eqt-border)));
+
+@function shadow($times: 1) {
+  @return calc(var(--eqt-tag-shadow-x) * #{$scale} * #{$times}) calc(var(--eqt-tag-shadow-y) * #{$scale} * #{$times}) 0 0 #{$line};
+}
+
+@mixin tag-shape {
+  border-color: $line;
+  border-radius: calc(var(--eqt-tag-radius) * #{$scale});
+  box-shadow: shadow();
+
+  &#dnd-action-dragged-el {
+    box-shadow: shadow(), var(--eqt-shadow-drag);
+  }
+}
+
+@mixin tag-press {
+  transition: var(--eqt-transition-base), transform 0.1s ease, box-shadow 0.1s ease;
+
+  &:hover {
+    transform: translate(calc(var(--eqt-tag-lift-x) * -1 * #{$scale}), calc(var(--eqt-tag-lift-y) * -1 * #{$scale}));
+    box-shadow: shadow(var(--eqt-tag-lift-shadow));
+  }
+
+  &:active,
+  &[data-pressed] {
+    transform: translate(calc(var(--eqt-tag-sink-x) * #{$scale}), calc(var(--eqt-tag-sink-y) * #{$scale}));
+    box-shadow: shadow(var(--eqt-tag-sink-shadow));
+  }
+}
+
+// 選中的狀態。自己的顏色（--line-color）在右上角留一塊三角形，跟圖庫頁的 chip 一樣。
+// 自己的顏色跟狀態色都帶透明度，疊到的地方會混成別的顏色，所以框線、三角形、狀態色各佔各的
+// 位置：底色只鋪到框線內緣，三角形跟狀態色是同一條漸層的兩段
+@mixin tag-state($name) {
+  $state: color-mix(in srgb, var(--eqt-status-#{$name}) 55%, transparent);
+  // 從右上角沿 45 度量，三角形的邊長等於整顆去掉框線的高度
+  $corner: calc((var(--eqt-tag-h) - 2 * var(--eqt-tag-border)) * 0.7071);
+  --eqt-tag-state: var(--eqt-status-#{$name});
+  background: linear-gradient(225deg, var(--line-color, #{$state}) $corner, #{$state} 0) padding-box;
+}

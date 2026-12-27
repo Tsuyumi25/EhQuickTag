@@ -397,7 +397,8 @@ function onKeydown(e: KeyboardEvent): void {
 }
 
 .eqt-search-popup__chips {
-  padding: 6px 4px 2px;
+  // 底下要放得下最大縮放時的陰影
+  padding: 6px 4px;
 }
 
 .eqt-search-popup .eqt-search-popup__actions {

@@ -17,7 +17,6 @@ import { openSettings, openSearchPopup, openGlance } from '@/services/appOverlay
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { recordSubmitAndFlush } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
-import { currentTagStyleClass } from '@/composables/useTagStyle'
 import { useTagButtonEditor } from '@/composables/useTagButtonEditor'
 import { useEhFormHost, useEhTagBarHost } from '@/composables/useEhFormHost'
 import { useSearchBoxPopup } from '@/composables/useSearchBoxPopup'
@@ -194,10 +193,7 @@ const dragToolNames = computed(() => [
   <div
     ref="barEl"
     class="eqt-tag-bar"
-    :class="[currentTagStyleClass, {
-      'eqt-tag-bar--popup-only': tagBarDisplay !== 'always' && searchPanelDisplay !== 'always',
-    }]"
-    :style="{ '--eqt-tag-scale': tagBarZoom / 100 }"
+    :class="{ 'eqt-tag-bar--popup-only': tagBarDisplay !== 'always' && searchPanelDisplay !== 'always' }"
     data-eqt-dnd-root
     @dblclick="onBarDblClick"
     @contextmenu.capture="preventNativeContextMenuWhileEditing"
@@ -251,7 +247,9 @@ const dragToolNames = computed(() => [
           </button>
           <TagNameModeToggle class="eqt-tag-bar__search-area-corner-btn" />
         </div>
+        <!-- 換行點照量到的字寬算，縮放一變就整個重量 -->
         <SearchPanel
+          :key="tagBarZoom"
           :editing="editing && tagBarDisplay !== 'off'"
           @add-to-search="openSearchPopup"
           @search="search('search')"

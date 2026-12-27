@@ -241,6 +241,8 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
 </template>
 
 <style lang="scss">
+@use '../../styles/tag-chip' as *;
+
 // .eqt-search-panel-rows 預設自帶 grid（SearchPopup 場景：獨立工作區視窗）。
 // flat 模式（SearchPanel 場景）改 display: contents，把 row 攤到 caller 的
 // outer grid，namespace label 跟 history label 跨 row 共用 column 自動對齊
@@ -251,7 +253,7 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
   display: grid;
   grid-template-columns: auto 1fr;
   column-gap: 8px;
-  row-gap: 4px;
+  row-gap: calc(4px * var(--eqt-tag-scale));
   align-items: start;
 }
 
@@ -265,8 +267,8 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
 
 .eqt-search-panel__label {
   color: var(--eqt-text-hint);
-  font-size: 12px;
-  line-height: var(--eqt-row-h);
+  font-size: calc(12px * var(--eqt-tag-scale));
+  line-height: var(--eqt-tag-h);
   text-align: right;
   white-space: nowrap;
   user-select: none;
@@ -275,8 +277,8 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
 .eqt-search-panel__cells {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-height: var(--eqt-row-h);
+  gap: calc(4px * var(--eqt-tag-scale));
+  min-height: var(--eqt-tag-h);
   // grid 1fr 預設 minmax(auto, 1fr)，auto = min-content。row 是 flex-wrap: nowrap
   // 容器、min-content = 該 row 所有 item 寬度總和。沒這條的話 chunk 還沒跑或算
   // 偏小時，1fr 欄會被某一 row 的 min-content 撐到大於可用寬度，整列從 panel
@@ -292,64 +294,37 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 4px;
+  gap: calc(4px * var(--eqt-tag-scale));
 }
 
-// term 視覺：跟 TagBar __btn 同色系（Off 灰、Include 綠、Or 黃、Exclude 紅）。
+// term 視覺：跟 TagBar __btn 同一套（Off 灰、Include 綠、Or 黃、Exclude 紅）。
 // 左右鍵切態，沒有 × 移除按鈕——term 本身就是 button，Off 變灰留在原位
 .eqt-search-panel__button {
   display: inline-flex;
   align-items: center;
   box-sizing: border-box;
-  height: var(--eqt-row-h);
-  padding: 0 8px;
-  border: var(--eqt-border-width) solid var(--eqt-border);
-  border-radius: 3px;
+  height: var(--eqt-tag-h);
+  padding: 0 calc(8px * var(--eqt-tag-scale));
+  border: var(--eqt-tag-border) solid;
   background: var(--eqt-bg-btn);
   color: var(--eqt-text);
   cursor: pointer;
-  font-size: 12px;
+  font-size: calc(12px * var(--eqt-tag-scale));
   line-height: 1.4;
   white-space: nowrap;
   user-select: none;
-  transition: var(--eqt-transition-base);
+  @include tag-shape;
+  @include tag-press;
 
-  &:hover {
-    background: var(--eqt-bg-hover);
-  }
-
-  &--include {
-    background: color-mix(in srgb, var(--eqt-status-include) 55%, transparent);
-    border-color: var(--eqt-status-include);
-
-    &:hover {
-      background: color-mix(in srgb, var(--eqt-status-include) 70%, transparent);
-    }
-  }
-
-  &--or {
-    background: color-mix(in srgb, var(--eqt-status-or) 55%, transparent);
-    border-color: var(--eqt-status-or);
-
-    &:hover {
-      background: color-mix(in srgb, var(--eqt-status-or) 70%, transparent);
-    }
-  }
-
-  &--exclude {
-    background: color-mix(in srgb, var(--eqt-status-exclude) 55%, transparent);
-    border-color: var(--eqt-status-exclude);
-
-    &:hover {
-      background: color-mix(in srgb, var(--eqt-status-exclude) 70%, transparent);
+  @each $state in 'include', 'or', 'exclude' {
+    &--#{$state} {
+      @include tag-state($state);
     }
   }
 
   // 歷史 ghost term：透明度 + hint 灰色傳達「不在搜尋裡，點一下加回」。
-  // padding 維持 0 8px（base 已對稱、沒 × 不用偏心）
   &--ghost {
     opacity: 0.55;
-    border-color: var(--eqt-border);
     background: transparent;
     color: var(--eqt-text-hint);
 

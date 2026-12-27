@@ -224,7 +224,7 @@ function historyClass(positive: string): string {
   display: grid;
   grid-template-columns: auto 1fr;
   column-gap: 8px;
-  row-gap: 4px;
+  row-gap: calc(4px * var(--eqt-tag-scale));
   align-items: start;
 }
 

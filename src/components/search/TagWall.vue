@@ -6,7 +6,7 @@ import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { t } from '@/composables/useI18n'
 import { TERM_STATE_CLASS } from '@/components/search/SearchTermRows.vue'
 import { PICK_OF_STATE } from '@/services/search/tagState'
-import { searchPanelShowRaw } from '@/services/store'
+import { searchPanelShowRaw, tagBarZoom } from '@/services/store'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import type { Selection } from '@/services/tagPick'
 import type { TagEntry } from '@/services/tags/tagDb'
@@ -26,10 +26,13 @@ const emit = defineEmits<{
   inspect: [entry: TagEntry]
 }>()
 
-const GAP = 4
-const CHIP_HEIGHT = 22
-const CHIP_PADDING = 7
-const CHIP_BORDER = 2
+// 設定視窗不會跟瀏覽標籤同時開著，打開時讀一次就好
+const scale = tagBarZoom.value / 100
+const GAP = 4 * scale
+const CHIP_HEIGHT = 22 * scale
+const CHIP_PADDING = 7 * scale
+// 跟 --eqt-tag-border 一樣取整
+const CHIP_BORDER = Math.max(1, Math.floor(2 * scale))
 const HEAD_HEIGHT = 24
 const PADDING_BOTTOM = 8
 // 字寬加總跟實際排版的誤差，每排右邊留這麼多
@@ -46,9 +49,8 @@ function nameOf(entry: TagEntry): string {
 function chipStyle(entry: TagEntry): CSSProperties | undefined {
   const style = props.styleOf(entry)
   if (!style) return undefined
-  return props.stateOf(entry) === TagState.Off
-    ? style
-    : { 'borderColor': style.borderColor, '--line-color': style.borderColor }
+  const line = { '--line-color': style.borderColor }
+  return props.stateOf(entry) === TagState.Off ? { ...style, ...line } : line
 }
 
 const wallEl = ref<HTMLElement | null>(null)
@@ -197,10 +199,17 @@ const { onAreaMouseDown } = useDragSelect({
   },
 })
 
+// Firefox 的 mousedown 被 preventDefault 之後不會有 :active，按下的樣子自己標
+const pressedIdx = ref(-1)
+useEventListener(window, 'mouseup', () => { pressedIdx.value = -1 }, { capture: true })
+
 function onMousedown(e: MouseEvent): void {
   // 按在捲軸上時 target 是捲動容器自己，攔掉就拖不動捲軸
   if (e.target === wallEl.value) return
+  // 焦點留在搜尋框，點完可以接著打字
   e.preventDefault()
+  const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-index]')
+  if (e.button === 0 && chip) pressedIdx.value = Number(chip.dataset.index)
   onAreaMouseDown(e)
 }
 </script>
@@ -212,9 +221,9 @@ function onMousedown(e: MouseEvent): void {
     :style="{
       '--wall-gap': GAP + 'px',
       '--wall-head': HEAD_HEIGHT + 'px',
-      '--wall-chip': CHIP_HEIGHT + 'px',
       '--wall-chip-padding': CHIP_PADDING + 'px',
-      '--wall-chip-border': CHIP_BORDER + 'px',
+      '--eqt-tag-h': CHIP_HEIGHT + 'px',
+      '--eqt-tag-border': CHIP_BORDER + 'px',
       paddingBottom: PADDING_BOTTOM + 'px',
     }"
     @mousedown="onMousedown"
@@ -238,6 +247,7 @@ function onMousedown(e: MouseEvent): void {
             :style="chipStyle(entry)"
             :title="entry.fullTag"
             :data-index="row.from + i"
+            :data-pressed="row.from + i === pressedIdx || undefined"
             :data-tag="entry.fullTag"
           >{{ nameOf(entry) }}</button>
         </div>
@@ -248,7 +258,6 @@ function onMousedown(e: MouseEvent): void {
 
 <style lang="scss">
 @use '../../styles/halo' as *;
-@use '../../styles/tag-state' as *;
 
 .eqt-tag-wall {
   // 釘住的分類名要蓋得住底下的標籤，不能用半透明的底色
@@ -258,7 +267,7 @@ function onMousedown(e: MouseEvent): void {
   padding: 0 8px;
   border-radius: var(--eqt-radius-md);
   background: var(--wall-bg);
-  font-size: var(--eqt-fs-md);
+  font-size: calc(12px * var(--eqt-tag-scale));
 
   &__canvas {
     position: relative;
@@ -298,37 +307,19 @@ function onMousedown(e: MouseEvent): void {
     flex: 0 1 auto;
     min-width: 0;
     overflow: hidden;
-    height: var(--wall-chip);
     margin: 0;
     padding: 0 var(--wall-chip-padding);
-    border-width: var(--wall-chip-border);
     font: inherit;
     line-height: 1;
   }
 
-  // 配色跟標籤列的按鈕一樣：滑過不變色；選中時，有 My Tags 顏色的只換中間的底色，其他整顆換成狀態色
-  .eqt-tag-wall__chip {
-    border-color: var(--eqt-border);
-
-    &,
-    &:hover {
-      background: var(--eqt-bg-btn);
-    }
-
-    @each $state in 'include', 'or', 'exclude' {
-      &.eqt-search-panel__button--#{$state} {
-        border-color: var(--eqt-status-#{$state});
-
-        &.eqt-tag-wall__chip--colored {
-          @include vote-halo-text;
-        }
-
-        &,
-        &:hover {
-          @include tag-state-fill(var(--eqt-status-#{$state}), var(--wall-chip), var(--wall-chip-border));
-        }
-      }
-    }
+  // 有 My Tags 顏色的，選中後字會壓在兩種顏色上
+  .eqt-tag-wall__chip--colored:is(
+    .eqt-search-panel__button--include,
+    .eqt-search-panel__button--or,
+    .eqt-search-panel__button--exclude
+  ) {
+    @include vote-halo-text;
   }
 
   .eqt-tag-wall__chip--active {

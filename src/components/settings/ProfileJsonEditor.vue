@@ -6,7 +6,6 @@ import type { Line } from '@/types'
 import { buttonLineTextAlign, isValidLine } from '@/services/store'
 import { textAlignToJustify } from '@/utils/align'
 import { t } from '@/composables/useI18n'
-import { currentTagStyleClass } from '@/composables/useTagStyle'
 import { buttonPreviewLabel } from '@/utils/buttonPreview'
 import { downloadJson } from '@/utils/downloadJson'
 
@@ -103,7 +102,6 @@ function onEditorExport() {
     <div
       v-if="view === 'preview' && editorPreview"
       class="eqt-settings__font-preview eqt-json-editor__preview"
-      :class="currentTagStyleClass"
     >
       <template v-for="(line, li) in editorPreview" :key="li">
         <div

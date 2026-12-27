@@ -1,4 +1,5 @@
 @use './buttons' as *;
+@use './tag-chip' as *;
 
 // 層級規則（統一制）：每個控制項必屬於一個 section、每個 section 必有
 // subtitle。層級感靠三者疊加——14px bold 標題、section 間 hairline 分隔線、
@@ -267,8 +268,9 @@
     display: inline-flex;
     align-items: center;
     padding: 2px 8px;
-    border: var(--eqt-border-width) solid var(--eqt-border);
-    border-radius: 3px;
+    border: var(--eqt-border-width) solid;
+    --eqt-tag-scale: 1;
+    @include tag-shape;
     font-size: 12px;
     line-height: 1.4;
     color: var(--eqt-text);
