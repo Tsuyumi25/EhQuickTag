@@ -29,7 +29,11 @@ export default {
   // 搜尋表單底下的結果列表跟這支無關，藏起來讓畫面只剩標籤列。
   // Browse tags 一打開是全站最熱門的標籤，切到 Parody 之前的那一下把其他命名空間打碼
   css: `.ido > :not(#toppane) { visibility: hidden }
-    .eqt-tag-wall__chip:not([data-tag^="parody:"]) { filter: blur(6px) }`,
+    .eqt-tag-wall__chip:not([data-tag^="parody:"]) { filter: blur(6px) }
+    .eqt-tag-wall__chip { --line-color: initial !important }
+    .eqt-tag-wall__chip:not(.eqt-search-panel__button--include) {
+      border-color: var(--eqt-border) !important; background: var(--eqt-bg-btn) !important; color: var(--eqt-text) !important;
+    }`,
 
   async ready({ page }) {
     await page.locator('.eqt-tag-bar__btn').first().waitFor()
