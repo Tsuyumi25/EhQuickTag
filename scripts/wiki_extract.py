@@ -79,6 +79,32 @@ def strip_comments(root: etree._Element) -> None:
     etree.strip_elements(root, etree.Comment, with_tail=False)
 
 
+PARSOID_ATTRS = ('about', 'resource', 'loading')
+
+
+def unwrap_parsoid(root: etree._Element) -> None:
+    """MediaWiki 1.47 起頁面由 Parsoid 產生，還原成舊的樣子：後面的切分只看最外層元素，
+    <ul> 改寫成 <dl> 也只認沒有屬性的 <ul>。要在 class 和 typeof 被清掉之前跑。"""
+    for el in list(root.iter('link', 'meta')):
+        el.drop_tree()
+    for el in list(root.iter('section', 'div', 'span')):
+        if el.tag == 'section' or 'mw-heading' in el.classes:
+            el.drop_tag()
+        elif 'mw:Transclusion' in el.get('typeof', '') and not len(el) and not (el.text or '').strip():
+            el.drop_tree()  # 只用來標記模板從哪裡開始
+    for el in root.iter():
+        for attr in PARSOID_ATTRS:
+            el.attrib.pop(attr, None)
+        if el.get('id', '').startswith('mw'):
+            del el.attrib['id']
+        if 'rel' in el.attrib:
+            rel = [token for token in el.get('rel').split() if not token.startswith('mw:')]
+            if rel:
+                el.set('rel', ' '.join(rel))
+            else:
+                del el.attrib['rel']
+
+
 # ── Split logic ──
 
 def split_children_by_hr(container: etree._Element) -> list[list[etree._Element]]:
@@ -273,6 +299,7 @@ def extract_one(html: str) -> list[dict] | None:
 
     # 1. Global cleanup (DOM level)
     strip_comments(body)
+    unwrap_parsoid(body)
     strip_noise_attrs(body)
     body.make_links_absolute(EHWIKI_BASE)
 
