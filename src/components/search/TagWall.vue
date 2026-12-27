@@ -11,6 +11,7 @@ import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import type { Selection } from '@/services/tagPick'
 import type { TagEntry } from '@/services/tags/tagDb'
 import { TagState } from '@/types'
+import { tagBorderWidth } from '@/utils/tagStyleVariables'
 
 const props = defineProps<{
   /** 同一個 namespace 的要排在一起，每段開頭會放分類名 */
@@ -31,8 +32,7 @@ const scale = tagBarZoom.value / 100
 const GAP = 4 * scale
 const CHIP_HEIGHT = 22 * scale
 const CHIP_PADDING = 7 * scale
-// 跟 --eqt-tag-border 一樣取整
-const CHIP_BORDER = Math.max(1, Math.floor(2 * scale))
+const CHIP_BORDER = tagBorderWidth(tagBarZoom.value)
 const HEAD_HEIGHT = 24
 const PADDING_BOTTOM = 8
 // 字寬加總跟實際排版的誤差，每排右邊留這麼多

@@ -314,6 +314,7 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
   white-space: nowrap;
   user-select: none;
   @include tag-shape;
+  @include tag-hover;
   @include tag-press;
 
   @each $state in 'include', 'or', 'exclude' {

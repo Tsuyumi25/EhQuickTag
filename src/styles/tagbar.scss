@@ -798,6 +798,8 @@
       height: 1em;
     }
 
+    @include tag-hover;
+
     // 編輯時按下去是要拖，不沉也不浮
     &:not(#{&}--editing) {
       @include tag-press;
