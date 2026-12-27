@@ -4,13 +4,6 @@
   position: relative;
   margin: 6px 0;
 
-  // 強制 include 走 status 綠色：把 --include-base 設成 status-include，
-  // tag-style.scss mixin 的 var(--include-base, var(--line-color, ...)) 就會
-  // resolve 到綠色，line-color 對 include 狀態的影響被「關掉」。
-  &--accent-on-include {
-    --include-base: var(--eqt-status-include);
-  }
-
   &__overlay {
     position: absolute;
     inset: 0;
@@ -783,7 +776,7 @@
     padding: 0 8px;
     border: var(--eqt-border-width) solid var(--line-color, var(--eqt-border));
     border-radius: 3px;
-    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn));
+    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
     cursor: pointer;
     font-size: 12px;
@@ -791,20 +784,12 @@
     user-select: none;
     transition: var(--eqt-transition-base);
 
-    &:hover {
-      background: var(--eqt-bg-hover);
-    }
-
     &--url {
       text-decoration: none;
     }
 
     &--editing {
       cursor: grab;
-
-      &:hover {
-        background: var(--eqt-bg-hover);
-      }
     }
 
     &--ghost {

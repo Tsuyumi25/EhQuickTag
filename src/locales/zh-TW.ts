@@ -307,7 +307,6 @@ export default {
   'settings.tagStyle3dBorder': '下方陰影',
   'settings.tagStyleOffsetShadow': '右下陰影',
   'settings.tagStylePushable': '立體按壓',
-  'settings.useAccentOnInclude': '選中按鈕一律顯示綠色',
   'settings.profilesTitle': '標籤組',
   'settings.activeBadge': '目前',
   'settings.moveToTrash': '移入垃圾桶',

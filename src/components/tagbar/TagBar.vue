@@ -12,7 +12,7 @@ import UrlConfigPopup from './UrlConfigPopup.vue'
 import SearchControls from '@/components/search/SearchControls.vue'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 import type { Line, SpacerButton } from '@/types'
-import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, useAccentOnInclude, tagBarDisplay, searchPanelDisplay, separatorLineTextAlign, searchPanelShowRaw, searchPanelTitleCase, type DblClickAction } from '@/services/store'
+import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, tagBarDisplay, searchPanelDisplay, separatorLineTextAlign, searchPanelShowRaw, searchPanelTitleCase, type DblClickAction } from '@/services/store'
 import { openSettings, openSearchPopup, openGlance } from '@/services/appOverlays'
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { recordSubmitAndFlush } from '@/services/search/searchSession'
@@ -195,7 +195,6 @@ const dragToolNames = computed(() => [
     ref="barEl"
     class="eqt-tag-bar"
     :class="[currentTagStyleClass, {
-      'eqt-tag-bar--accent-on-include': useAccentOnInclude,
       'eqt-tag-bar--popup-only': tagBarDisplay !== 'always' && searchPanelDisplay !== 'always',
     }]"
     data-eqt-dnd-root

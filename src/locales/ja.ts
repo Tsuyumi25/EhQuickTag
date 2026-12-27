@@ -307,7 +307,6 @@ export default {
   'settings.tagStyle3dBorder': '下シャドウ',
   'settings.tagStyleOffsetShadow': '右下シャドウ',
   'settings.tagStylePushable': 'プッシュ 3D',
-  'settings.useAccentOnInclude': '選択中のボタンを常にアクセントグリーンで表示',
   'settings.profilesTitle': 'プロファイル',
   'settings.activeBadge': '使用中',
   'settings.moveToTrash': 'ゴミ箱に移動',

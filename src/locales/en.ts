@@ -307,7 +307,6 @@ export default {
   'settings.tagStyle3dBorder': 'Bottom shadow',
   'settings.tagStyleOffsetShadow': 'Bottom-right shadow',
   'settings.tagStylePushable': 'Pushable 3D',
-  'settings.useAccentOnInclude': 'Always use accent green for active buttons',
   'settings.profilesTitle': 'Profiles',
   'settings.activeBadge': 'Active',
   'settings.moveToTrash': 'Move to trash',

@@ -307,7 +307,6 @@ export default {
   'settings.tagStyle3dBorder': '하단 그림자',
   'settings.tagStyleOffsetShadow': '우측 하단 그림자',
   'settings.tagStylePushable': '눌리는 3D',
-  'settings.useAccentOnInclude': '활성 버튼에 항상 강조 녹색 사용',
   'settings.profilesTitle': '프로필',
   'settings.activeBadge': '사용 중',
   'settings.moveToTrash': '휴지통으로 이동',

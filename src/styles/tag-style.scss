@@ -1,39 +1,41 @@
-// --include-base 預設 fallback 到 line-color（自定義色覆蓋 status 綠色，
-// 現有行為）。設了 useAccentOnInclude 的 modifier class 會把這個 var 強制
-// 設成 status 綠色，讓 line-color 對 include 狀態的影響「被關掉」。
-@mixin tag-state-modifiers {
-  &.eqt-tag-bar__btn--include {
-    background: color-mix(in srgb, var(--include-base, var(--line-color, var(--eqt-status-include))) 55%, transparent);
+@use 'halo' as *;
 
-    &:hover {
-      background: color-mix(in srgb, var(--include-base, var(--line-color, var(--eqt-status-include))) 70%, transparent);
-    }
+// 選中時換成狀態色，自訂顏色在右上角留一塊三角形，跟圖庫頁的 chip 一樣。
+// 自訂顏色跟狀態色都帶透明度，疊到的地方會混成別的顏色，所以框線、三角形、狀態色各佔各的
+// 位置：底色只鋪到框線內緣，三角形跟狀態色是同一條漸層的兩段。$under 是整顆按鈕後面的顏色
+@mixin tag-state-background($color, $under) {
+  $state: color-mix(in srgb, #{$color} 55%, transparent);
+  // 從右上角沿 45 度量，三角形的邊長等於按鈕去掉框線的高度
+  $corner: calc((var(--eqt-row-h) - 2 * var(--eqt-border-width)) * 0.7071);
+  background: linear-gradient(225deg, var(--line-color, #{$state}) $corner, #{$state} 0) padding-box, $under;
+}
+
+@mixin tag-state-modifiers($under: transparent) {
+  &.eqt-tag-bar__btn--include {
+    @include tag-state-background(var(--eqt-status-include), $under);
   }
 
   &.eqt-tag-bar__btn--or {
-    background: color-mix(in srgb, var(--eqt-status-or) 55%, transparent);
-
-    &:hover {
-      background: color-mix(in srgb, var(--eqt-status-or) 70%, transparent);
-    }
+    @include tag-state-background(var(--eqt-status-or), $under);
   }
 
   &.eqt-tag-bar__btn--exclude {
-    background: color-mix(in srgb, var(--eqt-status-exclude) 55%, transparent);
+    @include tag-state-background(var(--eqt-status-exclude), $under);
     text-decoration: line-through;
     text-decoration-thickness: 2px;
-
-    &:hover {
-      background: color-mix(in srgb, var(--eqt-status-exclude) 70%, transparent);
-    }
   }
 }
 
 // Apply baseline status colors to all tag buttons regardless of preset.
 // Each preset scope below also @includes the mixin so its higher specificity
-// wins over the preset's own default :hover background.
+// wins over the preset's own default background.
 .eqt-tag-bar__btn {
   @include tag-state-modifiers;
+
+  // 字會壓在狀態色跟三角形的自訂顏色上，用圖庫頁 chip 的光暈保留對比
+  &:is(.eqt-tag-bar__btn--include, .eqt-tag-bar__btn--or, .eqt-tag-bar__btn--exclude) {
+    @include vote-halo-text;
+  }
 }
 
 // 三個 preset 都套用到同一組 target：TagBar 主按鈕、Settings 預覽 tag、Popup
@@ -50,14 +52,13 @@
   :is(.eqt-tag-bar__btn, .eqt-settings__preview-tag, .eqt-popup__name-input) {
     border-color: var(--line-color, var(--eqt-border));
     box-shadow: 0 2px 0 0 var(--line-color, var(--eqt-border));
-    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn));
+    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
     transition: var(--eqt-transition-base), transform 0.1s ease, box-shadow 0.1s ease;
   }
 
   .eqt-tag-bar__btn {
     &:hover {
-      background: var(--eqt-bg-hover);
       transform: translateY(-1px);
       box-shadow: 0 3px 0 0 var(--line-color, var(--eqt-border));
     }
@@ -73,7 +74,6 @@
       transition: var(--eqt-transition-base);
 
       &:hover {
-        background: var(--eqt-bg-hover);
         transform: none;
         box-shadow: 0 2px 0 0 var(--line-color, var(--eqt-border));
       }
@@ -95,7 +95,10 @@
   :is(.eqt-tag-bar__btn, .eqt-settings__preview-tag, .eqt-popup__name-input) {
     position: relative;
     border-color: var(--line-color, var(--eqt-border));
-    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn));
+    // 底座整塊墊在按鈕後面，半透明的框線與底色會透出它；先用頁面底色擋住
+    background:
+      linear-gradient(color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) 0 100%) padding-box,
+      var(--eqt-bg);
     color: var(--eqt-text);
     border-radius: 0.5em;
     transform-style: preserve-3d;
@@ -118,7 +121,6 @@
 
   .eqt-tag-bar__btn {
     &:hover {
-      background: var(--eqt-bg-hover);
       transform: translate(0, 0.1em);
 
       &::before {
@@ -127,7 +129,6 @@
     }
 
     &:active {
-      background: var(--eqt-bg-hover);
       transform: translate(0, 0.3em);
 
       &::before {
@@ -135,13 +136,12 @@
       }
     }
 
-    @include tag-state-modifiers;
+    @include tag-state-modifiers(var(--eqt-bg));
 
     &.eqt-tag-bar__btn--editing {
       transition: var(--eqt-transition-base);
 
       &:hover {
-        background: var(--eqt-bg-hover);
         transform: none;
 
         &::before {
@@ -164,7 +164,7 @@
 .eqt-tag-style-offset {
   :is(.eqt-tag-bar__btn, .eqt-settings__preview-tag, .eqt-popup__name-input) {
     border-color: var(--line-color, var(--eqt-border));
-    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn));
+    background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
     border-radius: 5px;
     box-shadow: 1.5px 1.5px 0 0 var(--line-color, var(--eqt-border));
@@ -172,10 +172,6 @@
   }
 
   .eqt-tag-bar__btn {
-    &:hover {
-      background: var(--eqt-bg-hover);
-    }
-
     &:active {
       transform: translate(1.5px, 1.5px);
       box-shadow: 0 0 0 0 transparent;
@@ -187,7 +183,6 @@
       transition: var(--eqt-transition-base);
 
       &:hover {
-        background: var(--eqt-bg-hover);
         transform: none;
         box-shadow: 1.5px 1.5px 0 0 var(--line-color, var(--eqt-border));
       }

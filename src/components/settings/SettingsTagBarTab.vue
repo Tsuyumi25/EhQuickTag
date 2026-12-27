@@ -9,7 +9,7 @@ import { t } from '@/composables/useI18n'
 import {
   getDefaultLines,
   dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive,
-  tagStylePreset, buttonLineTextAlign, separatorLineTextAlign, useAccentOnInclude, type DblClickAction,
+  tagStylePreset, buttonLineTextAlign, separatorLineTextAlign, type DblClickAction,
   tagBarDisplay, searchPanelDisplay, SEARCH_AREA_DISPLAYS, enableHistory, followCurrentSite,
 } from '@/services/store'
 import { TAG_STYLE_PRESETS, currentTagStyleClass } from '@/composables/useTagStyle'
@@ -122,15 +122,6 @@ const previewLines = computed(() => getDefaultLines())
           @click="tagStylePreset = preset.id"
         >{{ t(preset.labelKey) }}</button>
       </div>
-
-      <label class="eqt-settings__row">
-        <input
-          type="checkbox"
-          :checked="useAccentOnInclude"
-          @change="useAccentOnInclude = ($event.target as HTMLInputElement).checked"
-        />
-        <span class="eqt-settings__label">{{ t('settings.useAccentOnInclude') }}</span>
-      </label>
     </section>
 
     <section class="eqt-settings__section">
