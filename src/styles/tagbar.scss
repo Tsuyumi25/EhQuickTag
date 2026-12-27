@@ -254,13 +254,8 @@
       border-left: var(--eqt-border-width) solid var(--eqt-border);
     }
 
-    &:hover:not(:disabled) {
+    &:hover {
       background: var(--eqt-bg-btn-hover);
-    }
-
-    &:disabled {
-      color: var(--eqt-text-hint);
-      cursor: default;
     }
   }
 
