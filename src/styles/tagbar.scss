@@ -265,6 +265,7 @@
     line-height: 1;
 
     > span {
+      @include btn-label;
       grid-area: 1 / 1;
     }
   }
@@ -402,12 +403,12 @@
     border-radius: var(--eqt-radius-sm);
   }
 
-  // 標籤按鈕、右下 ctrl 區與工具箱共用
+  // 標籤按鈕、右下 ctrl 區、工具箱與搜尋面板的標題共用
   &__label {
     @include btn-label;
   }
 
-  // 底下那一排的高度，要跟標籤按鈕一樣
+  // 底下那一排跟 100% 的標籤按鈕一樣高，不跟著標籤縮放
   &__line-add,
   &__item-add,
   &__ctrl-split,
@@ -668,15 +669,21 @@
     display: flex;
     align-items: stretch;
     gap: 4px;
+    height: calc(var(--eqt-row-h) - 2px);
     margin-top: 6px;
   }
 
+  &__profile-label {
+    @include btn-label-ellipsis;
+  }
 
   &__profile-nav {
     flex: 2;
     display: flex;
     align-items: center;
     justify-content: center;
+    box-sizing: border-box;
+    min-width: 0;
     padding: 0 6px;
     border: var(--eqt-border-width) solid var(--eqt-border);
     border-radius: 3px;
@@ -685,13 +692,9 @@
     cursor: pointer;
     font-size: 11px;
     line-height: 1.4;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 
-    &--prev,
-    &--next {
-      text-align: center;
+    > svg {
+      flex: none;
     }
 
     &:hover:not(:disabled) {
@@ -707,14 +710,18 @@
   &__profile-split {
     flex: 5;
     position: relative;
+    box-sizing: border-box;
     border: var(--eqt-border-width) solid var(--eqt-border);
     border-radius: 3px;
     min-width: 0;
   }
 
   &__profile-split-name {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     width: 100%;
+    height: 100%;
     padding: 0;
     border: none;
     background: var(--eqt-bg-btn);
@@ -723,11 +730,6 @@
     font-size: 13px;
     font-weight: bold;
     line-height: 1.4;
-    text-align: center;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 
     &:hover {
       background: var(--eqt-bg-hover);

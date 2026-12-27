@@ -169,6 +169,15 @@
   text-box: trim-both cap alphabetic;
 }
 
+// 放不下就截斷的文字。只裁左右：字的下伸部會凸出裁過的外層，上下也裁會削掉 g、y 的尾巴
+@mixin btn-label-ellipsis {
+  @include btn-label;
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 // ── 停用只淡內容：框線與底色保持實心 ──
 // 上下相連、共用一條框線的按鈕，整顆 opacity 會讓同一圈外框一截淡一截實。
 // 疊在其他 btn-* mixin 之後 @include，蓋掉 btn-base 的整顆 opacity

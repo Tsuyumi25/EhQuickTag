@@ -42,13 +42,13 @@ function togglePicked(): void {
       :class="{ 'eqt-namespace-filter__button--active': picked }"
       :title="t('nsFilter.picked', { n: String(pickedCount) })"
       @click="togglePicked"
-    >{{ t('nsFilter.picked', { n: String(pickedCount) }) }}</button>
+    ><span class="eqt-namespace-filter__label">{{ t('nsFilter.picked', { n: String(pickedCount) }) }}</span></button>
     <button
       type="button"
       class="eqt-namespace-filter__button"
       :class="{ 'eqt-namespace-filter__button--active': modelValue === null && !picked }"
       @click="showAll"
-    >{{ t('nsFilter.all') }}</button>
+    ><span class="eqt-namespace-filter__label">{{ t('nsFilter.all') }}</span></button>
     <button
       v-if="pickedLabel"
       type="button"
@@ -56,7 +56,7 @@ function togglePicked(): void {
       :class="{ 'eqt-namespace-filter__button--active': picked }"
       :title="pickedLabel"
       @click="togglePicked"
-    >{{ pickedLabel }}</button>
+    ><span class="eqt-namespace-filter__label">{{ pickedLabel }}</span></button>
     <button
       v-for="namespace in namespaces"
       :key="namespace"
@@ -65,7 +65,7 @@ function togglePicked(): void {
       :class="{ 'eqt-namespace-filter__button--active': modelValue === namespace && !picked }"
       :title="t('ns.' + namespace)"
       @click="toggle(namespace)"
-    >{{ t('ns.' + namespace) }}</button>
+    ><span class="eqt-namespace-filter__label">{{ t('ns.' + namespace) }}</span></button>
   </aside>
 </template>
 
@@ -81,17 +81,21 @@ function togglePicked(): void {
 
   &__button {
     @include btn-toned;
-    overflow: hidden;
-    padding: calc(var(--eqt-checkbox-size) / 12) calc(var(--eqt-checkbox-size) / 4);
+    box-sizing: border-box;
+    height: var(--eqt-row-h);
+    // 直排放不下時先縮矮，縮到這裡字還看得清楚，再不夠才捲動
+    min-height: calc(var(--eqt-row-h) * 0.75);
+    padding: 0 calc(var(--eqt-checkbox-size) / 4);
     font-size: var(--eqt-fs-sm);
-    text-align: center;
-    text-overflow: ellipsis;
-    white-space: nowrap;
 
     &--active {
       border-color: var(--eqt-text);
       background: var(--eqt-bg-active);
     }
+  }
+
+  &__label {
+    @include btn-label-ellipsis;
   }
 }
 </style>

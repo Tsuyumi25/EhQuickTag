@@ -175,7 +175,7 @@ function historyClass(positive: string): string {
       ref="historyContainerRef"
       class="eqt-search-panel__row"
     >
-      <div class="eqt-search-panel__label">{{ t('tagbar.history') }}:</div>
+      <div class="eqt-search-panel__label"><span class="eqt-search-panel__button-label">{{ t('tagbar.history') }}:</span></div>
       <div class="eqt-search-panel__cells" @mousedown="onHistoryCellsMouseDown" @contextmenu.prevent>
         <DndZone
           v-for="(row, rowIdx) in historyRows"
@@ -198,7 +198,7 @@ function historyClass(positive: string): string {
             type="button"
             :data-history="item.positive"
             @click="$event.detail === 0 && pressHistory(item.positive, 'positive')"
-          >{{ item.display }}</button>
+          ><span class="eqt-search-panel__button-label">{{ item.display }}</span></button>
         </DndZone>
       </div>
     </div>

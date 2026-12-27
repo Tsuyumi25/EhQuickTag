@@ -19,6 +19,8 @@ function toggle(): void {
 </template>
 
 <style lang="scss">
+@use '../../styles/buttons' as *;
+
 .eqt-tag-name-toggle {
   display: inline-grid;
   place-items: center;
@@ -26,6 +28,7 @@ function toggle(): void {
   white-space: nowrap;
 
   > span {
+    @include btn-label;
     grid-area: 1 / 1;
   }
 }

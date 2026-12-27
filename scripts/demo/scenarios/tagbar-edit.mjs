@@ -72,7 +72,7 @@ export default {
     // 選條件：標籤列點語言，Browse tags 從 Parody 挑一個，都不用打字
     await actor.click(btn('Chinese'), { hold: 500 })
     await actor.click('.eqt-search-controls__add', { hold: 500 })
-    await actor.click('.eqt-namespace-filter__button:text-is("Parody")', { hold: 600 })
+    await actor.click('.eqt-namespace-filter__button:has(:text-is("Parody"))', { hold: 600 })
     await actor.click(PARODY, { hold: 700 })
     await actor.click('.eqt-search-popup__close', { hold: 500 })
 

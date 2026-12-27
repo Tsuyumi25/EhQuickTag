@@ -210,7 +210,7 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
       :key="group.key ?? '__misc__'"
       class="eqt-search-panel__row"
     >
-      <div class="eqt-search-panel__label">{{ group.label }}:</div>
+      <div class="eqt-search-panel__label"><span class="eqt-search-panel__button-label">{{ group.label }}:</span></div>
       <div class="eqt-search-panel__cells">
         <DndZone
           v-for="(row, rowIdx) in group.rows"
@@ -233,7 +233,7 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
             type="button"
             :data-term="term.positive"
             @click="$event.detail === 0 && onPress(term.positive, 'positive')"
-          >{{ group.key === MISC_KEY ? term.displayFull : term.displayShort }}</button>
+          ><span class="eqt-search-panel__button-label">{{ group.key === MISC_KEY ? term.displayFull : term.displayShort }}</span></button>
         </DndZone>
       </div>
     </div>
@@ -241,6 +241,7 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
 </template>
 
 <style lang="scss">
+@use '../../styles/buttons' as *;
 @use '../../styles/tag-chip' as *;
 
 // .eqt-search-panel-rows 預設自帶 grid（SearchPopup 場景：獨立工作區視窗）。
@@ -266,10 +267,13 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
 }
 
 .eqt-search-panel__label {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: var(--eqt-tag-h);
   color: var(--eqt-text-hint);
   font-size: calc(12px * var(--eqt-tag-scale));
-  line-height: var(--eqt-tag-h);
-  text-align: right;
+  line-height: 1.4;
   white-space: nowrap;
   user-select: none;
 }
@@ -341,6 +345,10 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
   &--ghost-drag {
     opacity: 0.4;
   }
+}
+
+.eqt-search-panel__button-label {
+  @include btn-label;
 }
 
 // editing 時 chip 變 grab cursor 暗示可拖入。click handler 還在，

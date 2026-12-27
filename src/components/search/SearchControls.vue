@@ -63,7 +63,7 @@ function onSearchAuxClick(e: MouseEvent): void {
         type="button"
         data-testid="clear-history"
         @click="clearHistory"
-      ><BrushCleaning aria-hidden="true" /><span>{{ t('tagbar.clearHistory') }}</span></button>
+      ><BrushCleaning aria-hidden="true" /><span class="eqt-search-controls__label">{{ t('tagbar.clearHistory') }}</span></button>
     </div>
     <button
       v-if="showAddToSearch"
@@ -80,7 +80,7 @@ function onSearchAuxClick(e: MouseEvent): void {
         data-testid="clear-search"
         :title="t('tagbar.clearSearch')"
         @click="clearSearch"
-      ><X aria-hidden="true" /><span>{{ t('tagbar.clear') }}</span></button>
+      ><X aria-hidden="true" /><span class="eqt-search-controls__label">{{ t('tagbar.clear') }}</span></button>
       <div v-if="showSearch" class="eqt-search-controls__split">
         <a
           class="eqt-search-controls__split-btn"
@@ -93,7 +93,7 @@ function onSearchAuxClick(e: MouseEvent): void {
           @mousedown="refreshHref"
           @click="onSearchClick"
           @auxclick="onSearchAuxClick"
-        ><Search aria-hidden="true" /><span>{{ t('tagbar.search') }}</span></a>
+        ><Search aria-hidden="true" /><span class="eqt-search-controls__label">{{ t('tagbar.search') }}</span></a>
         <button
           v-if="showGlance"
           class="eqt-search-controls__split-btn eqt-search-controls__split-btn--icon"
@@ -146,11 +146,17 @@ function onSearchAuxClick(e: MouseEvent): void {
 }
 
 .eqt-search-controls__add-icon {
+  @include btn-label;
   font-size: 22px;
 }
 
 .eqt-search-controls__add-label {
+  @include btn-label;
   font-size: 12px;
+}
+
+.eqt-search-controls__label {
+  @include btn-label;
 }
 
 // 文字按鈕：跟 __add 同高，寬度跟著圖示 + 文字 + 水平 padding

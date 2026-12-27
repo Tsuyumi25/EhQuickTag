@@ -219,7 +219,7 @@ function onMousedown(e: MouseEvent): void {
             :data-index="row.from + i"
             :data-pressed="row.from + i === pressedIdx || undefined"
             :data-tag="entry.fullTag"
-          >{{ nameOf(entry) }}</button>
+          ><span class="eqt-search-panel__button-label">{{ nameOf(entry) }}</span></button>
         </div>
       </template>
     </div>

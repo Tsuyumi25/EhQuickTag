@@ -228,7 +228,7 @@ const dragToolNames = computed(() => [
       />
 
       <div v-if="zone.panel" class="eqt-tag-bar__search-area">
-        <span class="eqt-tag-bar__search-area-label">{{ t('tagbar.searchPanel') }}</span>
+        <span class="eqt-tag-bar__search-area-label"><span class="eqt-tag-bar__label">{{ t('tagbar.searchPanel') }}</span></span>
         <!-- 原文狀態顯示的是搜尋語法本身，大小寫不能動，大小寫切換跟著收起；它在靠右那排的左端，
              收起時語言切換留在原位。兩種字疊在同一格，切換時寬度不跳 -->
         <div class="eqt-tag-bar__search-area-corner">

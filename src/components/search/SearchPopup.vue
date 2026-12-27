@@ -360,7 +360,8 @@ function onKeydown(e: KeyboardEvent): void {
     position: relative;
     flex: 1 1 auto;
     margin-left: calc(-1 * var(--eqt-border-width));
-    padding: 3px 4px;
+    height: calc(var(--eqt-row-h) + 4px);
+    padding: 0 4px;
     border-radius: 0;
     font-size: var(--eqt-fs-md);
 

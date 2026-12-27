@@ -65,7 +65,7 @@ function finishRenameOrCreate() {
       type="button"
       :disabled="activeProfileIdx === 0 && !onCreationPage"
       @click="onPrev"
-    >{{ onCreationPage ? profileName : prevProfileName }} <ChevronLeft :size="12" /></button>
+    ><span class="eqt-tag-bar__profile-label">{{ onCreationPage ? profileName : prevProfileName }}</span><ChevronLeft :size="12" /></button>
     <input
       v-if="renamingProfile"
       ref="renameInput"
@@ -80,7 +80,7 @@ function finishRenameOrCreate() {
         class="eqt-tag-bar__profile-split-name"
         type="button"
         @click="startRenameOrCreate"
-      >{{ onCreationPage ? t('tagbar.newProfile') : profileName }}</button>
+      ><span class="eqt-tag-bar__profile-label">{{ onCreationPage ? t('tagbar.newProfile') : profileName }}</span></button>
       <button
         class="eqt-tag-bar__profile-split-delete"
         :class="{ 'eqt-tag-bar__profile-split-delete--hidden': !editing || onCreationPage }"
@@ -95,6 +95,6 @@ function finishRenameOrCreate() {
       type="button"
       :disabled="onCreationPage"
       @click="onNext"
-    ><ChevronRight :size="12" /> {{ onCreationPage ? '' : nextProfileName }}</button>
+    ><ChevronRight :size="12" /><span class="eqt-tag-bar__profile-label">{{ onCreationPage ? '' : nextProfileName }}</span></button>
   </div>
 </template>
