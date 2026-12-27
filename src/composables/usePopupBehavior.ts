@@ -1,5 +1,6 @@
 import { provide, type Ref } from 'vue'
 import { onClickOutside, useScrollLock, useEventListener } from '@vueuse/core'
+import { glanceSrc } from '@/services/appOverlays'
 import { confirmRequest } from '@/services/confirmDialog'
 import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
 
@@ -29,9 +30,11 @@ export function usePopupBehavior(options: {
     }
   })
 
-  // 確認框開著時，點它、按 Esc 都是在回答它，不是要關掉底下這個 popup
+  // 確認框或預覽框疊在上面時，點它、按 Esc 都是在操作它，不是要關掉底下這個 popup
+  const covered = () => !!(confirmRequest.value || glanceSrc.value)
+
   onClickOutside(options.popupEl, () => {
-    if (!confirmRequest.value) options.onClose()
+    if (!covered()) options.onClose()
   }, {
     ignore: ignoreList,
   })
@@ -39,7 +42,7 @@ export function usePopupBehavior(options: {
   useScrollLock(document.body, true)
 
   useEventListener(document, 'keydown', (e: KeyboardEvent) => {
-    if (confirmRequest.value) return
+    if (covered()) return
     if (e.key === 'Escape') {
       // 標記這次 Esc 已經用掉：底下還開著的規則頁在 window 上聽 Esc，沒標記會跟著一起關
       e.preventDefault()

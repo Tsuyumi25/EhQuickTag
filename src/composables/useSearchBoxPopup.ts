@@ -1,6 +1,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
+import { glanceSrc } from '@/services/appOverlays'
 import { confirmRequest } from '@/services/confirmDialog'
 
 const TEXT_FIELD = 'input, textarea, select, [contenteditable]'
@@ -50,7 +51,7 @@ export function useSearchBoxPopup({ input, searchArea, enabled }: {
   })
 
   useEventListener(window, 'keydown', (event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || confirmRequest.value || !visible.value) return
+    if (event.key !== 'Escape' || event.defaultPrevented || confirmRequest.value || glanceSrc.value || !visible.value) return
     if (event.target !== input && (event.target as Element).closest?.(TEXT_FIELD)) return
     event.preventDefault()
     opened.value = false

@@ -8,8 +8,8 @@ import { t } from '@/composables/useI18n'
 import { openGlance } from '@/services/appOverlays'
 
 // 共用 controls：clearHistory / addToSearch / clearSearch / search。
-// caller 用 prop 控制顯示哪些——SearchPopup 只要 clearSearch + search（不要 addToSearch
-// 因為自己就是 add 模式、不要 clearHistory 因為 popup 內沒 history 視覺呈現）。
+// caller 用 prop 控制顯示哪些——SearchPopup 不要 addToSearch（自己就是 add 模式）、
+// 不要 clearHistory（popup 內沒 history 視覺呈現）。
 defineProps<{
   showClearHistory?: boolean
   showAddToSearch?: boolean
@@ -81,28 +81,29 @@ function onSearchAuxClick(e: MouseEvent): void {
         :title="t('tagbar.clearSearch')"
         @click="clearSearch"
       ><X aria-hidden="true" /><span>{{ t('tagbar.clear') }}</span></button>
-      <a
-        v-if="showSearch"
-        class="eqt-search-controls__text-btn"
-        data-testid="search-submit"
-        :href="searchHref"
-        :target="pageSearch.inPlace ? undefined : '_blank'"
-        rel="noopener"
-        @mouseenter="refreshHref"
-        @focus="refreshHref"
-        @mousedown="refreshHref"
-        @click="onSearchClick"
-        @auxclick="onSearchAuxClick"
-      ><Search aria-hidden="true" /><span>{{ t('tagbar.search') }}</span></a>
-      <button
-        v-if="showGlance"
-        class="eqt-search-controls__text-btn eqt-search-controls__text-btn--icon"
-        type="button"
-        data-testid="search-glance"
-        :title="t('gallery.glanceHint')"
-        :aria-label="t('gallery.glanceHint')"
-        @click="onGlance"
-      ><Eye aria-hidden="true" /></button>
+      <div v-if="showSearch" class="eqt-search-controls__split">
+        <a
+          class="eqt-search-controls__split-btn"
+          data-testid="search-submit"
+          :href="searchHref"
+          :target="pageSearch.inPlace ? undefined : '_blank'"
+          rel="noopener"
+          @mouseenter="refreshHref"
+          @focus="refreshHref"
+          @mousedown="refreshHref"
+          @click="onSearchClick"
+          @auxclick="onSearchAuxClick"
+        ><Search aria-hidden="true" /><span>{{ t('tagbar.search') }}</span></a>
+        <button
+          v-if="showGlance"
+          class="eqt-search-controls__split-btn eqt-search-controls__split-btn--icon"
+          type="button"
+          data-testid="search-glance"
+          :title="t('gallery.glanceHint')"
+          :aria-label="t('gallery.glanceHint')"
+          @click="onGlance"
+        ><Eye aria-hidden="true" /></button>
+      </div>
     </div>
   </div>
 </template>
@@ -117,6 +118,7 @@ function onSearchAuxClick(e: MouseEvent): void {
   align-items: center;
   justify-content: space-between;
   gap: 4px;
+  --controls-height: 36px;
 }
 
 .eqt-search-controls__group {
@@ -137,7 +139,7 @@ function onSearchAuxClick(e: MouseEvent): void {
   @include btn-toned;
   flex: 1;
   gap: 6px;
-  height: 36px;
+  height: var(--controls-height);
   padding: 0 10px;
   line-height: 1;
   white-space: nowrap;
@@ -154,7 +156,30 @@ function onSearchAuxClick(e: MouseEvent): void {
 // 文字按鈕：跟 __add 同高，寬度跟著圖示 + 文字 + 水平 padding
 .eqt-search-controls__text-btn {
   @include btn-toned;
-  height: 36px;
+  height: var(--controls-height);
+}
+
+// 搜尋跟預覽是同一件事的兩種看法，共用一個外框，圖庫頁的動作列也是這樣放
+.eqt-search-controls__split {
+  @include btn-split-group;
+  box-sizing: border-box;
+  height: var(--controls-height);
+  background: var(--eqt-bg-btn);
+}
+
+.eqt-search-controls__split-btn {
+  @include btn-split-item;
+  color: var(--eqt-text);
+
+  // 外框的 overflow: hidden 會把畫在外側的預設 outline 裁掉，改成往內縮一個框寬
+  &:focus-visible {
+    outline: var(--eqt-border-width) solid var(--eqt-text);
+    outline-offset: calc(-1 * var(--eqt-border-width));
+  }
+}
+
+.eqt-search-controls__text-btn,
+.eqt-search-controls__split-btn {
   padding: 0 10px;
   line-height: 1;
   white-space: nowrap;
@@ -165,10 +190,9 @@ function onSearchAuxClick(e: MouseEvent): void {
     height: var(--eqt-fs-md);
     flex-shrink: 0;
   }
+}
 
-  &--icon {
-    width: 36px;
-    padding: 0;
-  }
+.eqt-search-controls__split-btn--icon {
+  padding: 0 8px;
 }
 </style>

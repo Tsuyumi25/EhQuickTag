@@ -4,6 +4,7 @@ import { X } from '@lucide/vue'
 import { loadTagDb, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
 import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, type DblClickAction } from '@/services/store'
 import { openGlance } from '@/services/appOverlays'
+import { inGlanceFrame } from '@/utils/glanceFrame'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
@@ -180,9 +181,7 @@ async function execBgDblClick(action: DblClickAction, newTabActive?: boolean): P
   if (action === 'clearSearch') {
     emit('update:modelValue', '')
   } else if (action === 'glance') {
-    // 預覽框蓋上來時點到的地方都在 popup 外面，本來就會把 popup 關掉；直接先關，讓預覽接手
     openGlance(pageSearch.href())
-    emit('close')
   } else {
     await recordSubmitAndFlush()
     // 同 TagBar：旗標只跟 searchNewTab 走，其他 action 不帶
@@ -290,6 +289,7 @@ function onKeydown(e: KeyboardEvent): void {
         class="eqt-search-popup__actions"
         show-clear-search
         show-search
+        :show-glance="!inGlanceFrame"
         @search="emit('search', 'search')"
       />
       <div class="eqt-search-popup__intro">
@@ -405,10 +405,7 @@ function onKeydown(e: KeyboardEvent): void {
 .eqt-search-popup .eqt-search-popup__actions {
   flex: none;
   justify-content: flex-end;
-
-  .eqt-search-controls__text-btn {
-    height: 30px;
-  }
+  --controls-height: 30px;
 }
 
 .eqt-search-popup__intro {
