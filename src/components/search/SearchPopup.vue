@@ -20,6 +20,7 @@ import TagIntroPanel from '@/components/TagIntroPanel.vue'
 import TagNameModeToggle from './TagNameModeToggle.vue'
 import TagWall from './TagWall.vue'
 import { createIntroPanel } from '@/composables/useIntroPanel'
+import { useMyTagsEntries } from '@/composables/useMyTagsEntries'
 import { useMyTagsPalette } from '@/composables/useMyTagsPalette'
 import { useMyTagsColors } from '@/composables/useMyTagsColors'
 import { TagState } from '@/types'
@@ -87,10 +88,13 @@ const { dbReady, suggestions: found } = useTagSuggestions({
   emptyFallback: () => fallbackEntries.value,
 })
 
+const onlyColored = ref(false)
+const coloredEntries = useMyTagsEntries(() => query.value, () => selectedNs.value)
+
 // 標籤牆照 namespace 分段，同一類要排在一起，上下鍵才會照畫面順序走
 const suggestions = computed(() => {
   const groups = new Map<string, TagEntry[]>()
-  for (const entry of found.value) {
+  for (const entry of onlyColored.value ? coloredEntries.value : found.value) {
     const group = groups.get(entry.ns)
     if (group) group.push(entry)
     else groups.set(entry.ns, [entry])
@@ -167,7 +171,7 @@ const BG_DBL_ALLOWED: ReadonlySet<DblClickAction> = new Set<DblClickAction>([
 ])
 
 const INTERACTIVE_SELECTOR =
-  'button, a, input, select, textarea, [contenteditable], .eqt-search-panel__button, .eqt-intro-panel'
+  'button, a, input, label, select, textarea, [contenteditable], .eqt-search-panel__button, .eqt-intro-panel'
 
 function isInteractive(e: MouseEvent): boolean {
   return !!(e.target as HTMLElement).closest(INTERACTIVE_SELECTOR)
@@ -251,6 +255,11 @@ function onKeydown(e: KeyboardEvent): void {
           autocomplete="off"
           spellcheck="false"
         />
+        <label class="eqt-search-popup__only-colored">
+          <!-- 勾完接著打字縮小範圍，焦點還給輸入框 -->
+          <input v-model="onlyColored" type="checkbox" :disabled="!palette" @change="inputEl?.focus()" />
+          {{ t('rulePage.onlyMyTagsColored') }}
+        </label>
         <TagNameModeToggle class="eqt-search-popup__names" />
         <button
           class="eqt-search-popup__close"
@@ -339,6 +348,27 @@ function onKeydown(e: KeyboardEvent): void {
   // 旁邊的按鈕跟它齊高
   ~ * {
     height: 34px;
+  }
+}
+
+.eqt-search-popup__only-colored {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 6px;
+  font-size: var(--eqt-fs-md);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+
+  > input {
+    margin: 0;
+  }
+
+  &:has(> :disabled) {
+    opacity: 0.5;
+    cursor: default;
   }
 }
 

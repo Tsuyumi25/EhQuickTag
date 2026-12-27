@@ -9,6 +9,7 @@ import { RANGE_FIELD_ICONS } from './rangeFieldIcons'
 import { RULE_CONDITIONS_GROUP } from './ruleDrag'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { useMyTagsColors } from '@/composables/useMyTagsColors'
+import { useMyTagsEntries } from '@/composables/useMyTagsEntries'
 import { useMyTagsPalette } from '@/composables/useMyTagsPalette'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { t } from '@/composables/useI18n'
@@ -52,15 +53,8 @@ const chipStyle = useMyTagsColors()
 const { translatedName, tagNameLang } = useDisplayConfig()
 const showMaterials = computed(() => materialsOnly.value || namespace.value === null)
 
-// 只看有 My Tags 顏色的標籤：清單換成 My Tags 本身，照 My Tags 的順序，查詢字串只做包含比對
 const onlyColored = ref(false)
-const coloredEntries = computed(() => {
-  void tagDbVersion.value
-  const needle = query.value.trim().toLowerCase()
-  return Object.keys(palette.value ?? {}).map(entryForTag).filter(entry =>
-    (!namespace.value || entry.ns === namespace.value)
-    && (!needle || entry.fullTag.includes(needle) || entry.rawLow.includes(needle) || entry.nameLow.includes(needle) || entry.localNameLow.includes(needle)))
-})
+const coloredEntries = useMyTagsEntries(() => query.value, () => namespace.value)
 const shown = computed(() => {
   if (materialsOnly.value) return []
   return onlyColored.value ? coloredEntries.value : suggestions.value
