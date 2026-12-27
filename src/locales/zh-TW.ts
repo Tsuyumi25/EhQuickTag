@@ -199,7 +199,7 @@ export default {
   'tagbar.addUrl': '新增網址',
   'tagbar.browseTag': '瀏覽標籤',
   'tagbar.miscRow': '其他',
-  'tagbar.searchPanel': 'EhQuickTag 搜索欄',
+  'tagbar.searchPanel': 'EhQuickTag 搜尋面板',
   'tagbar.history': '歷史',
   'tagbar.clearHistory': '清除歷史',
   'tagbar.toggleLang': '切換譯名 / 原文',
