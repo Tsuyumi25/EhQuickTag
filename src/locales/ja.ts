@@ -304,6 +304,7 @@ export default {
   'settings.separatorLineTextAlign': '区切り線',
   'settings.sectionLineAlignment': 'デフォルト配置',
   'settings.tagStyleFlat': 'デフォルト',
+  'settings.tagStyleCapsule': 'カプセル',
   'settings.tagStyle3dBorder': '下シャドウ',
   'settings.tagStyleOffsetShadow': '右下シャドウ',
   'settings.tagStylePushable': 'プッシュ 3D',

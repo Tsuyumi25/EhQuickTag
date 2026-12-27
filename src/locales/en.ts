@@ -304,6 +304,7 @@ export default {
   'settings.separatorLineTextAlign': 'Separators',
   'settings.sectionLineAlignment': 'Default alignment',
   'settings.tagStyleFlat': 'Default',
+  'settings.tagStyleCapsule': 'Capsule',
   'settings.tagStyle3dBorder': 'Bottom shadow',
   'settings.tagStyleOffsetShadow': 'Bottom-right shadow',
   'settings.tagStylePushable': 'Pushable 3D',

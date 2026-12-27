@@ -304,6 +304,7 @@ export default {
   'settings.separatorLineTextAlign': '구분선',
   'settings.sectionLineAlignment': '기본 정렬',
   'settings.tagStyleFlat': '기본',
+  'settings.tagStyleCapsule': '캡슐',
   'settings.tagStyle3dBorder': '하단 그림자',
   'settings.tagStyleOffsetShadow': '우측 하단 그림자',
   'settings.tagStylePushable': '눌리는 3D',

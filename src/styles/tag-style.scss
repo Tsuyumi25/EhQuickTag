@@ -38,7 +38,7 @@
   }
 }
 
-// 三個 preset 都套用到同一組 target：TagBar 主按鈕、Settings 預覽 tag、Popup
+// 每個 preset 都套用到同一組 target：TagBar 主按鈕、Settings 預覽 tag、Popup
 // 名稱輸入框。透過 `:is(...)` 收斂 selector list，避免每個 preset 重抄一遍。
 // :is() 特異性等於 list 內最高，三個都是 (0,1,0)，所以總合 (0,2,0) 跟原本相同。
 //
@@ -46,6 +46,13 @@
 // 兩者對 .eqt-popup__name-input 都產生 (0,2,0) 規則，靠 source order 決定誰勝
 // 出——preset 必須在後才能蓋過 popup.scss 的 base 樣式。
 // 若未來改變 import 順序，preset 視覺會悄悄失效。
+
+// Capsule preset：圖庫頁 chip 的圓角，大小跟預設一樣
+.eqt-tag-style-capsule {
+  :is(.eqt-tag-bar__btn, .eqt-settings__preview-tag, .eqt-popup__name-input) {
+    border-radius: 5px;
+  }
+}
 
 // 3D border preset: vertical hard shadow + lift on hover
 .eqt-tag-style-3d {

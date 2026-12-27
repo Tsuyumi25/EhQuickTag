@@ -304,6 +304,7 @@ export default {
   'settings.separatorLineTextAlign': '分隔线',
   'settings.sectionLineAlignment': '默认对齐',
   'settings.tagStyleFlat': '默认',
+  'settings.tagStyleCapsule': '胶囊',
   'settings.tagStyle3dBorder': '下方阴影',
   'settings.tagStyleOffsetShadow': '右下阴影',
   'settings.tagStylePushable': '立体按压',
