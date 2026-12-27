@@ -83,26 +83,26 @@ const { onAreaMouseDown } = useDragSelect({
 </script>
 
 <template>
-  <div class="eqt-settings__tab-content eqt-style-tab">
-    <div class="eqt-style-tab__columns">
-      <div class="eqt-style-tab__column">
-        <section class="eqt-style-tab__group">
+  <div class="eqt-settings__tab-content eqt-quick-tags-tab">
+    <div class="eqt-quick-tags-tab__columns">
+      <div class="eqt-quick-tags-tab__column">
+        <section class="eqt-quick-tags-tab__group">
           <h4 class="eqt-settings__subtitle">
             <Palette :size="14" /> {{ t('settings.tagStyle') }}
-            <button type="button" class="eqt-style-tab__reset" :disabled="styleReset.disabled.value" @click="styleReset.toggle">
+            <button type="button" class="eqt-quick-tags-tab__reset" :disabled="styleReset.disabled.value" @click="styleReset.toggle">
               {{ t(styleReset.canUndo.value ? 'settings.undoReset' : 'settings.resetTitle') }}
             </button>
           </h4>
           <!-- 每一格就是那個外形加那個陰影，跟著目前的按壓與縮放 -->
-          <div class="eqt-style-tab__looks">
-            <div class="eqt-style-tab__shapes">
-              <span v-for="shape in TAG_SHAPES" :key="shape.id" :class="{ 'eqt-style-tab__name--on': tagShape === shape.id }">{{ t(shape.labelKey) }}</span>
+          <div class="eqt-quick-tags-tab__looks">
+            <div class="eqt-quick-tags-tab__shapes">
+              <span v-for="shape in TAG_SHAPES" :key="shape.id" :class="{ 'eqt-quick-tags-tab__name--on': tagShape === shape.id }">{{ t(shape.labelKey) }}</span>
             </div>
-            <div class="eqt-style-tab__shadows">
-              <span v-for="shadow in TAG_SHADOWS" :key="shadow.id" :class="{ 'eqt-style-tab__name--on': tagShadow === shadow.id }">{{ t(shadow.labelKey) }}</span>
+            <div class="eqt-quick-tags-tab__shadows">
+              <span v-for="shadow in TAG_SHADOWS" :key="shadow.id" :class="{ 'eqt-quick-tags-tab__name--on': tagShadow === shadow.id }">{{ t(shadow.labelKey) }}</span>
             </div>
             <div
-              class="eqt-choice eqt-style-tab__grid"
+              class="eqt-choice eqt-quick-tags-tab__grid"
               role="group"
               :aria-label="t('settings.tagStyle')"
               :style="{
@@ -126,15 +126,15 @@ const { onAreaMouseDown } = useDragSelect({
               </template>
             </div>
           </div>
-          <div class="eqt-style-tab__row">
+          <div class="eqt-quick-tags-tab__row">
             <span>{{ t('settings.tagPress') }}</span>
             <SettingsChoice v-slot="{ option }" v-model="tagPress" :label="t('settings.tagPress')" :options="PRESS_IDS">
               <span class="eqt-tag-bar__btn" :style="tagStyleVariables(tagShape, tagShadow, option)">{{ t(PRESS_LABEL_KEYS[option]) }}</span>
             </SettingsChoice>
           </div>
-          <div class="eqt-style-tab__row">
+          <div class="eqt-quick-tags-tab__row">
             <span>{{ t('settings.galleryTaglistZoom') }}</span>
-            <div class="eqt-style-tab__zoom">
+            <div class="eqt-quick-tags-tab__zoom">
               <span aria-hidden="true">A</span>
               <input
                 v-model.number="tagBarZoom"
@@ -151,27 +151,27 @@ const { onAreaMouseDown } = useDragSelect({
           </div>
         </section>
 
-        <section class="eqt-style-tab__group">
+        <section class="eqt-quick-tags-tab__group">
           <h4 class="eqt-settings__subtitle">
             <LayoutPanelTop :size="14" /> {{ t('settings.sectionLineAlignment') }}
-            <button type="button" class="eqt-style-tab__reset" :disabled="alignReset.disabled.value" @click="alignReset.toggle">
+            <button type="button" class="eqt-quick-tags-tab__reset" :disabled="alignReset.disabled.value" @click="alignReset.toggle">
               {{ t(alignReset.canUndo.value ? 'settings.undoReset' : 'settings.resetTitle') }}
             </button>
           </h4>
-          <div v-for="{ labelKey, ref: r, line } in alignSettings" :key="labelKey" class="eqt-style-tab__row">
+          <div v-for="{ labelKey, ref: r, line } in alignSettings" :key="labelKey" class="eqt-quick-tags-tab__row">
             <span>{{ t(labelKey) }}</span>
             <SettingsChoice v-slot="{ option }" v-model="r.value" :label="t(labelKey)" :options="ALIGNS">
-              <span class="eqt-style-tab__figure" :class="[`eqt-style-tab__figure--${option}`, { 'eqt-style-tab__figure--line': line }]" aria-hidden="true"><i /><b /><i /></span>
+              <span class="eqt-quick-tags-tab__figure" :class="[`eqt-quick-tags-tab__figure--${option}`, { 'eqt-quick-tags-tab__figure--line': line }]" aria-hidden="true"><i /><b /><i /></span>
               {{ t(`tagbar.separatorTextAlign_${option}`) }}
             </SettingsChoice>
           </div>
         </section>
       </div>
 
-      <div class="eqt-style-tab__column">
-        <section class="eqt-style-tab__group">
+      <div class="eqt-quick-tags-tab__column">
+        <section class="eqt-quick-tags-tab__group">
           <h4 class="eqt-settings__subtitle"><Eye :size="14" /> {{ t('settings.preview') }}</h4>
-          <div ref="previewEl" class="eqt-style-tab__preview" @mousedown="onAreaMouseDown" @contextmenu.prevent>
+          <div ref="previewEl" class="eqt-quick-tags-tab__preview" @mousedown="onAreaMouseDown" @contextmenu.prevent>
             <div
               class="eqt-tag-bar__line eqt-tag-bar__line--separator eqt-tag-bar__line--separator-pos-middle"
               :class="`eqt-tag-bar__line--separator-align-${separatorLineTextAlign}`"
@@ -191,14 +191,14 @@ const { onAreaMouseDown } = useDragSelect({
           </div>
         </section>
 
-        <section class="eqt-style-tab__group">
+        <section class="eqt-quick-tags-tab__group">
           <h4 class="eqt-settings__subtitle">
             <Mouse :size="14" /> {{ t('settings.sectionMouseButtons') }}
-            <button type="button" class="eqt-style-tab__reset" :disabled="mouseReset.disabled.value" @click="mouseReset.toggle">
+            <button type="button" class="eqt-quick-tags-tab__reset" :disabled="mouseReset.disabled.value" @click="mouseReset.toggle">
               {{ t(mouseReset.canUndo.value ? 'settings.undoReset' : 'settings.resetTitle') }}
             </button>
           </h4>
-          <div v-for="button in MOUSE_BUTTONS" :key="button" class="eqt-style-tab__row">
+          <div v-for="button in MOUSE_BUTTONS" :key="button" class="eqt-quick-tags-tab__row">
             <span>{{ t(BUTTON_LABEL_KEYS[button]) }}</span>
             <SettingsChoice
               v-slot="{ option }"
@@ -227,7 +227,7 @@ const { onAreaMouseDown } = useDragSelect({
 <style lang="scss">
 @use '../../styles/tag-chip' as *;
 
-.eqt-style-tab {
+.eqt-quick-tags-tab {
   container-type: inline-size;
 
   &__columns {

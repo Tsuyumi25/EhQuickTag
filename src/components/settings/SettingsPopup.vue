@@ -12,8 +12,8 @@ import {
 import ProfileListItem from './ProfileListItem.vue'
 import ProfileJsonEditor from './ProfileJsonEditor.vue'
 import SettingsGeneralTab from './SettingsGeneralTab.vue'
-import SettingsStyleTab from './SettingsStyleTab.vue'
 import SettingsTagsTab from './SettingsTagsTab.vue'
+import SettingsQuickTagsTab from './SettingsQuickTagsTab.vue'
 import SettingsTagBarTab from './SettingsTagBarTab.vue'
 import SettingsGalleryTab from './SettingsGalleryTab.vue'
 import SettingsListingTab from './SettingsListingTab.vue'
@@ -32,7 +32,7 @@ const emit = defineEmits<{
 // 三組：跨頁面的通用設定、各管一個頁面或功能、跟頁面無關的資料與關於。組間畫線，
 // nav 一長才認得出段落
 const tabGroups = [
-  ['general', 'style', 'tags'],
+  ['general', 'tags', 'quickTags'],
   ['tagbar', 'listing', 'gallery', 'reader', 'mytags'],
   ['data', 'about'],
 ] as const
@@ -41,8 +41,8 @@ const tabKeys: readonly TabKey[] = tabGroups.flat()
 
 const tabLabelKeys: Record<TabKey, string> = {
   general: 'settings.tabGeneral',
-  style: 'settings.tabStyle',
   tags: 'settings.tabTags',
+  quickTags: 'settings.tabQuickTags',
   tagbar: 'settings.tabTagBar',
   listing: 'settings.tabListing',
   gallery: 'settings.tabGallery',
@@ -215,6 +215,7 @@ function onEditorPurge() {
             type="button"
             class="eqt-settings__tab"
             :class="{ 'eqt-settings__tab--active': activeTab === key }"
+            :data-label="t(tabLabelKeys[key])"
             @click="activeTab = key; editingProfileIdx = -1"
           >{{ t(tabLabelKeys[key]) }}</button>
         </template>
@@ -233,8 +234,8 @@ function onEditorPurge() {
           <SettingsMyTagsTab v-show="activeTab === 'mytags'" />
           <SettingsDataTab v-show="activeTab === 'data'" />
           <SettingsGeneralTab v-show="activeTab === 'general'" />
-          <SettingsStyleTab v-show="activeTab === 'style'" />
           <SettingsTagsTab v-show="activeTab === 'tags'" />
+          <SettingsQuickTagsTab v-show="activeTab === 'quickTags'" />
           <SettingsAboutTab v-show="activeTab === 'about'" />
         </div>
 
@@ -328,10 +329,10 @@ function onEditorPurge() {
 .eqt-settings__sidebar {
   display: flex;
   flex-direction: column;
-  // 9rem 寬：英文版「Appearance」(~75px @ 13px font) 在 7rem 內會貼右緣甚至溢出。
-  // 9rem 給長 tab label 留 ~30px 緩衝、跟其他 locale (中日文 2 字) 視覺也不會
-  // 太空——這個寬度跨四語都耐看。
-  width: 9rem;
+  // 照最長的分頁名稱撐開：名稱長短隨語言與使用者的字體變，寫死寬度遲早會切到字
+  width: max-content;
+  min-width: 9rem;
+  box-sizing: border-box;
   flex-shrink: 0;
   padding: 1.25rem 0.625rem;
   gap: 2px;
@@ -365,11 +366,16 @@ function onEditorPurge() {
   font-size: 13px;
   text-align: left;
   cursor: pointer;
-  // 防禦性：未來 locale label 再長也不爆出邊框（理論上 9rem 已 cover 所有
-  // 既有 locale，但保留 ellipsis 當底）
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
+  // 選中會變粗體；先用看不見的粗體字佔住寬度，換頁時側欄才不會忽寬忽窄
+  &::after {
+    content: attr(data-label);
+    display: block;
+    height: 0;
+    font-weight: bold;
+    visibility: hidden;
+  }
 
   &:hover {
     background: var(--eqt-bg-hover);
