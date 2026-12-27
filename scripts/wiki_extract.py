@@ -55,7 +55,7 @@ EHWIKI_BASE = 'https://ehwiki.org/'
 
 class ExtractFetchError(Exception):
     """HTML missing mw-parser-output div — likely fetch error / redirect / login wall,
-    NOT a real wiki content page. Caller should keep existing entry instead of removing."""
+    NOT a real wiki content page. Must not be read as a removed page."""
 
 
 # ── DOM cleanup phase ──
@@ -90,8 +90,13 @@ def unwrap_parsoid(root: etree._Element) -> None:
     for el in list(root.iter('section', 'div', 'span')):
         if el.tag == 'section' or 'mw-heading' in el.classes:
             el.drop_tag()
-        elif 'mw:Transclusion' in el.get('typeof', '') and not len(el) and not (el.text or '').strip():
-            el.drop_tree()  # 只用來標記模板從哪裡開始
+        elif el.tag == 'span' and not len(el) and not (el.text or '').strip():
+            # 標記模板從哪裡開始，或包著一個不換行空白；空白要留下，不然前後的字黏在一起
+            el.drop_tag()
+    # 沒寫文字的外部連結，編號由 wiki 的 CSS 補，我們沒有那份 CSS
+    autonumbers = [el for el in root.iter('a') if 'autonumber' in el.classes and not el.text_content()]
+    for number, el in enumerate(autonumbers, 1):
+        el.text = f'[{number}]'
     for el in root.iter():
         for attr in PARSOID_ATTRS:
             el.attrib.pop(attr, None)
