@@ -10,7 +10,7 @@
 // 只看事件落點的話，甩得快就會整顆跳過窄 chip。過了門檻之後沿游標畫一條軌跡（全域開關）。
 //
 // caller 注入 chipAt (DOM hit-test) + applySelection / setPanelTag (業務動作)
-import { shallowRef, type Ref } from 'vue'
+import { onScopeDispose, shallowRef, type Ref } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import {
   createDragSelectStore,
@@ -151,6 +151,9 @@ export function useDragSelect(opts: UseDragSelectOptions): {
     dispatch({ kind: 'mouseup' })
     flushPending()
   }, { capture: opts.takeOver })
+
+  // 刷到一半按 Esc 收掉浮層或視窗，mouseup 的監聽跟著拆掉，軌跡沒人收尾會一直留在畫面上重畫
+  onScopeDispose(() => { if (!store.isIdle() || scrub) endTrail() })
 
   // 按在既有的文字選取上（容器之間的換行也算，畫面上看不出來），瀏覽器不發 selectstart，
   // 直接把那段選取當成拖曳來源，之後的 mousemove / mouseup 全被原生拖放吃掉。
