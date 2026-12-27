@@ -3,7 +3,7 @@
 import { mkdir, writeFile } from 'node:fs/promises'
 
 const btn = (label) => `.eqt-tag-bar__btn:text-is("${label}")`
-const PARODY = '.eqt-popup__suggestion[data-tag="parody:touhou project"]'
+const PARODY = '.eqt-tag-wall__chip[data-tag="parody:touhou project"]'
 const NAME = 'Touhou CN'
 const CHARACTER = 'marisa kirisame'
 const CHARACTER_HISTORY = `.eqt-tag-bar__search-area [data-history]:has-text("${CHARACTER}")`
@@ -29,7 +29,7 @@ export default {
   // 搜尋表單底下的結果列表跟這支無關，藏起來讓畫面只剩標籤列。
   // Browse tags 一打開是全站最熱門的標籤，切到 Parody 之前的那一下把其他命名空間打碼
   css: `.ido > :not(#toppane) { visibility: hidden }
-    .eqt-search-popup__list .eqt-popup__suggestion:not([data-tag^="parody:"]) { filter: blur(6px) }`,
+    .eqt-tag-wall__chip:not([data-tag^="parody:"]) { filter: blur(6px) }`,
 
   async ready({ page }) {
     await page.locator('.eqt-tag-bar__btn').first().waitFor()
@@ -69,8 +69,8 @@ export default {
     await actor.click(btn('Chinese'), { hold: 500 })
     await actor.click('.eqt-search-controls__add', { hold: 500 })
     await actor.click('.eqt-namespace-filter__button:text-is("Parody")', { hold: 600 })
-    await actor.click(`.eqt-search-popup__list ${PARODY}`, { hold: 700 })
-    await actor.click('.eqt-search-popup__close-btn', { hold: 500 })
+    await actor.click(PARODY, { hold: 700 })
+    await actor.click('.eqt-search-popup__close', { hold: 500 })
 
     // 搜尋：同一頁換成結果頁，搜尋框和搜尋面板都帶著這組條件
     await actor.click('[data-testid=search-submit]', { hold: 0 })

@@ -421,12 +421,10 @@ test('tag 可從 context menu 移動到另一個 Profile 的最後普通行', as
 test('全域普通行對齊套用到未覆寫的行', async ({ page }) => {
   await injectUserscript(page)
   await page.locator('.eqt-tag-bar__ctrl', { hasText: '設定' }).click()
-  await page.locator('.eqt-settings__tab', { hasText: '標籤列' }).click()
+  await page.locator('.eqt-settings__tab', { hasText: '快捷標籤' }).click()
 
-  const field = page.locator('.eqt-settings__field-row', { hasText: '普通行' })
-  await field.locator('.eqt-settings__locale-btn', { hasText: '置中' }).click()
-  const separatorField = page.locator('.eqt-settings__field-row', { hasText: '分隔線' })
-  await separatorField.locator('.eqt-settings__locale-btn', { hasText: '靠右' }).click()
+  await page.getByRole('group', { name: '普通行' }).getByRole('button', { name: '置中' }).click()
+  await page.getByRole('group', { name: '分隔線' }).getByRole('button', { name: '靠右' }).click()
   await page.locator('.eqt-settings__close-btn').click()
 
   const lines = page.locator('.eqt-tag-bar__line--buttons-align-center')
