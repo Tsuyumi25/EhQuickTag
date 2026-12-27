@@ -18,7 +18,8 @@ const props = defineProps<{
   /** 鍵盤游標停在第幾顆，-1 是沒有 */
   selectedIdx: number
   stateOf: (entry: TagEntry) => TagState
-  styleOf: (entry: TagEntry) => CSSProperties | undefined
+  /** My Tags 的配色；沒有的標籤照一般配色 */
+  styleOf: (entry: TagEntry) => { color: string, background: string, borderColor: string } | undefined
 }>()
 const emit = defineEmits<{
   select: [entry: TagEntry, mode: Selection]
@@ -39,6 +40,15 @@ const { tagNameLang, translatedName } = useDisplayConfig()
 
 function nameOf(entry: TagEntry): string {
   return (searchPanelShowRaw.value ? null : translatedName(entry)) ?? entry.raw
+}
+
+// 選中時底色讓給狀態色，My Tags 的顏色留在框線與右上角
+function chipStyle(entry: TagEntry): CSSProperties | undefined {
+  const style = props.styleOf(entry)
+  if (!style) return undefined
+  return props.stateOf(entry) === TagState.Off
+    ? style
+    : { 'borderColor': style.borderColor, '--line-color': style.borderColor }
 }
 
 const wallEl = ref<HTMLElement | null>(null)
@@ -225,7 +235,7 @@ function onMousedown(e: MouseEvent): void {
               stateOf(entry) !== TagState.Off && TERM_STATE_CLASS[stateOf(entry)],
               { 'eqt-tag-wall__chip--active': row.from + i === selectedIdx },
             ]"
-            :style="stateOf(entry) === TagState.Off ? styleOf(entry) : undefined"
+            :style="chipStyle(entry)"
             :title="entry.fullTag"
             :data-index="row.from + i"
             :data-tag="entry.fullTag"
@@ -237,6 +247,9 @@ function onMousedown(e: MouseEvent): void {
 </template>
 
 <style lang="scss">
+@use '../../styles/halo' as *;
+@use '../../styles/tag-state' as *;
+
 .eqt-tag-wall {
   // 釘住的分類名要蓋得住底下的標籤，不能用半透明的底色
   --wall-bg: color-mix(in srgb, var(--eqt-text) 5%, var(--eqt-bg));
@@ -291,6 +304,27 @@ function onMousedown(e: MouseEvent): void {
     border-width: var(--wall-chip-border);
     font: inherit;
     line-height: 1;
+  }
+
+  // 配色跟標籤列的按鈕一樣：滑過不變色，選中只換中間的底色
+  .eqt-tag-wall__chip {
+    border-color: var(--eqt-border);
+
+    &,
+    &:hover {
+      background: var(--eqt-bg-btn);
+    }
+
+    @each $state in 'include', 'or', 'exclude' {
+      &.eqt-search-panel__button--#{$state} {
+        @include vote-halo-text;
+
+        &,
+        &:hover {
+          @include tag-state-fill(var(--eqt-status-#{$state}), var(--wall-chip), var(--wall-chip-border));
+        }
+      }
+    }
   }
 
   .eqt-tag-wall__chip--active {

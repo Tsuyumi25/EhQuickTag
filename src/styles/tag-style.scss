@@ -1,26 +1,17 @@
 @use 'halo' as *;
-
-// 選中時換成狀態色，自訂顏色在右上角留一塊三角形，跟圖庫頁的 chip 一樣。
-// 自訂顏色跟狀態色都帶透明度，疊到的地方會混成別的顏色，所以框線、三角形、狀態色各佔各的
-// 位置：底色只鋪到框線內緣，三角形跟狀態色是同一條漸層的兩段。$under 是整顆按鈕後面的顏色
-@mixin tag-state-background($color, $under) {
-  $state: color-mix(in srgb, #{$color} 55%, transparent);
-  // 從右上角沿 45 度量，三角形的邊長等於按鈕去掉框線的高度
-  $corner: calc((var(--eqt-tag-h) - 2 * var(--eqt-tag-border)) * 0.7071);
-  background: linear-gradient(225deg, var(--line-color, #{$state}) $corner, #{$state} 0) padding-box, $under;
-}
+@use 'tag-state' as *;
 
 @mixin tag-state-modifiers($under: transparent) {
   &.eqt-tag-bar__btn--include {
-    @include tag-state-background(var(--eqt-status-include), $under);
+    @include tag-state-fill(var(--eqt-status-include), var(--eqt-tag-h), var(--eqt-tag-border), $under);
   }
 
   &.eqt-tag-bar__btn--or {
-    @include tag-state-background(var(--eqt-status-or), $under);
+    @include tag-state-fill(var(--eqt-status-or), var(--eqt-tag-h), var(--eqt-tag-border), $under);
   }
 
   &.eqt-tag-bar__btn--exclude {
-    @include tag-state-background(var(--eqt-status-exclude), $under);
+    @include tag-state-fill(var(--eqt-status-exclude), var(--eqt-tag-h), var(--eqt-tag-border), $under);
     text-decoration: line-through;
     text-decoration-thickness: 2px;
   }
