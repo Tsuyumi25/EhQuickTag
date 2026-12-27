@@ -56,19 +56,39 @@ const PERSIST_DEBOUNCE_MS = 100
 // 確保寫入的是 latest snapshot 而非觸發時的 snapshot。避免快速操作導致多筆
 // in-flight 寫入順序顛倒覆蓋成舊資料。
 let persistTimer = 0
-function schedulePersist(): void {
+let saving: Promise<void> = Promise.resolve()
+/** 這一批變動開始前的歷史；null 代表不論結果都要存 */
+let batchStart: readonly string[] | null = null
+
+function isEqual(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((positive, i) => positive === b[i])
+}
+
+function saveHistory(): Promise<void> {
+  // 反覆刷同一排標籤，順序中途會動、最後又回到原樣；GM storage 每寫一次都不便宜
+  const unchanged = batchStart !== null && isEqual(batchStart, history.value)
+  batchStart = null
+  if (unchanged) return saving
+  // 存不了也不能擋住接著要送出的搜尋
+  return saving = cacheSet(HISTORY_KEY, JSON.stringify(history.value))
+    .catch((e) => console.error('[searchSession] history not saved:', e))
+}
+
+function schedulePersist(before: readonly string[] | null = null): void {
+  if (!persistTimer || !before) batchStart = before
   clearTimeout(persistTimer)
   persistTimer = setTimeout(() => {
     persistTimer = 0
-    cacheSet(HISTORY_KEY, JSON.stringify(history.value))
+    saveHistory()
   }, PERSIST_DEBOUNCE_MS)
 }
 
+/** 換頁前等它：還沒存的立刻存，已經送出、還在寫的也等到寫完 */
 function flushPersist(): Promise<void> {
-  if (!persistTimer) return Promise.resolve()
+  if (!persistTimer) return saving
   clearTimeout(persistTimer)
   persistTimer = 0
-  return cacheSet(HISTORY_KEY, JSON.stringify(history.value))
+  return saveHistory()
 }
 
 // historyLoaded 不是「load 成功」而是「load attempted」——corrupted blob 也算數，
@@ -146,10 +166,7 @@ export function bindSearchBar(opts: {
 
   onScopeDispose(() => {
     // 未 flush 的變更 fire-and-forget 一發
-    if (persistTimer) {
-      clearTimeout(persistTimer)
-      cacheSet(HISTORY_KEY, JSON.stringify(history.value))
-    }
+    flushPersist()
     // 清回 throwing default，避免 unmount 後 stale closure 被讀（hot reload /
     // remount 場景），下一次 bindSearchBar 才會正確重設
     modelGetter.value = UNBOUND_GETTER
@@ -172,8 +189,9 @@ function pushManyToHistory(entries: ReadonlyArray<TermEntry>): void {
     entries, history.value, sessionTerms.value,
   )
   if (!mutated) return
+  const before = history.value
   history.value = newHistory
-  schedulePersist()
+  schedulePersist(before)
 }
 
 // dismissTerms / clearSearch 共用 body：把指定 entries mutate 成 off + push history。

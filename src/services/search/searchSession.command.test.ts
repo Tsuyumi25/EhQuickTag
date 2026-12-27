@@ -3,6 +3,7 @@ import { test, fc } from '@fast-check/vitest'
 import { effectScope, ref, nextTick } from 'vue'
 import { tokenIdentity } from '@/services/search/tagState'
 import { tokenArb } from '@/services/search/test-helpers'
+import { cacheSet } from '@/services/gmStorage'
 
 // === Mocks ===
 // searchSession 依賴 gmStorage（persist） + store（enableHistory）。
@@ -276,4 +277,61 @@ describe('隨機 command 序列', () => {
       }
     },
   )
+})
+
+describe('歷史存檔', () => {
+  const saved = vi.mocked(cacheSet)
+  const press = async (...terms: string[]) => {
+    for (const term of terms) pressTerm(term, 'positive')
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(150)
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    saved.mockClear()
+    return () => {
+      teardownSession()
+      saved.mockImplementation(async () => {})
+      vi.useRealTimers()
+    }
+  })
+
+  test('反覆刷掉同一排標籤只存一次，順序變了才再存', async () => {
+    setupSession('')
+    for (let i = 0; i < 6; i++) await press('sample1', 'sample2')
+    expect(saved.mock.calls.map(call => call[1])).toEqual(['["sample2","sample1"]'])
+    for (let i = 0; i < 4; i++) await press('sample2', 'sample1')
+    expect(saved.mock.calls.map(call => call[1]).slice(1)).toEqual(['["sample1","sample2"]'])
+  })
+
+  test('本頁的歷史是空的，清除歷史照樣寫入：別的分頁可能存過', async () => {
+    setupSession('')
+    clearHistory()
+    await vi.advanceTimersByTimeAsync(150)
+    expect(saved.mock.calls.map(call => call[1])).toEqual(['[]'])
+  })
+
+  test('送出搜尋前會等還在寫的那一筆寫完', async () => {
+    saved.mockImplementation(() => new Promise(resolve => setTimeout(resolve, 400)))
+    setupSession('')
+    await press('sample1')
+    await press('sample1')
+    expect(saved).toHaveBeenCalledTimes(1)
+
+    let flushed = false
+    const flush = recordSubmitAndFlush().then(() => { flushed = true })
+    await vi.advanceTimersByTimeAsync(100)
+    expect(flushed).toBe(false)
+    await vi.advanceTimersByTimeAsync(400)
+    await flush
+  })
+
+  test('存不了也不擋住送出搜尋', async () => {
+    const report = vi.spyOn(console, 'error').mockImplementation(() => {})
+    saved.mockRejectedValue(new Error('storage full'))
+    setupSession('sample1')
+    await expect(recordSubmitAndFlush()).resolves.toBeUndefined()
+    report.mockRestore()
+  })
 })
