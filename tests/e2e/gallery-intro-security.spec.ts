@@ -41,7 +41,7 @@ const WIKI_BLOCK_SAFE = [
   '<table><tbody><tr><td>table-cell-probe</td></tr></tbody></table>',
   '<dl><dt>term-probe</dt><dd>definition-probe</dd></dl>',
   `<a href="${SAFE_LINK}">safe-link-probe</a>`,
-  `<img src="${SAFE_IMG}" alt="safe-image-probe">`,
+  `<img src="${SAFE_IMG}" srcset="/img/safe-2x.png 2x" alt="safe-image-probe">`,
   '<span style="color:#ff0000;border:1px solid #00ff00">style-probe</span>',
 ].join('')
 
@@ -208,7 +208,7 @@ test('wiki 安全結構保留，javascript: 圖片 URL 被濾掉', async ({ page
   await expect(content.locator('dl dt')).toHaveText('term-probe')
   await expect(content.locator('dl dd')).toHaveText('definition-probe')
   await expect(content.locator(`a[href="${SAFE_LINK}"]`)).toHaveText('safe-link-probe')
-  await expect(content.locator(`.eqt-intro-panel__wiki-block img[src="${SAFE_IMG}"]`)).toHaveCount(1)
+  await expect(content.locator(`.eqt-intro-panel__wiki-block img[src="${SAFE_IMG}"]:not([srcset])`)).toHaveCount(1)
 
   const extras = page.locator('.eqt-intro-panel__wiki-images img')
   await expect(extras).toHaveCount(1)

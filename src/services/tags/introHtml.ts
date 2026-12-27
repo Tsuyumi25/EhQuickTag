@@ -40,10 +40,8 @@ purifier.addHook('uponSanitizeAttribute', (_node, data) => {
   } else if (data.attrName === 'src') {
     data.keepAttr = sanitizeImageUrl(data.attrValue) !== null
   } else if (data.attrName === 'srcset') {
-    data.keepAttr = data.attrValue.split(',').every((candidate) => {
-      const url = candidate.trim().split(/\s+/, 1)[0]
-      return sanitizeImageUrl(url) !== null
-    })
+    // EHWiki 的 srcset 是相對路徑，在這裡會解析到 EH；整組丟掉，瀏覽器就用 src 那張
+    data.keepAttr = data.attrValue.split(',').every(candidate => /^https?:\/\//i.test(candidate.trim()))
   }
 })
 
