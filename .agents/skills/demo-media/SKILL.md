@@ -33,6 +33,8 @@ Done when the user approves the GIFs to publish.
 3. From the repository root, run `gh issue edit 5 --body-file /tmp/demo-media.md --attach scripts/demo/out/<name>/demo.gif` with one `--attach` per refreshed GIF. `gh` uploads each file and rewrites the matching local path to its URL.
 4. Read the body again and check that every section now has a `https://github.com/user-attachments/assets/` URL.
 
+Two 404s after the edit are expected and need no fix. A new URL takes a little while to become public. An old URL stops working for signed-out visitors once it leaves the issue body, so the Sleazy Fork description, and possibly the README on GitHub, show a broken image until they get the new URL. The gap is short and accepted: leave the old GIF out of the body and carry on.
+
 Done when the issue body lists every scenario with a URL and no local paths.
 
 ## 3. README
