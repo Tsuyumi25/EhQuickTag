@@ -6,6 +6,7 @@ import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { t } from '@/composables/useI18n'
 import { TERM_STATE_CLASS } from '@/components/search/SearchTermRows.vue'
 import { PICK_OF_STATE } from '@/services/search/tagState'
+import { layoutWall, rowIndexAt, type WallRow } from '@/services/search/tagWallLayout'
 import { searchPanelShowRaw, tagBarZoom } from '@/services/store'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import type { Selection } from '@/services/tagPick'
@@ -100,55 +101,23 @@ function textWidth(text: string): number {
   return sum
 }
 
-/** from === to 的是分類名那一排 */
-interface Row { ns: string, top: number, from: number, to: number }
-
-const rows = computed<Row[]>(() => {
+const rows = computed<WallRow[]>(() => {
   if (!wallEl.value || !width.value) return []
   const list = props.suggestions
-  const room = width.value - ROW_SLACK
   const lang = searchPanelShowRaw.value ? null : tagNameLang.value
   // 簡轉繁是逐字一對一，寬度不變，量原文就好，不必先把四萬多個名字都轉一遍
   const names = list.map(entry => (lang === 'zh' ? entry.name : lang === 'local' ? entry.localName : null) || entry.raw)
   measureMissing(names, wallEl.value)
-  const out: Row[] = []
-  let top = 0
-  let used = 0
-  let row: Row | null = null
-  for (let index = 0; index < list.length; index++) {
-    const entry = list[index]
-    if (entry.ns !== out.at(-1)?.ns) {
-      if (out.length) top += GAP
-      out.push({ ns: entry.ns, top, from: index, to: index })
-      top += HEAD_HEIGHT
-      row = null
-    }
-    const chipWidth = textWidth(names[index]) + 2 * (CHIP_PADDING + CHIP_BORDER)
-    if (row && used + GAP + chipWidth <= room) {
-      used += GAP + chipWidth
-      row.to = index + 1
-    } else {
-      row = { ns: entry.ns, top, from: index, to: index + 1 }
-      out.push(row)
-      top += CHIP_HEIGHT + GAP
-      used = chipWidth
-    }
-  }
-  return out
+  return layoutWall(
+    list.length,
+    index => list[index].ns,
+    index => textWidth(names[index]) + 2 * (CHIP_PADDING + CHIP_BORDER),
+    width.value - ROW_SLACK,
+    { head: HEAD_HEIGHT, chip: CHIP_HEIGHT, gap: GAP },
+  )
 })
 
 const totalHeight = computed(() => (rows.value.at(-1)?.top ?? 0) + CHIP_HEIGHT)
-
-function rowIndexAt(list: Row[], y: number): number {
-  let low = 0
-  let high = list.length - 1
-  while (low < high) {
-    const mid = (low + high + 1) >> 1
-    if (list[mid].top <= y) low = mid
-    else high = mid - 1
-  }
-  return low
-}
 
 const visibleRows = computed(() => rows.value.slice(
   Math.max(0, rowIndexAt(rows.value, scrollTop.value) - OVERSCAN),
@@ -156,7 +125,7 @@ const visibleRows = computed(() => rows.value.slice(
 ))
 const currentNs = computed(() => rows.value[rowIndexAt(rows.value, scrollTop.value)]?.ns)
 
-const rowOfEntry = (list: Row[], index: number) => list.find(row => index >= row.from && index < row.to)
+const rowOfEntry = (list: WallRow[], index: number) => list.find(row => index >= row.from && index < row.to)
 
 // 換清單回到頂端；清單沒變、只是切換譯名或寬度變了，留在原本看的那幾顆
 watch([rows, () => props.suggestions], ([next, list], [prev, prevList]) => {
@@ -204,8 +173,9 @@ const pressedIdx = ref(-1)
 useEventListener(window, 'mouseup', () => { pressedIdx.value = -1 }, { capture: true })
 
 function onMousedown(e: MouseEvent): void {
-  // 按在捲軸上時 target 是捲動容器自己，攔掉就拖不動捲軸
-  if (e.target === wallEl.value) return
+  // 按在捲軸上時 target 是捲動容器自己，攔掉就拖不動捲軸；同一個 target 的留白照樣能起筆
+  const wall = wallEl.value!
+  if (e.target === wall && e.offsetX >= wall.clientWidth) return
   // 焦點留在搜尋框，點完可以接著打字
   e.preventDefault()
   const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-index]')
