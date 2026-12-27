@@ -8,11 +8,11 @@ const appVersion = __APP_VERSION__
 <template>
   <div class="eqt-settings__tab-content eqt-settings__about">
     <div class="eqt-about__hero">
-      <div class="eqt-about__title">EH Quick Tag</div>
-      <div class="eqt-about__version">v{{ appVersion }}</div>
-      <div class="eqt-about__desc">{{ t('about.desc') }}</div>
+      <div class="eqt-about__title">Eh Quick Tag</div>
+      <div class="eqt-about__version">v{{ appVersion }} · MIT License</div>
       <div class="eqt-about__actions">
         <a class="eqt-about__action-btn" href="https://github.com/Tsuyumi25/EhQuickTag" target="_blank" rel="noopener"><Code :size="14" /> GitHub</a>
+        <a class="eqt-about__action-btn" href="https://sleazyfork.org/scripts/578820-eh-quick-tag" target="_blank" rel="noopener"><ExternalLink :size="14" /> Sleazy Fork</a>
         <a class="eqt-about__action-btn" href="https://github.com/Tsuyumi25/EhQuickTag/issues" target="_blank" rel="noopener"><CircleAlert :size="14" /> {{ t('about.reportIssue') }}</a>
       </div>
     </div>
@@ -88,8 +88,6 @@ const appVersion = __APP_VERSION__
         </a>
       </div>
     </div>
-
-    <div class="eqt-about__footer">MIT License</div>
   </div>
 </template>
 
@@ -117,12 +115,6 @@ const appVersion = __APP_VERSION__
     color: var(--eqt-text-hint);
   }
 
-  &__desc {
-    margin-top: 4px;
-    font-size: 12px;
-    color: var(--eqt-text-hint);
-  }
-
   &__actions {
     display: flex;
     justify-content: center;
@@ -136,7 +128,7 @@ const appVersion = __APP_VERSION__
     text-decoration: none;
   }
 
-  &__section {
+  &__section:not(:last-child) {
     margin-bottom: 12px;
   }
 
@@ -174,15 +166,6 @@ const appVersion = __APP_VERSION__
     color: var(--eqt-text-hint);
     font-size: 11px;
     margin-left: auto;
-  }
-
-  &__footer {
-    margin-top: 16px;
-    padding-top: 12px;
-    border-top: var(--eqt-border-width) solid var(--eqt-border);
-    font-size: 11px;
-    color: var(--eqt-text-hint);
-    text-align: center;
   }
 }
 </style>

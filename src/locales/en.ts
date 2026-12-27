@@ -424,7 +424,6 @@ export default {
   'ns.temp': 'Temp',
 
   // About
-  'about.desc': 'Quick tag bar for E-Hentai / ExHentai search',
   'about.reportIssue': 'Report issue',
   'about.inspiration': 'Inspiration',
   'about.techRef': 'Tech stack reference',

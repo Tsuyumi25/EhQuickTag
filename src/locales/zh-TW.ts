@@ -424,7 +424,6 @@ export default {
   'ns.temp': '臨時',
 
   // About
-  'about.desc': 'E-Hentai / ExHentai 搜尋快捷標籤列',
   'about.reportIssue': '回報問題',
   'about.inspiration': '靈感來源',
   'about.techRef': '技術棧參考',

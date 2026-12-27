@@ -424,7 +424,6 @@ export default {
   'ns.temp': '一時',
 
   // About
-  'about.desc': 'E-Hentai / ExHentai 検索クイックタグバー',
   'about.reportIssue': '問題を報告',
   'about.inspiration': 'インスピレーション',
   'about.techRef': '技術スタック参考',

@@ -424,7 +424,6 @@ export default {
   'ns.temp': '临时',
 
   // About
-  'about.desc': 'E-Hentai / ExHentai 搜索快捷标签栏',
   'about.reportIssue': '报告问题',
   'about.inspiration': '灵感来源',
   'about.techRef': '技术栈参考',

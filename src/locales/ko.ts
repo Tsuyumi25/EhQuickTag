@@ -424,7 +424,6 @@ export default {
   'ns.temp': '임시',
 
   // About
-  'about.desc': 'E-Hentai / ExHentai 검색용 퀵 태그 바',
   'about.reportIssue': '문제 신고',
   'about.inspiration': '영감',
   'about.techRef': '기술 스택 참고',
