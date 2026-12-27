@@ -24,7 +24,7 @@ export function useSearchBoxPopup({ input, searchArea, enabled }: {
     opened.value = enabled.value
   }
 
-  // 焦點還給搜尋框：從鍵盤按關閉鈕時，按鈕會跟著浮層一起消失
+  // 焦點還給搜尋框：Tab 走進浮層之後，停著的按鈕會跟著浮層一起消失
   function close(): void {
     opened.value = false
     input.focus({ preventScroll: true })
@@ -54,13 +54,24 @@ export function useSearchBoxPopup({ input, searchArea, enabled }: {
     if (event.key !== 'Escape' || event.defaultPrevented || confirmRequest.value || glanceSrc.value || !visible.value) return
     if (event.target !== input && (event.target as Element).closest?.(TEXT_FIELD)) return
     event.preventDefault()
-    opened.value = false
+    close()
   })
 
-  // 點標籤時焦點留在搜尋框，挑完直接按 Enter 就送出
+  // 點標籤時焦點留在搜尋框，挑完直接按 Enter 就送出。
+  // Firefox 的 mousedown 被擋下之後不會有 :active，按下的樣子自己標
+  let pressed: Element | null = null
   useEventListener(searchArea, 'mousedown', (event) => {
     if (!visible.value || document.activeElement !== input || !isInside(event.composedPath())) return
-    if (!(event.target as Element).closest(TEXT_FIELD)) event.preventDefault()
+    const target = event.target as Element
+    if (target.closest(TEXT_FIELD)) return
+    event.preventDefault()
+    if (event.button !== 0) return
+    pressed = target.closest('button, a')
+    pressed?.setAttribute('data-pressed', '')
+  }, true)
+  useEventListener(window, 'mouseup', () => {
+    pressed?.removeAttribute('data-pressed')
+    pressed = null
   }, true)
 
   return { visible, open, close }

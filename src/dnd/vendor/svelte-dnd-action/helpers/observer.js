@@ -26,6 +26,16 @@ let pendingFrame;
 let pendingAfterObservation;
 
 /**
+ * EQT: a zone hidden under a floating layer must not take the drop. Layers that can lie over zones mark themselves with
+ * `data-eqt-dnd-cover`; the zones inside the layer still count
+ */
+function isUnderCover(win, referencePoint, dz) {
+    return win.document
+        .elementsFromPoint(referencePoint.x - win.scrollX, referencePoint.y - win.scrollY)
+        .some(el => el.hasAttribute("data-eqt-dnd-cover") && !el.contains(dz));
+}
+
+/**
  * Tracks the dragged elements and performs the side effects when it is dragged over a drop zone (basically dispatching custom-events scrolling)
  * @param {Set<HTMLElement>} dropZones
  * @param {HTMLElement} draggedEl
@@ -73,7 +83,8 @@ export function observe(draggedEl, dropZones, intervalMs = INTERVAL_MS, multiScr
         for (const dz of dropZonesFromDeepToShallow) {
             if (scrolled) resetIndexesCache();
             const indexObj = findWouldBeIndex(referencePoint, dz);
-            if (indexObj === null) {
+            // EQT: isUnderCover
+            if (indexObj === null || isUnderCover(win, referencePoint, dz)) {
                 // it is not inside
                 continue;
             }

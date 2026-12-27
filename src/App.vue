@@ -29,7 +29,6 @@ useGalleryRuleStore()
 // 標籤列與搜尋面板各自選怎麼顯示，共用同一個接管點；兩個都不顯示才讓原生搜尋列原封不動
 const showsSearchArea = computed(() => tagBarDisplay.value !== 'off' || searchPanelDisplay.value !== 'off')
 const tagBarHost = showsSearchArea.value ? useEhTagBarHost() : null
-if (inGlanceFrame) forwardGlanceEscape()
 if (inGlanceFrame && tagBarHost) keepResultsInView(tagBarHost.anchor)
 const galleryHost = taggingEnhancerEnabled.value ? useEhGalleryHost() : null
 const myTagsHost = myTagsEnhancerEnabled.value ? useEhMyTagsHost() : null
@@ -38,6 +37,8 @@ const toast = useEqtToast()
 const mpvGallery = mpvGalleryUrl(location)
 
 onMounted(() => {
+  // 等標籤列掛好才登記：它的浮層要先拿到 Esc，收掉自己之後預覽框才不會一起關
+  if (inGlanceFrame) forwardGlanceEscape()
   if (location.pathname !== '/mytags' || myTagsHost) return
   void refreshMyTagsPalette().catch(() => toast.error(t('gallery.myTagsColorsFailed')))
 })

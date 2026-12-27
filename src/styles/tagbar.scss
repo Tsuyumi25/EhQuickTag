@@ -140,7 +140,8 @@
     position: absolute;
     top: calc(var(--eqt-popup-top) + 4px);
     left: calc(var(--eqt-popup-left) - var(--eqt-popup-overhang));
-    z-index: 20;
+    // 蓋過結果列表的外框（2），留在 EhSyringe 的補全清單（10）底下：它也貼著搜尋框下緣
+    z-index: 9;
     width: calc(var(--eqt-popup-width) + 2 * var(--eqt-popup-overhang));
     margin: 0;
     padding: 6px var(--eqt-popup-gutter);

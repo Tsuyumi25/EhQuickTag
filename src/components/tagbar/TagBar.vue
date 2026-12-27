@@ -62,9 +62,10 @@ const { visible: popupVisible, open: openPopup, close: closePopup } = useSearchB
   enabled: computed(() => tagBarDisplay.value === 'onSearch' || searchPanelDisplay.value === 'onSearch'),
 })
 
-// 雙擊頁面上的搜尋面板也能進編輯，標籤列收著時要一起叫出來；收起就結束編輯
+// 雙擊頁面上的搜尋面板也能進編輯，標籤列收著時要一起叫出來；標籤列一不在畫面上就結束編輯，
+// 不然搜尋面板會留在編輯模式、按了沒反應
 watch(editing, (on) => { if (on && tagBarDisplay.value === 'onSearch') openPopup() })
-watch(popupVisible, (on) => { if (!on && tagBarDisplay.value === 'onSearch') editing.value = false })
+watch(() => tagBarDisplay.value === 'onSearch' && !popupVisible.value, (hidden) => { if (hidden) editing.value = false })
 
 const barEl = ref<HTMLElement | null>(null)
 const popupStyle = ref<Record<string, string>>({})
@@ -207,6 +208,7 @@ const dragToolNames = computed(() => [
       class="eqt-tag-bar__lines"
       :class="{ 'eqt-tag-bar__lines--popup': zone.popup, 'eqt-tag-bar__lines--popup-tags': zone.popup && zone.tags }"
       :style="zone.popup ? popupStyle : undefined"
+      :data-eqt-dnd-cover="zone.popup || undefined"
     >
       <div v-if="zone.popup && zone.tags" class="eqt-tag-bar__overlay"></div>
       <TagBarProfileSwitcher v-if="zone.tags" v-model:on-creation-page="onCreationPage" :editing="editing">
