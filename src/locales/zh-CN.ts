@@ -460,6 +460,7 @@ export default {
 
   // Gallery
   'gallery.vote': '投票',
+  'gallery.voteHint': '{up}点标签：赞成\n{down}点标签：反对',
   'gallery.importShort': '导入',
   'gallery.importHint': '从剪贴板里的图库网址导入标签候选',
   'gallery.importFailed': '无法读取该图库。',

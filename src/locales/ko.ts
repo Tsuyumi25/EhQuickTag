@@ -460,6 +460,7 @@ export default {
 
   // Gallery
   'gallery.vote': '투표',
+  'gallery.voteHint': '{up}으로 태그 클릭: 찬성\n{down}으로 태그 클릭: 반대',
   'gallery.importShort': '가져오기',
   'gallery.importHint': '클립보드에 있는 갤러리 URL에서 태그 후보를 가져옵니다',
   'gallery.importFailed': '해당 갤러리를 불러오지 못했습니다.',

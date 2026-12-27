@@ -460,6 +460,7 @@ export default {
 
   // Gallery
   'gallery.vote': 'Vote',
+  'gallery.voteHint': '{up} on a tag: vote up\n{down} on a tag: vote down',
   'gallery.importShort': 'Import',
   'gallery.importHint': 'Import tag candidates from the gallery URL on the clipboard',
   'gallery.importFailed': 'Could not load that gallery.',

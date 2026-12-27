@@ -460,6 +460,7 @@ export default {
 
   // Gallery
   'gallery.vote': '投票',
+  'gallery.voteHint': '{up}でタグをクリック：賛成\n{down}でタグをクリック：反対',
   'gallery.importShort': '取込',
   'gallery.importHint': 'クリップボードのギャラリー URL からタグ候補を取り込みます',
   'gallery.importFailed': 'そのギャラリーを読み込めませんでした。',

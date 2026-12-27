@@ -4,7 +4,7 @@ import { Eye, LayoutPanelTop, Mouse, Palette } from '@lucide/vue'
 import { useDragSelect } from '@/composables/useDragSelect'
 import { useSettingsReset } from '@/composables/useSettingsReset'
 import { t } from '@/composables/useI18n'
-import { MOUSE_BUTTONS, assignRole, type MouseButtonName } from '@/services/mouseRoles'
+import { MOUSE_BUTTONS, assignRole } from '@/services/mouseRoles'
 import { PICK_OF_STATE, nextTagState } from '@/services/search/tagState'
 import {
   getDefaultLines, mouseRoles, dragTrailEnabled,
@@ -14,6 +14,7 @@ import {
 import type { Selection } from '@/services/tagPick'
 import { TagState, type SeparatorLine, type TagButton } from '@/types'
 import { buttonPreviewLabel } from '@/utils/buttonPreview'
+import { MOUSE_LABEL_KEYS } from '@/utils/mouseLabels'
 import { tagStyleVariables } from '@/utils/tagStyleVariables'
 import SettingsChoice from './SettingsChoice.vue'
 
@@ -30,11 +31,6 @@ const alignSettings = [
   { labelKey: 'settings.separatorLineTextAlign', ref: separatorLineTextAlign, line: true },
 ]
 
-const BUTTON_LABEL_KEYS: Record<MouseButtonName, string> = {
-  left: 'settings.mouseLeft',
-  middle: 'settings.mouseMiddle',
-  right: 'settings.mouseRight',
-}
 const ROLE_IDS = ['positive', 'or', 'negative'] as const satisfies readonly Selection[]
 const ROLES: Record<Selection, { labelKey: string, chip: string }> = {
   positive: { labelKey: 'settings.rolePositive', chip: 'eqt-tag-bar__btn--include' },
@@ -199,10 +195,10 @@ const { onAreaMouseDown } = useDragSelect({
             </button>
           </h4>
           <div v-for="button in MOUSE_BUTTONS" :key="button" class="eqt-quick-tags-tab__row">
-            <span>{{ t(BUTTON_LABEL_KEYS[button]) }}</span>
+            <span>{{ t(MOUSE_LABEL_KEYS[button]) }}</span>
             <SettingsChoice
               v-slot="{ option }"
-              :label="t(BUTTON_LABEL_KEYS[button])"
+              :label="t(MOUSE_LABEL_KEYS[button])"
               :options="ROLE_IDS"
               :model-value="mouseRoles[button]"
               @update:model-value="mouseRoles = assignRole(mouseRoles, button, $event)"

@@ -460,6 +460,7 @@ export default {
 
   // Gallery
   'gallery.vote': '投票',
+  'gallery.voteHint': '{up}點標籤：贊成\n{down}點標籤：反對',
   'gallery.importShort': '導入',
   'gallery.importHint': '從剪貼簿裡的圖庫網址導入標籤候選',
   'gallery.importFailed': '無法讀取該圖庫。',
