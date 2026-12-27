@@ -5,25 +5,27 @@ ehwiki.org tag page crawler. Two modes:
               For initial bootstrap on a fresh machine. ~3 hours, ~120 MB cache.
   collect     phase 1 only: walk Category indices, write urls.txt
   download    phase 2 only: download HTML for URLs in urls.txt
-  incremental walk Category indices + query RecentChanges API → fetch only NEW
-              / CHANGED pages, merge into existing JSON.
-              Used by GHA weekly cron. No persistent cache (tempdir).
+  incremental query RecentChanges API → fetch only NEW / CHANGED pages, merge
+              into existing JSON. `--walk-index` also walks the Category
+              indices for pages RecentChanges does not show (renames, categories
+              set by a template). Used by GHA daily. No persistent cache.
 """
 from __future__ import annotations
 import argparse
+import http.client
 import json
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from wiki_extract import (  # noqa: E402
-    CATEGORIES, CATEGORY_PATHS, ExtractFetchError,
+    CATEGORIES, CATEGORY_PATHS,
     extract_one, build_payload, write_json_gz, read_json_gz,
 )
 
@@ -33,8 +35,12 @@ USER_AGENT = 'eh-quick-tag-wiki-crawler/0.1 (https://github.com/Tsuyumi25/EhQuic
 
 CONCURRENCY = 5
 DELAY_SEC = 0.1
-RETRIES = 2
-RETRY_BACKOFF_SEC = 1.0
+# ehwiki.org/robots.txt 的 Crawl-delay。走一次分類索引要 67 個請求，每秒兩個時會吃到 429
+CRAWL_DELAY_SEC = 10
+RETRIES = 3
+RETRY_BACKOFF_SEC = 30
+# wiki 要求等更久就放棄，留給下一次排程
+MAX_RETRY_WAIT_SEC = 600
 
 
 def fetch(url: str) -> str:
@@ -43,17 +49,31 @@ def fetch(url: str) -> str:
         return r.read().decode('utf-8')
 
 
-def fetch_with_retry(url: str) -> str:
-    last_err: Exception | None = None
-    for attempt in range(RETRIES + 1):
+_last_request_at = float('-inf')
+
+
+def fetch_paced(url: str) -> str:
+    """`fetch` spaced by CRAWL_DELAY_SEC, retrying 429, 5xx and network errors."""
+    global _last_request_at
+    attempt = 0
+    while True:
+        time.sleep(max(0.0, _last_request_at + CRAWL_DELAY_SEC - time.monotonic()))
+        _last_request_at = time.monotonic()
         try:
             return fetch(url)
-        except Exception as e:
-            last_err = e
-            if attempt < RETRIES:
-                time.sleep(RETRY_BACKOFF_SEC * (2 ** attempt))
-    assert last_err is not None
-    raise last_err
+        except (OSError, http.client.HTTPException) as e:
+            wait = RETRY_BACKOFF_SEC * 2 ** attempt
+            if isinstance(e, urllib.error.HTTPError):
+                if e.code != 429 and e.code < 500:
+                    raise
+                retry_after = e.headers.get('Retry-After') or ''
+                if retry_after.isdigit():
+                    wait = max(wait, int(retry_after))
+            attempt += 1
+            if attempt > RETRIES or wait > MAX_RETRY_WAIT_SEC:
+                raise
+            print(f'  {e}, retrying in {wait}s: {url}', file=sys.stderr)
+            time.sleep(wait)
 
 
 def collect_category_urls(category_path: str) -> list[str]:
@@ -63,7 +83,7 @@ def collect_category_urls(category_path: str) -> list[str]:
     while url:
         page_n += 1
         print(f'  fetching index page {page_n}: {url}', file=sys.stderr)
-        html = fetch(url)
+        html = fetch_paced(url)
         m = re.search(r'<div id="mw-pages">(.*?)<div class="printfooter"', html, re.DOTALL)
         if not m:
             break
@@ -71,12 +91,12 @@ def collect_category_urls(category_path: str) -> list[str]:
         for href in re.findall(r'<li><a href="(/wiki/[^"]+)"', body):
             urls.append(href)
         nxt = re.search(
-            r'<a href="(/index\.php\?title=' + re.escape(category_path) + r'&amp;pagefrom=[^"]+)"[^>]*>next page</a>',
+            r'<a href="/index\.php\?title=' + re.escape(category_path) + r'&amp;(pagefrom=[^"#]+)[^"]*"[^>]*>next page</a>',
             html,
         )
         if nxt:
-            url = BASE + nxt.group(1).replace('&amp;', '&')
-            time.sleep(DELAY_SEC)
+            # 連結指向 /index.php，robots.txt 不讓爬；/wiki/ 底下帶同一個參數是同一頁
+            url = f"{BASE}/wiki/{category_path}?{nxt.group(1).replace('&amp;', '&')}"
         else:
             url = None
     return urls
@@ -160,28 +180,29 @@ def load_catalog() -> dict[str, list[str]]:
 # ---------------- incremental mode ----------------
 
 
-def query_recent_changes(days: int) -> set[str]:
-    """RecentChanges API (ns=0, edit+new) for last `days`. Returns lowercase slug set."""
-    end_iso = (datetime.now(timezone.utc) - timedelta(days=days)).strftime('%Y-%m-%dT%H:%M:%SZ')
-    slugs: set[str] = set()
-    rccontinue: str | None = None
+def query_changed_pages(since: str) -> dict[str, str]:
+    """Tag pages edited or created since the ISO timestamp → `{cat/lower-slug: wiki_path}`.
+    The query returns each page's categories too, so a new page needs no index walk."""
+    cat_of_title = {path.replace('_', ' '): cat for cat, path in CATEGORY_PATHS.items()}
+    params = {
+        'action': 'query', 'format': 'json', 'formatversion': '2',
+        'generator': 'recentchanges', 'grcnamespace': '0', 'grclimit': '500', 'grcend': since,
+        'prop': 'categories', 'clcategories': '|'.join(cat_of_title), 'cllimit': '500',
+    }
+    changed: dict[str, str] = {}
+    cont: dict[str, str] = {}
     while True:
-        url = (
-            f'{BASE}/api.php?action=query&list=recentchanges'
-            f'&rcprop=title&rcnamespace=0&rclimit=500&format=json'
-            f'&rcend={end_iso}'
-        )
-        if rccontinue:
-            url += f'&rccontinue={urllib.parse.quote(rccontinue)}'
-        resp = json.loads(fetch(url))
-        for entry in resp.get('query', {}).get('recentchanges', []):
-            title = entry['title']
-            slugs.add(title.replace(' ', '_').lower())
-        cont = resp.get('continue', {}).get('rccontinue')
+        resp = json.loads(fetch_paced(f'{BASE}/api.php?{urllib.parse.urlencode(params | cont)}'))
+        # API 的錯誤也是 HTTP 200，當成沒有變化的話這段時間的修改就永遠漏掉
+        if 'error' in resp:
+            raise SystemExit(f'[fatal] recentchanges query failed: {resp["error"]}')
+        for page in resp.get('query', {}).get('pages', []):
+            wiki_path = '/wiki/' + urllib.parse.quote(page['title'].replace(' ', '_'))
+            for category in page.get('categories', []):
+                changed[f'{cat_of_title[category["title"]]}/{slug_from_url(wiki_path).lower()}'] = wiki_path
+        cont = resp.get('continue', {})
         if not cont:
-            break
-        rccontinue = cont
-    return slugs
+            return changed
 
 
 def collect_live_catalog() -> dict[str, str]:
@@ -203,8 +224,8 @@ def collect_live_catalog() -> dict[str, str]:
     return live
 
 
-def cmd_incremental(existing_json: Path, out_path: Path, days: int) -> None:
-    """Incremental update: fetch pages new to a category or touched in RecentChanges.
+def cmd_incremental(existing_json: Path, out_path: Path, since: str, walk_index: bool) -> None:
+    """Incremental update: fetch pages touched since the last run.
     Never drops entries: collect_category_urls can stop early on an unexpected index
     page, and a partial catalog must not read as deletions."""
     try:
@@ -227,50 +248,48 @@ def cmd_incremental(existing_json: Path, out_path: Path, days: int) -> None:
         print(f'[read] {existing_json} not found, starting empty', file=sys.stderr)
         entries = {}
 
-    live = collect_live_catalog()
+    print(f'[recentchanges] since {since}', file=sys.stderr)
+    hits = query_changed_pages(since)
+    print(f'  changed tag pages: {len(hits)}', file=sys.stderr)
 
-    print(f'[catalog] {len(live)} live pages', file=sys.stderr)
+    if walk_index:
+        live = collect_live_catalog()
+        missing = {key: path for key, path in live.items() if key not in entries}
+        print(f'[catalog] {len(live)} live pages, {len(missing)} missing', file=sys.stderr)
+        hits = missing | hits
 
-    print(f'[recentchanges] last {days} days', file=sys.stderr)
-    recent_slugs = query_recent_changes(days)
-    print(f'  changed slugs: {len(recent_slugs)}', file=sys.stderr)
-
-    hits = [
-        (key, wiki_path) for key, wiki_path in live.items()
-        if key not in entries or key.split('/', 1)[1] in recent_slugs
-    ]
-    print(f'  to fetch: {len(hits)}', file=sys.stderr)
-
+    # 抓不到或抽不出內文就讓整次失敗：下次從上一次成功的時間查起，這一頁才不會漏掉
     refetched = popped = kept_on_error = 0
-    for key, wiki_path in hits:
+    changed = False
+    for key, wiki_path in hits.items():
         try:
-            html = fetch_with_retry(BASE + wiki_path)
-        except Exception as e:
+            html = fetch_paced(BASE + wiki_path)
+        except urllib.error.HTTPError as e:
+            if e.code not in (404, 410):
+                raise
             print(f'  ERR fetch {key}: {e}, keeping existing', file=sys.stderr)
             kept_on_error += 1
             continue
-        try:
-            data = extract_one(html)
-        except ExtractFetchError as e:
-            # No wiki body — likely fetch issue / redirect. Don't trust as "remove".
-            print(f'  WARN {key}: {e}, keeping existing', file=sys.stderr)
-            kept_on_error += 1
-            continue
+        data = extract_one(html)
         if data is None:
             # Body exists but no parseable fields — DNP-like, safe to remove
-            entries.pop(key, None)
+            changed |= entries.pop(key, None) is not None
             popped += 1
         else:
             # entry is list[dict] — {prelude, blocks[]} per variant
+            changed |= entries.get(key) != data
             entries[key] = data
             refetched += 1
-        time.sleep(DELAY_SEC)
 
     print(
         f'[done] refetched={refetched} popped={popped} kept_on_error={kept_on_error} '
         f'→ {len(entries)} entries',
         file=sys.stderr,
     )
+    # payload 帶產生時間，每次寫出來的檔案都不同，data 分支會多一個沒有內容的 commit
+    if not changed and out_path == existing_json:
+        print('no change, leaving the file alone', file=sys.stderr)
+        return
     raw_size = write_json_gz(build_payload(entries), out_path)
     print(
         f'wrote {out_path} ({out_path.stat().st_size:,} gzipped, {raw_size:,} raw)',
@@ -290,7 +309,8 @@ def main() -> None:
     inc = sub.add_parser('incremental', help='diff against existing JSON, fetch only changes')
     inc.add_argument('--existing-json', type=Path, required=True, help='input wiki.json.gz')
     inc.add_argument('--out', type=Path, required=True, help='output wiki.json.gz')
-    inc.add_argument('--days', type=int, default=7, help='RecentChanges window (default 7)')
+    inc.add_argument('--since', required=True, help='ISO timestamp of the last successful run')
+    inc.add_argument('--walk-index', action='store_true', help='also look for pages missing from the JSON')
     args = p.parse_args()
 
     if args.cmd == 'collect':
@@ -305,7 +325,7 @@ def main() -> None:
         catalog = phase1_collect()
         phase2_download(catalog)
     elif args.cmd == 'incremental':
-        cmd_incremental(args.existing_json, args.out, args.days)
+        cmd_incremental(args.existing_json, args.out, args.since, args.walk_index)
 
 
 if __name__ == '__main__':

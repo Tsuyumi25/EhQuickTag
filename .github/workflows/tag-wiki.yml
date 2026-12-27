@@ -2,11 +2,12 @@ name: Tag Wiki Update
 
 on:
   schedule:
-    - cron: '0 5 * * 0'
+    - cron: '0 5 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: data-branch-publish
@@ -15,7 +16,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    # 每頁隔 10 秒，wiki 有人整批修改時一天可能改到幾百頁
+    timeout-minutes: 300
     steps:
       - name: Checkout source (main)
         uses: actions/checkout@v4
@@ -38,13 +40,20 @@ jobs:
             --require-hashes --only-binary=:all: --disable-pip-version-check \
             -r scripts/requirements-wiki.txt
 
+      # 從上一次成功的執行查起，中間失敗幾次都不會漏掉修改。每月第一次成功前都會走索引
       - name: Incremental fetch + extract
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          since=$(gh run list --workflow tag-wiki.yml --status success --limit 1 --json createdAt --jq '.[0].createdAt')
+          test -n "$since"
+          args=()
+          if [ "${since:0:7}" != "$(date -u +%Y-%m)" ]; then args+=(--walk-index); fi
           python3 scripts/fetch-wiki-tags.py incremental \
             --existing-json data-branch/tag-wiki/wiki.json.gz \
             --out data-branch/tag-wiki/wiki.json.gz \
-            --days 7
+            --since "$since" "${args[@]}"
 
       - name: Publish to data branch (tag-wiki/)
         env:

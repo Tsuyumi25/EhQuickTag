@@ -3,7 +3,7 @@ import { fetchGzText } from '@/services/tags/fetchGzText'
 import { cacheDelete, cacheGet, cacheSet } from '@/services/gmStorage'
 import { setLocaleNames, type LocaleNames, type LocaleNamesLanguage } from '@/services/tags/tagDb'
 
-// 日韓標籤譯名：tag-wiki workflow 每週用 scripts/gen-locale-tags.py 重建，放在 data 分支的 locale-tags/
+// 日韓標籤譯名：tag-wiki workflow 每天用 scripts/gen-locale-tags.py 重建，放在 data 分支的 locale-tags/
 
 export type LocaleTagsMirror = 'jsdelivr' | 'fastly' | 'gcore' | 'github'
 

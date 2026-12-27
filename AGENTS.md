@@ -147,7 +147,7 @@ production push and confirm first.
 |---|---|---|
 | EhTagTranslation DB | upstream release, fetched by the client | the only source of entries: Chinese names, intros, icons, search candidates, browse lists |
 | `tag-count/` | `gen-tag-count.py`, weekly | ranking weight only; holds tags with ≥5 galleries |
-| `tag-wiki/` | `fetch-wiki-tags.py incremental`, weekly | EHWiki definitions; keys are `<wiki category>/<lowercase slug>` |
+| `tag-wiki/` | `fetch-wiki-tags.py incremental`, daily | EHWiki definitions; keys are `<wiki category>/<lowercase slug>` |
 | `locale-tags/` | `gen-locale-tags.py`, run after tag-wiki in the same workflow | Japanese / Korean names, `{ns: {raw: name}}` |
 
 ### How they combine
@@ -187,10 +187,14 @@ production push and confirm first.
 
 ### Crawling EHWiki
 
+- `robots.txt` asks for ten seconds between requests and disallows
+  `/index.php` and `/api.php`. `fetch_paced` keeps the pace and index pages
+  are read through `/wiki/`; the one RecentChanges query per run is the only
+  exception. The index walk costs 67 requests, so it runs once a month.
 - `incremental` never drops entries. `collect_category_urls` silently stops
   on an unexpected index page and returns a partial, non-empty list; using it
-  to decide deletions would eat existing data. New pages come in by walking
-  the category indices; RecentChanges only refreshes pages already present.
+  to decide deletions would eat existing data. RecentChanges brings in new
+  and edited pages; the index walk only adds pages it cannot show.
 - About half of EHWiki's redirects differ only in letter case. When using
   redirects to detect renames, skip case-only ones and match the target
   page's category; comparing titles alone flags healthy tags.
