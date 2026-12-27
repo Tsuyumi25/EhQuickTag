@@ -164,6 +164,17 @@ production push and confirm first.
   across namespaces; see the Nu table below.
 - Never write anything but EhTagTranslation data into the tagDb cache.
 
+### Where the client keeps things
+
+- User data (settings, profiles, history, rules, My Tags) goes to GM storage
+  through `gmStorage`. It is shared by both sites and survives clearing site
+  data.
+- Anything downloaded that can be fetched again goes to IndexedDB through
+  `downloadCache`. Tampermonkey and Violentmonkey keep all values of a script
+  in one record and rewrite the whole record on every `setValue`, so a few
+  megabytes there freeze the browser for over 0.1 s each time any setting is
+  saved. Traces show the stall in the browser process, not in the page.
+
 ### Japanese names per namespace (`gen-locale-tags.py`)
 
 - parody, character: the Japanese field of EHWiki pages, replacing EhPanda

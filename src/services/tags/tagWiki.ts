@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { fetchGzText } from '@/services/tags/fetchGzText'
-import { cacheGet, cacheSet } from '@/services/gmStorage'
+import { readDownload, saveDownload } from '@/services/downloadCache'
 
 // EH wiki tag definition pages（5 個 category：tag/character/creator/language/series）
 // scrape 出來的 JSON。trans db 沒 intro 時 fallback，EN locale 強制走這個
@@ -19,7 +19,6 @@ export const TAG_WIKI_MIRRORS: Record<TagWikiMirror, { label: string; url: strin
 }
 
 const CACHE_KEY = 'eqt_tag_wiki_v3'
-const CACHE_TS_KEY = 'eqt_tag_wiki_v3_ts'
 
 // v3 schema (raw-HTML per variant, ul-anchored structure)：extractor 保留
 // mw-parser-output HTML，split by <hr/> 分 variant、split by <ul> 分成
@@ -90,22 +89,22 @@ export class WikiSchemaMismatchError extends Error {
 export async function loadTagWiki(opts: LoadTagWikiOptions = {}): Promise<void> {
   if (entries) return
 
-  const ttl = (opts.ttlDays ?? 7) * 24 * 60 * 60 * 1000
-  const cachedTs = Number(await cacheGet(CACHE_TS_KEY)) || 0
-  if (Date.now() - cachedTs < ttl) {
-    const cached = await cacheGet(CACHE_KEY)
-    if (cached) {
-      const parsed = JSON.parse(cached) as Payload
-      // cache 內含 payload.version——舊版本 fall through 到 refetch，避免 stale
-      // schema 靜默 render 空白（v-for on 錯 shape 拿到 undefined block 都不炸也不渲染）
-      if (parsed.version === SCHEMA_VERSION && parsed.entries) {
-        entries = new Map(Object.entries(parsed.entries))
-        tagWikiVersion.value++
-        return
-      }
-    }
+  const cached = await readDownload(CACHE_KEY, opts.ttlDays ?? 7, (text) => {
+    const parsed = JSON.parse(text) as Payload
+    // cache 內含 payload.version——舊版本 fall through 到 refetch，避免 stale
+    // schema 靜默 render 空白（v-for on 錯 shape 拿到 undefined block 都不炸也不渲染）
+    return parsed.version === SCHEMA_VERSION && parsed.entries ? new Map(Object.entries(parsed.entries)) : null
+  })
+  if (cached) {
+    entries = cached
+    tagWikiVersion.value++
+  } else {
+    await refreshTagWiki(opts)
   }
+}
 
+/** 不看快取，直接重抓；抓不到時手上的照舊能用 */
+export async function refreshTagWiki(opts: LoadTagWikiOptions = {}): Promise<void> {
   const url = TAG_WIKI_MIRRORS[opts.mirror ?? 'jsdelivr'].url
   const json = await fetchGzText(url)
   const payload = JSON.parse(json) as Payload
@@ -115,14 +114,7 @@ export async function loadTagWiki(opts: LoadTagWikiOptions = {}): Promise<void> 
     throw new WikiSchemaMismatchError(payload.version)
   }
   entries = new Map(Object.entries(payload.entries))
-  await cacheSet(CACHE_KEY, JSON.stringify(payload))
-  await cacheSet(CACHE_TS_KEY, String(Date.now()))
   tagWikiVersion.value++
-}
-
-export async function refreshTagWiki(opts: LoadTagWikiOptions = {}): Promise<void> {
-  entries = null
-  await cacheSet(CACHE_TS_KEY, '0')
-  await loadTagWiki(opts)
+  saveDownload(CACHE_KEY, JSON.stringify(payload))
 }
 

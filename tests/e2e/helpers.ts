@@ -196,6 +196,18 @@ function gmShimCode(): string {
   `
 }
 
+/** 種入還沒過期的下載資料。寫在建立資料庫的那一步裡，腳本自己的 open 會排在它後面 */
+export async function seedDownloads(page: Page, downloads: Record<string, string>): Promise<void> {
+  await page.addInitScript((entries) => {
+    const request = indexedDB.open('eh-quick-tag', 1)
+    request.onupgradeneeded = () => {
+      const store = request.result.createObjectStore('downloads')
+      for (const [key, text] of entries) store.put({ text, savedAt: Date.now() }, key)
+    }
+    request.onsuccess = () => request.result.close()
+  }, Object.entries(downloads))
+}
+
 // goto 之前的共用前置：GM shim + EH mock route。addInitScript 必須在 goto 之前掛，
 // shim 才會出現在 userscript 之前。list / gallery 兩個入口共用這一步，改 shim 或
 // route 註冊只需動這裡一處。

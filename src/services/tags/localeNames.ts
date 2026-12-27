@@ -1,6 +1,6 @@
 import { watch, type Ref } from 'vue'
 import { fetchGzText } from '@/services/tags/fetchGzText'
-import { cacheDelete, cacheGet, cacheSet } from '@/services/gmStorage'
+import { dropDownload, readDownload, saveDownload } from '@/services/downloadCache'
 import { setLocaleNames, type LocaleNames, type LocaleNamesLanguage } from '@/services/tags/tagDb'
 
 // 日韓標籤譯名：tag-wiki workflow 每天用 scripts/gen-locale-tags.py 重建，放在 data 分支的 locale-tags/
@@ -22,26 +22,26 @@ export function localeTagsUrl(mirror: LocaleTagsMirror, language: LocaleNamesLan
 
 const LANGUAGES: readonly LocaleNamesLanguage[] = ['ja', 'ko']
 const CACHE_PREFIX = 'eqt_locale_tags_v1_'
-const CACHE_TS_PREFIX = 'eqt_locale_tags_v1_ts_'
 
 function isLocaleNamesLanguage(language: string): language is LocaleNamesLanguage {
   return (LANGUAGES as readonly string[]).includes(language)
 }
 
-async function loadLocaleNames(language: LocaleNamesLanguage, mirror: LocaleTagsMirror, ttlDays: number): Promise<LocaleNames> {
-  const key = CACHE_PREFIX + language
-  const tsKey = CACHE_TS_PREFIX + language
-  const cachedTs = Number(await cacheGet(tsKey)) || 0
-  if (Date.now() - cachedTs < ttlDays * 24 * 60 * 60 * 1000) {
-    const cached = await cacheGet(key)
-    if (cached) return JSON.parse(cached) as LocaleNames
-  }
-  const text = await fetchGzText(localeTagsUrl(mirror, language))
+function parseNames(text: string): LocaleNames | null {
   const names: unknown = JSON.parse(text)
-  if (typeof names !== 'object' || names === null) throw new Error('Locale tag names payload is not an object')
-  await cacheSet(key, text)
-  await cacheSet(tsKey, String(Date.now()))
-  return names as LocaleNames
+  return typeof names === 'object' ? names as LocaleNames | null : null
+}
+
+async function loadLocaleNames(language: LocaleNamesLanguage, mirror: LocaleTagsMirror, ttlDays: number): Promise<LocaleNames> {
+  return await readDownload(CACHE_PREFIX + language, ttlDays, parseNames) ?? fetchLocaleNames(language, mirror)
+}
+
+async function fetchLocaleNames(language: LocaleNamesLanguage, mirror: LocaleTagsMirror): Promise<LocaleNames> {
+  const text = await fetchGzText(localeTagsUrl(mirror, language))
+  const names = parseNames(text)
+  if (!names) throw new Error('Locale tag names payload is not an object')
+  saveDownload(CACHE_PREFIX + language, text)
+  return names
 }
 
 async function apply(language: string, mirror: LocaleTagsMirror, ttlDays: number, current: Readonly<Ref<string>>): Promise<void> {
@@ -65,8 +65,11 @@ export function watchLocaleNames(
   }, { immediate: true })
 }
 
-/** 丟掉兩種語言的快取，照目前的標籤語言重抓 */
-export async function refreshLocaleNames(language: Readonly<Ref<string>>, mirror: LocaleTagsMirror, ttlDays: number): Promise<void> {
-  await Promise.all(LANGUAGES.flatMap(l => [cacheDelete(CACHE_PREFIX + l), cacheDelete(CACHE_TS_PREFIX + l)]))
-  await apply(language.value, mirror, ttlDays, language)
+/** 不看快取，重抓目前的標籤語言；另一種語言的快取丟掉，換過去時再抓 */
+export async function refreshLocaleNames(language: Readonly<Ref<string>>, mirror: LocaleTagsMirror): Promise<void> {
+  const active = language.value
+  for (const other of LANGUAGES) if (other !== active) dropDownload(CACHE_PREFIX + other)
+  if (!isLocaleNamesLanguage(active)) return
+  const names = await fetchLocaleNames(active, mirror)
+  if (language.value === active) setLocaleNames({ language: active, names })
 }

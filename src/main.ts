@@ -5,6 +5,7 @@ import { loadSessionHistory } from '@/services/search/searchSession'
 import { createAnchor } from '@/utils/createAnchor'
 import { bindFontVariables } from '@/utils/fontVariables'
 import { bindTagStyleVariables } from '@/utils/tagStyleVariables'
+import { removeLegacyDownloads } from '@/services/downloadCache'
 import { loadTagDb } from '@/services/tags/tagDb'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 import { loadTagCount } from '@/services/tags/tagCount'
@@ -61,6 +62,8 @@ import '@/styles/toast.scss'
       }
       console.error('[tagWiki] load failed:', e)
     })
+
+  removeLegacyDownloads().catch((e) => console.error('[downloadCache] legacy cleanup failed:', e))
 
   app.mount(appContainer)
   registerMenuCommands()

@@ -2,7 +2,8 @@ import { ref } from 'vue'
 import { GM } from '$'
 import { isASCII, toCN, toJP } from '@/services/tags/cjkDict'
 import { getTagCount } from '@/services/tags/tagCount'
-import { hasGMXHR, cacheGet, cacheSet } from '@/services/gmStorage'
+import { hasGMXHR } from '@/services/gmStorage'
+import { readDownload, saveDownload } from '@/services/downloadCache'
 
 export type TagDbMirror = 'jsdelivr' | 'fastly' | 'gcore' | 'github'
 
@@ -16,7 +17,6 @@ export const TAG_DB_MIRRORS: Record<TagDbMirror, { label: string; url: string }>
 // 抓 db.html.json：name 欄位含 <img> 取出當 iconUrl，intro/links 的 <abbr title="...">
 // cross-reference 由 buildIntroSearch 攤進 introSearch（textContent 拿不到屬性值）
 const CACHE_KEY = 'eqt_tag_db_v3'
-const CACHE_TS_KEY = 'eqt_tag_db_v3_ts'
 
 /** Fields persisted to cache. */
 interface StoredEntry {
@@ -212,44 +212,36 @@ export interface LoadTagDbOptions {
   ttlDays?: number
 }
 
+let loading: Promise<TagEntry[]> | null = null
+
+/** 開頁時 main 帶著鏡像設定先叫，元件接著各叫一次；共用同一趟，不重複下載，也不會打到預設的鏡像 */
 export async function loadTagDb(opts: LoadTagDbOptions = {}): Promise<TagEntry[]> {
-  if (entries) return entries
-
-  const ttl = (opts.ttlDays ?? 7) * 24 * 60 * 60 * 1000
-  const cachedTs = Number(await cacheGet(CACHE_TS_KEY)) || 0
-  if (Date.now() - cachedTs < ttl) {
-    const cached = await cacheGet(CACHE_KEY)
-    if (cached) {
-      // 舊版 cache 沒 introSearch 欄位（commit 458d707 之前後又移除過）；缺值補空字串，
-      // 搜尋會自然退化為「沒 intro 命中」直到下次 refreshTagDb 把新欄位填上。
-      const raw = JSON.parse(cached) as Array<Partial<StoredEntry> & Pick<StoredEntry, 'fullTag' | 'ns' | 'raw' | 'name'>>
-      entries = raw.map(s => addSearchFields({ ...s, introSearch: s.introSearch ?? '' }))
-      tagDbVersion.value++
-      return entries
-    }
-  }
-
-  const raw = await fetchDb(opts.mirror)
-  const db: DbJson = JSON.parse(raw)
-  entries = buildIndex(db)
-
-  const stored: StoredEntry[] = entries.map(({ fullTag, ns, raw: r, name, iconUrl, introHtml, linksHtml, introSearch }) =>
-    ({ fullTag, ns, raw: r, name, iconUrl, introHtml, linksHtml, introSearch }),
-  )
-  await cacheSet(CACHE_KEY, JSON.stringify(stored))
-  await cacheSet(CACHE_TS_KEY, String(Date.now()))
-  tagDbVersion.value++
-
-  return entries
+  return entries ?? (loading ??= readOrFetch(opts).finally(() => { loading = null }))
 }
 
-/** Force re-fetch tag DB from mirror, ignoring cache. */
-export async function refreshTagDb(opts: LoadTagDbOptions = {}): Promise<void> {
-  entries = null
+async function readOrFetch(opts: LoadTagDbOptions): Promise<TagEntry[]> {
+  const cached = await readDownload(CACHE_KEY, opts.ttlDays ?? 7,
+    text => (JSON.parse(text) as StoredEntry[]).map(addSearchFields))
+  return cached ? install(cached) : refreshTagDb(opts)
+}
+
+function install(next: TagEntry[]): TagEntry[] {
+  entries = next
   _fallbackCache.clear()
   _entryIndex = null
-  await cacheSet(CACHE_TS_KEY, '0')
-  await loadTagDb(opts)
+  tagDbVersion.value++
+  return next
+}
+
+/** 不看快取，直接重抓；抓不到時手上的照舊能用 */
+export async function refreshTagDb(opts: LoadTagDbOptions = {}): Promise<TagEntry[]> {
+  const db: DbJson = JSON.parse(await fetchDb(opts.mirror))
+  const next = install(buildIndex(db))
+  const stored: StoredEntry[] = next.map(({ fullTag, ns, raw, name, iconUrl, introHtml, linksHtml, introSearch }) =>
+    ({ fullTag, ns, raw, name, iconUrl, introHtml, linksHtml, introSearch }),
+  )
+  saveDownload(CACHE_KEY, JSON.stringify(stored))
+  return next
 }
 
 /**

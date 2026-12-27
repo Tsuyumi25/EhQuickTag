@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { fetchGzText } from '@/services/tags/fetchGzText'
-import { cacheGet, cacheSet } from '@/services/gmStorage'
+import { readDownload, saveDownload } from '@/services/downloadCache'
 
 // 繁簡、日漢逐字對照表。由 scripts/gen-cjk-dict.ts 產生，GHA 每月推到 data 分支（.github/workflows/cjk-dict.yml）。
 // 只有 tagDb 的搜尋與中文名稱顯示會用到；還沒載入或載入失敗時當空表，轉換照原樣輸出，搜尋與顯示照常，
@@ -19,7 +19,6 @@ export const CJK_DICT_MIRRORS: Record<CjkDictMirror, { label: string; url: strin
 
 const SCHEMA_VERSION = 1
 const CACHE_KEY = 'eqt_cjk_dict_v1'
-const CACHE_TS_KEY = 'eqt_cjk_dict_v1_ts'
 
 interface Payload {
   version: number
@@ -47,6 +46,11 @@ function isPayload(x: unknown): x is Payload {
     && typeof p.cn2jp === 'object' && typeof p.t2s === 'object' && typeof p.s2t === 'object'
 }
 
+function parsePayload(text: string): Payload | null {
+  const parsed: unknown = JSON.parse(text)
+  return isPayload(parsed) ? parsed : null
+}
+
 function install(payload: Payload): void {
   tables = {
     cn2jp: payload.cn2jp,
@@ -71,29 +75,18 @@ export interface LoadCjkDictOptions {
 export async function loadCjkDict(opts: LoadCjkDictOptions = {}): Promise<void> {
   if (tables) return
 
-  const ttl = (opts.ttlDays ?? 30) * 24 * 60 * 60 * 1000
-  const cachedTs = Number(await cacheGet(CACHE_TS_KEY)) || 0
-  if (Date.now() - cachedTs < ttl) {
-    const cached = await cacheGet(CACHE_KEY)
-    const parsed: unknown = cached ? JSON.parse(cached) : null
-    if (isPayload(parsed)) {
-      install(parsed)
-      return
-    }
-  }
-
-  const text = await fetchGzText(CJK_DICT_MIRRORS[opts.mirror ?? 'jsdelivr'].url)
-  const payload: unknown = JSON.parse(text)
-  if (!isPayload(payload)) throw new Error('CJK dict payload schema mismatch')
-  install(payload)
-  await cacheSet(CACHE_KEY, text)
-  await cacheSet(CACHE_TS_KEY, String(Date.now()))
+  const cached = await readDownload(CACHE_KEY, opts.ttlDays ?? 30, parsePayload)
+  if (cached) install(cached)
+  else await refreshCjkDict(opts)
 }
 
+/** 不看快取，直接重抓；抓不到時手上的照舊能用 */
 export async function refreshCjkDict(opts: LoadCjkDictOptions = {}): Promise<void> {
-  tables = null
-  await cacheSet(CACHE_TS_KEY, '0')
-  await loadCjkDict(opts)
+  const text = await fetchGzText(CJK_DICT_MIRRORS[opts.mirror ?? 'jsdelivr'].url)
+  const payload = parsePayload(text)
+  if (!payload) throw new Error('CJK dict payload schema mismatch')
+  install(payload)
+  saveDownload(CACHE_KEY, text)
 }
 
 export function isASCII(text: string): boolean {

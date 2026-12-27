@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { injectGalleryUserscript } from './helpers'
+import { injectGalleryUserscript, seedDownloads } from './helpers'
 
 
 const TAG_NS_RAW = 'female:sample tag'
@@ -79,22 +79,15 @@ const TAG_DB_PAYLOAD = JSON.stringify([{
 
 // 直接種入有效快取，讓舊資料也必須經過顯示前防護。
 async function openIntroPanel(page: Page, primaryLang: 'en' | 'zh'): Promise<void> {
-  await page.addInitScript(([wiki, db, settings, tagRaw]) => {
-    const put = (key: string, value: string): void => {
-      localStorage.setItem(`eqt-test:${key}`, JSON.stringify(value))
-    }
-    const now = String(Date.now())
-    put('eqt_tag_wiki_v3', wiki)
-    put('eqt_tag_wiki_v3_ts', now)
-    put('eqt_tag_db_v3', db)
-    put('eqt_tag_db_v3_ts', now)
-    put('eqt_settings', settings)
+  await seedDownloads(page, { eqt_tag_wiki_v3: WIKI_PAYLOAD, eqt_tag_db_v3: TAG_DB_PAYLOAD })
+  await page.addInitScript(([settings, tagRaw]) => {
+    localStorage.setItem('eqt-test:eqt_settings', JSON.stringify(settings))
     document.addEventListener('DOMContentLoaded', () => {
       const tag = document.querySelector('#taglist a[onclick^="return toggle_tagmenu"]')
       if (!tag) throw new Error('gallery fixture tag missing')
       tag.setAttribute('onclick', `return toggle_tagmenu(1,'${tagRaw}',this)`)
     }, { once: true })
-  }, [WIKI_PAYLOAD, TAG_DB_PAYLOAD, JSON.stringify({ introPanelPrimaryLang: primaryLang }), TAG_NS_RAW])
+  }, [JSON.stringify({ introPanelPrimaryLang: primaryLang }), TAG_NS_RAW])
 
   await injectGalleryUserscript(page)
 

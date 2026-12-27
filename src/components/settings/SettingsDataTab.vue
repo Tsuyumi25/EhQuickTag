@@ -100,7 +100,7 @@ const refreshingLocaleTags = ref(false)
 async function onRefreshLocaleTags() {
   refreshingLocaleTags.value = true
   try {
-    await refreshLocaleNames(effectiveTagLanguage, localeTagsMirror.value, localeTagsTtlDays.value)
+    await refreshLocaleNames(effectiveTagLanguage, localeTagsMirror.value)
     toast.success(t('settings.localeTagsRefreshSuccess'))
   } catch (e) {
     toast.error(t('settings.localeTagsRefreshFailed'))

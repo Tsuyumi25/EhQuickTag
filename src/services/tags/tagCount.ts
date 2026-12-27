@@ -1,6 +1,6 @@
 import { ref } from 'vue'
 import { fetchGzText } from '@/services/tags/fetchGzText'
-import { cacheGet, cacheSet } from '@/services/gmStorage'
+import { readDownload, saveDownload } from '@/services/downloadCache'
 
 // 資料源：URenko/e-hentai-db nightly SQLite，本 repo GHA 每週跑 distinct-root
 // group by。比 mokurin000 上游 CSV 對齊 EH search 真實 count（後者用 raw
@@ -18,7 +18,6 @@ export const TAG_COUNT_MIRRORS: Record<TagCountMirror, { label: string; url: str
 }
 
 const CACHE_KEY = 'eqt_tag_count_v1'
-const CACHE_TS_KEY = 'eqt_tag_count_v1_ts'
 
 // 過濾全 EH 歷史只被 vote 過 < 5 次的死 tag。對齊 JHenTai 的 row[1] >= 5
 const MIN_COUNT = 5
@@ -41,29 +40,23 @@ export interface LoadTagCountOptions {
 export async function loadTagCount(opts: LoadTagCountOptions = {}): Promise<void> {
   if (counts) return
 
-  const ttl = (opts.ttlDays ?? 7) * 24 * 60 * 60 * 1000
-  const cachedTs = Number(await cacheGet(CACHE_TS_KEY)) || 0
-  if (Date.now() - cachedTs < ttl) {
-    const cached = await cacheGet(CACHE_KEY)
-    if (cached) {
-      counts = new Map(Object.entries(JSON.parse(cached) as Record<string, number>))
-      tagCountVersion.value++
-      return
-    }
+  const cached = await readDownload(CACHE_KEY, opts.ttlDays ?? 7,
+    text => new Map(Object.entries(JSON.parse(text) as Record<string, number>)))
+  if (cached) {
+    counts = cached
+    tagCountVersion.value++
+  } else {
+    await refreshTagCount(opts)
   }
+}
 
+/** 不看快取，直接重抓；抓不到時手上的照舊能用 */
+export async function refreshTagCount(opts: LoadTagCountOptions = {}): Promise<void> {
   const url = TAG_COUNT_MIRRORS[opts.mirror ?? 'jsdelivr'].url
   const csv = await fetchGzText(url)
   counts = parseCsv(csv)
-  await cacheSet(CACHE_KEY, JSON.stringify(Object.fromEntries(counts)))
-  await cacheSet(CACHE_TS_KEY, String(Date.now()))
   tagCountVersion.value++
-}
-
-export async function refreshTagCount(opts: LoadTagCountOptions = {}): Promise<void> {
-  counts = null
-  await cacheSet(CACHE_TS_KEY, '0')
-  await loadTagCount(opts)
+  saveDownload(CACHE_KEY, JSON.stringify(Object.fromEntries(counts)))
 }
 
 
