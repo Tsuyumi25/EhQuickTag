@@ -8,6 +8,7 @@ import { inGlanceFrame } from '@/utils/glanceFrame'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
+import { createRightDoubleClick } from '@/utils/rightDoubleClick'
 import { serializeEntry } from '@/services/search/searchSyntax'
 import type { Selection } from '@/services/tagPick'
 import { sessionTerms, pressTerm, recordSubmitAndFlush, termState } from '@/services/search/searchSession'
@@ -170,7 +171,7 @@ function onBgDblClick(e: MouseEvent): void {
   execBgDblClick(dblClickLeft.value, dblClickLeftNewTabActive.value)
 }
 
-let lastRightClickTime = 0
+const isRightDoubleClick = createRightDoubleClick()
 function onBgContextMenu(e: MouseEvent): void {
   if (isInteractive(e)) return
   // preventDefault 先呼叫——whitelist 失敗也要擋原生 context menu，跟
@@ -178,13 +179,7 @@ function onBgContextMenu(e: MouseEvent): void {
   e.preventDefault()
   const action = dblClickRight.value
   if (!BG_DBL_ALLOWED.has(action)) return
-  const now = Date.now()
-  if (now - lastRightClickTime < 500) {
-    execBgDblClick(action, dblClickRightNewTabActive.value)
-    lastRightClickTime = 0
-  } else {
-    lastRightClickTime = now
-  }
+  if (isRightDoubleClick(e)) execBgDblClick(action, dblClickRightNewTabActive.value)
 }
 
 // Escape 走 usePopupBehavior 統一處理；這裡只 handle 清單導覽 + Enter 沿用左鍵語意

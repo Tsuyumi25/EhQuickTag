@@ -15,6 +15,7 @@ import type { Line, SpacerButton } from '@/types'
 import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, tagBarDisplay, tagBarZoom, searchPanelDisplay, separatorLineTextAlign, searchPanelShowRaw, searchPanelTitleCase, type DblClickAction } from '@/services/store'
 import { openSettings, openSearchPopup, openGlance } from '@/services/appOverlays'
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
+import { createRightDoubleClick } from '@/utils/rightDoubleClick'
 import { recordSubmitAndFlush } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
 import { useTagButtonEditor } from '@/composables/useTagButtonEditor'
@@ -97,7 +98,7 @@ const zones = computed(() => {
     .filter(zone => (zone.tags || zone.panel) && (!zone.popup || popupVisible.value))
 })
 
-let lastRightClickTime = 0
+const isRightDoubleClick = createRightDoubleClick()
 
 function isInteractive(e: MouseEvent) {
   return (e.target as HTMLElement).closest('button, a, input')
@@ -120,13 +121,7 @@ function onBarContextMenu(e: MouseEvent) {
   const action = dblClickRight.value
   if (editing.value && action !== 'toggleEdit') return
   e.preventDefault()
-  const now = Date.now()
-  if (now - lastRightClickTime < 500) {
-    execDblClickAction(action, dblClickRightNewTabActive.value)
-    lastRightClickTime = 0
-  } else {
-    lastRightClickTime = now
-  }
+  if (isRightDoubleClick(e)) execDblClickAction(action, dblClickRightNewTabActive.value)
 }
 
 // 編輯模式的整個 TagBar 都是自訂操作面：capture phase 先封住瀏覽器原生
