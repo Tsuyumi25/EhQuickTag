@@ -9,7 +9,7 @@ import { t } from '@/composables/useI18n'
 import {
   getDefaultLines,
   dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive,
-  tagStylePreset, buttonLineTextAlign, separatorLineTextAlign, type DblClickAction,
+  tagStylePreset, tagBarZoom, buttonLineTextAlign, separatorLineTextAlign, type DblClickAction,
   tagBarDisplay, searchPanelDisplay, SEARCH_AREA_DISPLAYS, enableHistory, followCurrentSite,
 } from '@/services/store'
 import { TAG_STYLE_PRESETS, currentTagStyleClass } from '@/composables/useTagStyle'
@@ -122,6 +122,19 @@ const previewLines = computed(() => getDefaultLines())
           @click="tagStylePreset = preset.id"
         >{{ t(preset.labelKey) }}</button>
       </div>
+      <div class="eqt-settings__field-row">
+        <label class="eqt-settings__field-label">{{ t('settings.galleryTaglistZoom') }}</label>
+        <input
+          v-model.number="tagBarZoom"
+          class="eqt-settings__range"
+          type="range"
+          min="50"
+          max="200"
+          step="5"
+          :title="t('settings.galleryTaglistZoom')"
+        />
+        <span class="eqt-settings__label">{{ tagBarZoom }}%</span>
+      </div>
     </section>
 
     <section class="eqt-settings__section">
@@ -152,7 +165,7 @@ const previewLines = computed(() => getDefaultLines())
           <div
             v-if="line.kind === 'buttons' && line.buttons.some(b => b.kind !== 'spacer')"
             class="eqt-settings__preview-line"
-            :style="{ justifyContent: textAlignToJustify(line.style?.textAlign ?? buttonLineTextAlign) }"
+            :style="{ justifyContent: textAlignToJustify(line.style?.textAlign ?? buttonLineTextAlign), zoom: tagBarZoom / 100 }"
           >
             <template v-for="(b, ti) in line.buttons" :key="ti">
               <span

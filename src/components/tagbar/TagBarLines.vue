@@ -12,7 +12,7 @@ import { tokenize, buildIdentityIndex, getState as _getState, setTagState, nextT
 import type { Selection } from '@/services/tagPick'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import { useDragSelect } from '@/composables/useDragSelect'
-import { lines, profiles, activeProfileIdx, moveLineToProfile, moveButtonToProfile, buttonLineTextAlign, separatorLineTextAlign, followCurrentSite } from '@/services/store'
+import { lines, profiles, activeProfileIdx, moveLineToProfile, moveButtonToProfile, tagBarZoom, buttonLineTextAlign, separatorLineTextAlign, followCurrentSite } from '@/services/store'
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { resolveButtonUrl } from '@/utils/ehUrl'
 import { dismissTerms } from '@/services/search/searchSession'
@@ -69,7 +69,7 @@ const {
   onSpacerGripMove,
   onSpacerGripUp,
   finishSpacerResize,
-} = useSpacerResize(getLineRowsEl)
+} = useSpacerResize(getLineRowsEl, () => tagBarZoom.value / 100)
 
 function lineAlignOf(line: ButtonLine): LineTextAlign {
   return line.style?.textAlign ?? buttonLineTextAlign.value
@@ -449,7 +449,7 @@ function onLinesMouseDown(event: MouseEvent) {
                   'eqt-tag-bar__spacer--ghost': ghost,
                 },
               ]"
-              :style="b.mode === 'fixed' ? { width: `${spacerRenderWidth(b)}px` } : undefined"
+              :style="b.mode === 'fixed' ? { width: `calc(${spacerRenderWidth(b)}px * var(--eqt-tag-scale))` } : undefined"
               :tabindex="editing ? 0 : undefined"
               :role="editing ? 'button' : undefined"
               :aria-label="editing ? t(b.mode === 'flex' ? 'tagbar.spacerModeFlex' : 'tagbar.spacerModeFixed') : undefined"
@@ -458,7 +458,7 @@ function onLinesMouseDown(event: MouseEvent) {
               <span v-if="editing" class="eqt-tag-bar__spacer-body">{{
                 b.mode === 'flex'
                   ? `⇤ ${t('tagbar.spacerFlexLabel')} ⇥`
-                  : (resizingSpacer === b ? `${spacerRenderWidth(b)}px` : '↔')
+                  : (resizingSpacer === b ? `${Math.round(spacerRenderWidth(b))}px` : '↔')
               }}</span>
               <!-- 把手放在「拖了會動的邊」，跟該邊畫成實線的 class 共用判斷 -->
               <span

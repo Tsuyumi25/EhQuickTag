@@ -7,7 +7,8 @@ import { computeSpacerResize, edgeSensitivity, DEFAULT_SPACER_WIDTH } from '@/se
 // 量 rect 餵給 computeSpacerResize、把結果套回資料與 guide 線。
 // 目標集合在 pointerdown 收集一次即可：拖曳只影響自己這一行,其他行的
 // x 座標不動（自己行折行數變化只造成下方行的垂直位移,目標只存 x）。
-export function useSpacerResize(getRows: () => HTMLElement | null) {
+// 存檔與 resizingWidth 是 100% 時的寬度，畫面上乘 getScale()；rect 與滑鼠座標都是畫面 px
+export function useSpacerResize(getRows: () => HTMLElement | null, getScale: () => number) {
   // 吸附輔助線。x 是對齊軸,top / height 讓線只涵蓋「目標行 ↔ spacer 行」這一段
   // 而不是縱貫整個 TagBar——線穿過每一行的話,看的人不知道自己對齊到誰。
   // 座標都已換算到 __line-rows 座標系
@@ -18,6 +19,9 @@ export function useSpacerResize(getRows: () => HTMLElement | null) {
   // JSON 序列化 + GM 寫入」的風暴。拖曳期間只更新這個 ref,pointerup 才
   // commit 進 btn.width——整場拖曳只存檔一次
   const resizingWidth = ref<number | null>(null)
+
+  // 留兩位小數：縮放後取整到 1px，吸附好的邊緣會差出半格
+  const unscaled = (px: number) => Math.round(px / getScale() * 100) / 100
 
   // 拖曳中以 resizingWidth 為準,其餘時候讀資料值;fallback 同時涵蓋
   // 手編 JSON 沒帶 width 的資料(避免顯示 undefinedpx)
@@ -93,7 +97,7 @@ export function useSpacerResize(getRows: () => HTMLElement | null) {
       targetEls,
     }
     resizingSpacer.value = b
-    resizingWidth.value = Math.round(startWidth)
+    resizingWidth.value = unscaled(Math.round(startWidth))
   }
 
   // 輔助線的幾何:垂直範圍取「目標 item ∪ spacer」的聯集,線因此從目標那一行連到
@@ -131,7 +135,7 @@ export function useSpacerResize(getRows: () => HTMLElement | null) {
     })
     ctx.lastX = e.clientX
     ctx.widthF = result.widthF
-    resizingWidth.value = result.width
+    resizingWidth.value = unscaled(result.width)
     spacerGuide.value = result.guideX !== null && result.guideIndex !== null
       ? buildSpacerGuide(ctx, result.guideX, result.guideIndex, rect)
       : null

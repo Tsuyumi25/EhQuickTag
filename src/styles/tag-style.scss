@@ -6,7 +6,7 @@
 @mixin tag-state-background($color, $under) {
   $state: color-mix(in srgb, #{$color} 55%, transparent);
   // 從右上角沿 45 度量，三角形的邊長等於按鈕去掉框線的高度
-  $corner: calc((var(--eqt-row-h) - 2 * var(--eqt-border-width)) * 0.7071);
+  $corner: calc((var(--eqt-tag-h) - 2 * var(--eqt-tag-border)) * 0.7071);
   background: linear-gradient(225deg, var(--line-color, #{$state}) $corner, #{$state} 0) padding-box, $under;
 }
 
@@ -47,10 +47,13 @@
 // 出——preset 必須在後才能蓋過 popup.scss 的 base 樣式。
 // 若未來改變 import 順序，preset 視覺會悄悄失效。
 
+// 設定頁的預覽與 popup 的名稱輸入框不在標籤列裡，沒有倍率，照 100% 畫
+$scale: var(--eqt-tag-scale, 1);
+
 // Capsule preset：圖庫頁 chip 的圓角，大小跟預設一樣
 .eqt-tag-style-capsule {
   :is(.eqt-tag-bar__btn, .eqt-settings__preview-tag, .eqt-popup__name-input) {
-    border-radius: 5px;
+    border-radius: calc(5px * #{$scale});
   }
 }
 
@@ -58,7 +61,7 @@
 .eqt-tag-style-3d {
   :is(.eqt-tag-bar__btn, .eqt-settings__preview-tag, .eqt-popup__name-input) {
     border-color: var(--line-color, var(--eqt-border));
-    box-shadow: 0 2px 0 0 var(--line-color, var(--eqt-border));
+    box-shadow: 0 calc(2px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
     background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
     transition: var(--eqt-transition-base), transform 0.1s ease, box-shadow 0.1s ease;
@@ -66,12 +69,12 @@
 
   .eqt-tag-bar__btn {
     &:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 3px 0 0 var(--line-color, var(--eqt-border));
+      transform: translateY(calc(-1px * #{$scale}));
+      box-shadow: 0 calc(3px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
     }
 
     &:active {
-      transform: translateY(2px);
+      transform: translateY(calc(2px * #{$scale}));
       box-shadow: none;
     }
 
@@ -82,12 +85,12 @@
 
       &:hover {
         transform: none;
-        box-shadow: 0 2px 0 0 var(--line-color, var(--eqt-border));
+        box-shadow: 0 calc(2px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
       }
     }
 
     &#dnd-action-dragged-el {
-      box-shadow: 0 2px 0 0 var(--line-color, var(--eqt-border)), var(--eqt-shadow-drag);
+      box-shadow: 0 calc(2px * #{$scale}) 0 0 var(--line-color, var(--eqt-border)), var(--eqt-shadow-drag);
     }
   }
 }
@@ -121,7 +124,7 @@
     left: 0;
     background: color-mix(in srgb, var(--line-color, var(--eqt-bg-active)) 70%, var(--eqt-bg-active));
     border-radius: inherit;
-    box-shadow: 0 0 0 2px var(--line-color, var(--eqt-border));
+    box-shadow: 0 0 0 var(--eqt-tag-border, 2px) var(--line-color, var(--eqt-border));
     transform: translate3d(0, 0.3em, -1em);
     transition: transform 150ms cubic-bezier(0, 0, 0.58, 1);
   }
@@ -173,14 +176,14 @@
     border-color: var(--line-color, var(--eqt-border));
     background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
-    border-radius: 5px;
-    box-shadow: 1.5px 1.5px 0 0 var(--line-color, var(--eqt-border));
+    border-radius: calc(5px * #{$scale});
+    box-shadow: calc(1.5px * #{$scale}) calc(1.5px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
     transition: var(--eqt-transition-base), transform 0.1s ease, box-shadow 0.1s ease;
   }
 
   .eqt-tag-bar__btn {
     &:active {
-      transform: translate(1.5px, 1.5px);
+      transform: translate(calc(1.5px * #{$scale}), calc(1.5px * #{$scale}));
       box-shadow: 0 0 0 0 transparent;
     }
 
@@ -191,12 +194,12 @@
 
       &:hover {
         transform: none;
-        box-shadow: 1.5px 1.5px 0 0 var(--line-color, var(--eqt-border));
+        box-shadow: calc(1.5px * #{$scale}) calc(1.5px * #{$scale}) 0 0 var(--line-color, var(--eqt-border));
       }
     }
 
     &#dnd-action-dragged-el {
-      box-shadow: 1.5px 1.5px 0 0 var(--line-color, var(--eqt-border)), var(--eqt-shadow-drag);
+      box-shadow: calc(1.5px * #{$scale}) calc(1.5px * #{$scale}) 0 0 var(--line-color, var(--eqt-border)), var(--eqt-shadow-drag);
     }
   }
 }

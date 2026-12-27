@@ -1,6 +1,10 @@
 @use './buttons' as *;
 
 .eqt-tag-bar {
+  // --eqt-tag-scale 是使用者設的按鈕縮放，由 TagBar.vue 寫在 inline style。框寬取整：
+  // 瀏覽器本來就會把框線取整，照沒取整的值算選中的三角形會差一點
+  --eqt-tag-h: calc(var(--eqt-row-h) * var(--eqt-tag-scale));
+  --eqt-tag-border: max(1px, round(down, var(--eqt-border-width) * var(--eqt-tag-scale), 1px));
   position: relative;
   margin: 6px 0;
 
@@ -283,7 +287,12 @@
       minmax(0, 1fr)
       var(--eqt-row-h);
     align-items: flex-start;
-    padding-block: 2px;
+    padding-block: calc(2px * var(--eqt-tag-scale));
+
+    // 分隔線不跟著縮放，兩側的控制鈕也對齊它原本的高度
+    &:has(> .eqt-tag-bar__line--separator) {
+      --eqt-tag-h: var(--eqt-row-h);
+    }
 
     // 建立新 profile 時只畫中央空行；沒有左右 controls 也必須留在內容欄。
     &--placeholder > .eqt-tag-bar__line {
@@ -314,7 +323,7 @@
     align-items: center;
     justify-content: center;
     width: 100%;
-    height: var(--eqt-row-h);
+    height: var(--eqt-tag-h);
   }
 
   &__handle {
@@ -416,6 +425,7 @@
   &__line-actions {
     @include btn-icon;
     width: 100%;
+    height: var(--eqt-tag-h);
     padding: 0;
     flex-shrink: 0;
 
@@ -439,8 +449,8 @@
     flex: 1;
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    min-height: var(--eqt-row-h);
+    gap: calc(4px * var(--eqt-tag-scale));
+    min-height: var(--eqt-tag-h);
 
     &--buttons-align-center {
       justify-content: center;
@@ -770,19 +780,25 @@
   &__btn {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
+    gap: calc(4px * var(--eqt-tag-scale));
     box-sizing: border-box;
-    height: var(--eqt-row-h);
-    padding: 0 8px;
-    border: var(--eqt-border-width) solid var(--line-color, var(--eqt-border));
-    border-radius: 3px;
+    height: var(--eqt-tag-h);
+    padding: 0 calc(8px * var(--eqt-tag-scale));
+    border: var(--eqt-tag-border) solid var(--line-color, var(--eqt-border));
+    border-radius: calc(3px * var(--eqt-tag-scale));
     background: color-mix(in srgb, var(--line-color, var(--eqt-bg-btn)) 15%, var(--eqt-bg-btn)) padding-box;
     color: var(--eqt-text);
     cursor: pointer;
-    font-size: 12px;
+    font-size: calc(12px * var(--eqt-tag-scale));
     line-height: 1.4;
     user-select: none;
     transition: var(--eqt-transition-base);
+
+    > svg {
+      flex: none;
+      width: 1em;
+      height: 1em;
+    }
 
     &--url {
       text-decoration: none;
@@ -805,7 +821,7 @@
 
     position: relative;
     box-sizing: border-box;
-    height: var(--eqt-row-h);
+    height: var(--eqt-tag-h);
 
     &--flex {
       flex: 1 1 0;
@@ -872,7 +888,7 @@
     justify-content: center;
     height: 100%;
     color: var(--eqt-text-hint);
-    font-size: 11px;
+    font-size: calc(11px * var(--eqt-tag-scale));
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     overflow: hidden;

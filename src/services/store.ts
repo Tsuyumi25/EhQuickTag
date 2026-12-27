@@ -111,6 +111,9 @@ const INITIAL_SETTINGS = {
   localeTagsMirror: 'jsdelivr' as LocaleTagsMirror,
   localeTagsTtlDays: 7,
   tagStylePreset: 'flat' as TagStylePresetId,
+  // 標籤列按鈕縮放 (%)。按鈕自己的尺寸乘上倍率，不用 CSS zoom：拖曳與間隔調寬都拿滑鼠座標
+  // 寫回 CSS px，套了 zoom 兩邊單位就不同
+  tagBarZoom: 100,
   buttonLineTextAlign: 'left' as LineTextAlign,
   separatorLineTextAlign: 'left' as LineTextAlign,
   // SearchPanel chip 顯示原文（`f:<某個標籤>$` 這種 token literal）還是譯名。沒有譯名的標籤
@@ -226,6 +229,7 @@ export const cjkDictTtlDays    = refs.cjkDictTtlDays
 export const localeTagsMirror  = refs.localeTagsMirror
 export const localeTagsTtlDays = refs.localeTagsTtlDays
 export const tagStylePreset    = refs.tagStylePreset
+export const tagBarZoom        = refs.tagBarZoom
 export const buttonLineTextAlign = refs.buttonLineTextAlign
 export const separatorLineTextAlign = refs.separatorLineTextAlign
 export const searchPanelShowRaw = refs.searchPanelShowRaw
@@ -299,6 +303,7 @@ const SETTING_VALIDATORS: Partial<{ [K in SettingKey]: (v: unknown) => boolean }
   readerPanelOpacity:     v => typeof v === 'number' && Number.isFinite(v) && v >= 30 && v <= 100,
   galleryDblClickLeft:    v => GALLERY_DBL_CLICK_ACTIONS.some(a => a.id === v),
   galleryDblClickRight:   v => GALLERY_DBL_CLICK_ACTIONS.some(a => a.id === v),
+  tagBarZoom:             v => typeof v === 'number' && Number.isFinite(v) && v >= 50 && v <= 200,
   galleryTaglistZoom:     v => typeof v === 'number' && Number.isFinite(v) && v >= 50 && v <= 200,
   buttonLineTextAlign:    v => v === 'left' || v === 'center' || v === 'right',
   separatorLineTextAlign: v => v === 'left' || v === 'center' || v === 'right',
