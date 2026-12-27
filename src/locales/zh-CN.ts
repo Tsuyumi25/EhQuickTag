@@ -143,6 +143,7 @@ export default {
   'nsFilter.picked': '选中 {n}',
   'tagbar.search': '搜索',
   'tagbar.searchNewTab': '新标签页搜索',
+  'tagbar.clear': '清空',
   'tagbar.clearSearch': '清空搜索框',
   'tagbar.toggleEdit': '编辑（On/Off）',
   'tagbar.none': '无',

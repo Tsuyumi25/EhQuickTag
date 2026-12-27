@@ -80,7 +80,7 @@ function onSearchAuxClick(e: MouseEvent): void {
         data-testid="clear-search"
         :title="t('tagbar.clearSearch')"
         @click="clearSearch"
-      ><X aria-hidden="true" /><span>{{ t('common.clear') }}</span></button>
+      ><X aria-hidden="true" /><span>{{ t('tagbar.clear') }}</span></button>
       <a
         v-if="showSearch"
         class="eqt-search-controls__text-btn"

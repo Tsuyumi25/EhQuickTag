@@ -143,6 +143,7 @@ export default {
   'nsFilter.picked': '選中 {n}',
   'tagbar.search': '搜尋',
   'tagbar.searchNewTab': '新分頁搜尋',
+  'tagbar.clear': '清空',
   'tagbar.clearSearch': '清空搜尋框',
   'tagbar.toggleEdit': '編輯（On/Off）',
   'tagbar.none': '無',

@@ -143,6 +143,7 @@ export default {
   'nsFilter.picked': '선택됨 {n}',
   'tagbar.search': '검색',
   'tagbar.searchNewTab': '새 탭에서 검색',
+  'tagbar.clear': '지우기',
   'tagbar.clearSearch': '검색 지우기',
   'tagbar.toggleEdit': '편집 (On/Off)',
   'tagbar.none': '없음',

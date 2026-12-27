@@ -143,6 +143,7 @@ export default {
   'nsFilter.picked': '選択中 {n}',
   'tagbar.search': '検索',
   'tagbar.searchNewTab': '新しいタブで検索',
+  'tagbar.clear': 'クリア',
   'tagbar.clearSearch': '検索をクリア',
   'tagbar.toggleEdit': '編集（On/Off）',
   'tagbar.none': 'なし',

@@ -143,6 +143,7 @@ export default {
   'nsFilter.picked': 'Picked {n}',
   'tagbar.search': 'Search',
   'tagbar.searchNewTab': 'Search in new tab',
+  'tagbar.clear': 'Clear',
   'tagbar.clearSearch': 'Clear search',
   'tagbar.toggleEdit': 'Edit (On/Off)',
   'tagbar.none': 'None',
