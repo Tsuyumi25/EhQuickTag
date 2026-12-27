@@ -1,5 +1,5 @@
 // 搜尋頁的快捷標籤列：左鍵加入、右鍵排除、中鍵刷出一組 OR → 在搜尋面板關掉一個條件 → Glance 預覽結果
-const btn = (label) => `.eqt-tag-bar__btn:text-is("${label}")`
+const btn = (label) => `.eqt-tag-bar__btn:has(:text-is("${label}"))`
 const term = (value) => `.eqt-search-panel__button[data-term="${value}"]`
 
 export default {

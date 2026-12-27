@@ -278,7 +278,7 @@ const dragToolNames = computed(() => [
             <div class="eqt-tag-bar__tool" :class="`eqt-tag-bar__tool--${tool.kind === 'separator' ? 'separator' : 'row'}`">
               <span class="eqt-tag-bar__tool-face">
                 <GripVertical :size="12" />
-                {{ t(tool.kind === 'separator' ? 'tagbar.addSeparatorLine' : 'tagbar.addButtonLine') }}
+                <span class="eqt-tag-bar__label">{{ t(tool.kind === 'separator' ? 'tagbar.addSeparatorLine' : 'tagbar.addButtonLine') }}</span>
               </span>
               <div class="eqt-tag-bar__tool-object eqt-tag-bar__line-wrap eqt-tag-bar__line-wrap--placeholder" aria-hidden="true">
                 <div
@@ -307,7 +307,7 @@ const dragToolNames = computed(() => [
             <div class="eqt-tag-bar__tool" :class="`eqt-tag-bar__tool--spacer-${tool.mode}`">
               <span class="eqt-tag-bar__tool-face">
                 <component :is="tool.mode === 'flex' ? AlignHorizontalSpaceBetween : ArrowLeftRight" :size="12" />
-                {{ t(tool.mode === 'flex' ? 'tagbar.spacerModeFlex' : 'tagbar.spacerModeFixed') }}
+                <span class="eqt-tag-bar__label">{{ t(tool.mode === 'flex' ? 'tagbar.spacerModeFlex' : 'tagbar.spacerModeFixed') }}</span>
               </span>
               <div
                 class="eqt-tag-bar__tool-object eqt-tag-bar__spacer eqt-tag-bar__spacer--editing"
@@ -326,12 +326,12 @@ const dragToolNames = computed(() => [
               class="eqt-tag-bar__ctrl-split-btn"
               type="button"
               @click="onAdd('tag')"
-            ><Plus :size="12" /> {{ t('tagbar.addTag') }}</button>
+            ><Plus :size="12" /><span class="eqt-tag-bar__label">{{ t('tagbar.addTag') }}</span></button>
             <button
               class="eqt-tag-bar__ctrl-split-btn"
               type="button"
               @click="onAdd('url')"
-            ><ExternalLink :size="12" /> {{ t('tagbar.addUrl') }}</button>
+            ><ExternalLink :size="12" /><span class="eqt-tag-bar__label">{{ t('tagbar.addUrl') }}</span></button>
           </div>
 
           <button
@@ -341,14 +341,14 @@ const dragToolNames = computed(() => [
             :class="{ 'is-active': editing }"
             type="button"
             @click="editing = !editing"
-          ><span :class="{ 'eqt-tag-bar__ctrl-hidden': !editing }"><Check :size="12" /> {{ t('tagbar.done') }}</span><span :class="{ 'eqt-tag-bar__ctrl-hidden': editing }"><Pencil :size="12" /> {{ t('tagbar.edit') }}</span></button>
+          ><span :class="{ 'eqt-tag-bar__ctrl-hidden': !editing }"><Check :size="12" /><span class="eqt-tag-bar__label">{{ t('tagbar.done') }}</span></span><span :class="{ 'eqt-tag-bar__ctrl-hidden': editing }"><Pencil :size="12" /><span class="eqt-tag-bar__label">{{ t('tagbar.edit') }}</span></span></button>
 
           <button
             v-if="zone.settings"
             class="eqt-tag-bar__ctrl"
             type="button"
             @click="openSettings()"
-          ><Settings :size="12" /> {{ t('tagbar.settings') }}</button>
+          ><Settings :size="12" /><span class="eqt-tag-bar__label">{{ t('tagbar.settings') }}</span></button>
         </div>
       </div>
       <button

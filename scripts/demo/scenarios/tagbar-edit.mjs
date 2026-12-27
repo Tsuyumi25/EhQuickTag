@@ -2,7 +2,7 @@
 // 從搜尋歷史點出一個 character → 編輯模式把它從搜尋面板拖上標籤列，變成另一顆按鈕
 import { mkdir, writeFile } from 'node:fs/promises'
 
-const btn = (label) => `.eqt-tag-bar__btn:text-is("${label}")`
+const btn = (label) => `.eqt-tag-bar__btn:has(:text-is("${label}"))`
 const PARODY = '.eqt-tag-wall__chip[data-tag="parody:touhou project"]'
 const NAME = 'Touhou CN'
 const CHARACTER = 'marisa kirisame'

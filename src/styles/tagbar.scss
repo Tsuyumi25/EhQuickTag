@@ -402,6 +402,20 @@
     border-radius: var(--eqt-radius-sm);
   }
 
+  // 標籤按鈕、右下 ctrl 區與工具箱共用
+  &__label {
+    @include btn-label;
+  }
+
+  // 底下那一排的高度，要跟標籤按鈕一樣
+  &__line-add,
+  &__item-add,
+  &__ctrl-split,
+  &__ctrl {
+    box-sizing: border-box;
+    height: var(--eqt-row-h);
+  }
+
   // 右下 ctrl 區的「+ 標籤 / + URL」split；hug content 不撐。
   // 色彩 override mixin 預設的「外框 + hint 文字」，改成跟旁邊獨立 ctrl
   // 一致的「bg-btn 填充 + secondary 文字」，視覺權重才不會掉一階。
@@ -947,7 +961,7 @@
 
   &__ctrl {
     @include btn-toned;
-    padding: 2px 6px;
+    padding: 0 6px;
 
     &--toggle {
       display: inline-grid;

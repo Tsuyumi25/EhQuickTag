@@ -90,14 +90,14 @@ const previewLines = computed<Line[]>(() => {
                   :aria-label="`${t(shape.labelKey)}, ${t(shadow.labelKey)}`"
                   :aria-pressed="tagShape === shape.id && tagShadow === shadow.id"
                   @click="tagShape = shape.id; tagShadow = shadow.id"
-                ><span class="eqt-tag-bar__btn" :style="tagStyleVariables(shape.id, shadow.id, tagPress)">{{ t('settings.tagSample') }}</span></button>
+                ><span class="eqt-tag-bar__btn" :style="tagStyleVariables(shape.id, shadow.id, tagPress)"><span class="eqt-tag-bar__label">{{ t('settings.tagSample') }}</span></span></button>
               </template>
             </div>
           </div>
           <div class="eqt-quick-tags-tab__row">
             <span>{{ t('settings.tagPress') }}</span>
             <SettingsChoice v-slot="{ option }" v-model="tagPress" :label="t('settings.tagPress')" :options="PRESS_IDS">
-              <span class="eqt-tag-bar__btn" :style="tagStyleVariables(tagShape, tagShadow, option)">{{ t(PRESS_LABEL_KEYS[option]) }}</span>
+              <span class="eqt-tag-bar__btn" :style="tagStyleVariables(tagShape, tagShadow, option)"><span class="eqt-tag-bar__label">{{ t(PRESS_LABEL_KEYS[option]) }}</span></span>
             </SettingsChoice>
           </div>
           <div class="eqt-quick-tags-tab__row">
@@ -158,7 +158,7 @@ const previewLines = computed<Line[]>(() => {
               :model-value="mouseRoles[button]"
               @update:model-value="mouseRoles = assignRole(mouseRoles, button, $event)"
             >
-              <span class="eqt-tag-bar__btn" :class="ROLES[option].chip">{{ t(ROLES[option].labelKey) }}</span>
+              <span class="eqt-tag-bar__btn" :class="ROLES[option].chip"><span class="eqt-tag-bar__label">{{ t(ROLES[option].labelKey) }}</span></span>
             </SettingsChoice>
           </div>
           <label class="eqt-settings__row">

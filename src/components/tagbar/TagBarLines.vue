@@ -439,7 +439,7 @@ function onLinesMouseDown(event: MouseEvent) {
               :href="resolveUrl(b.url)"
               class="eqt-tag-bar__btn eqt-tag-bar__btn--url"
               :style="b.color ? { '--line-color': b.color } : undefined"
-            ><ExternalLink :size="12" /> {{ b.label || b.url }}</a>
+            ><ExternalLink :size="12" /><span class="eqt-tag-bar__label">{{ b.label || b.url }}</span></a>
 
             <button
               v-else-if="b.kind === 'url'"
@@ -449,7 +449,7 @@ function onLinesMouseDown(event: MouseEvent) {
               :style="b.color ? { '--line-color': b.color } : undefined"
               @click="emit('configure', li, ti)"
               @contextmenu.prevent.stop="openTagMenu($event, li, ti)"
-            ><ExternalLink :size="12" /> {{ b.label || b.url }}</button>
+            ><ExternalLink :size="12" /><span class="eqt-tag-bar__label">{{ b.label || b.url }}</span></button>
 
             <button
               v-else
@@ -460,7 +460,7 @@ function onLinesMouseDown(event: MouseEvent) {
               :data-li="li" :data-ti="ti" data-tag-btn
               @click="editing ? emit('configure', li, ti) : $event.detail === 0 && pressButton(b.tags, 'positive')"
               @contextmenu.prevent.stop="editing && openTagMenu($event, li, ti)"
-            >{{ b.label || b.tags.join(', ') }}</button>
+            ><span class="eqt-tag-bar__label">{{ b.label || b.tags.join(', ') }}</span></button>
           </template>
         </DndZone>
 

@@ -79,7 +79,7 @@ const onLink = (event: MouseEvent) => (event.target as Element).closest('a') !==
             target="_blank"
             rel="noopener"
             :style="b.color ? { '--line-color': b.color } : undefined"
-          ><ExternalLink :size="12" /> {{ b.label || b.url || t('settings.emptyTag') }}</a>
+          ><ExternalLink :size="12" /><span class="eqt-tag-bar__label">{{ b.label || b.url || t('settings.emptyTag') }}</span></a>
           <button
             v-else
             type="button"
@@ -88,7 +88,7 @@ const onLink = (event: MouseEvent) => (event.target as Element).closest('a') !==
             :style="b.color ? { '--line-color': b.color } : undefined"
             :data-preview-btn="`${li}:${bi}`"
             @click="$event.detail === 0 && press(b, 'positive')"
-          >{{ b.label || b.tags.join(', ') || t('settings.emptyTag') }}</button>
+          ><span class="eqt-tag-bar__label">{{ b.label || b.tags.join(', ') || t('settings.emptyTag') }}</span></button>
         </template>
       </div>
     </template>
