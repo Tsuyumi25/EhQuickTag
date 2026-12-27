@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Eye, LayoutPanelTop, Palette } from '@lucide/vue'
+import { Eye, LayoutPanelTop, Mouse, Palette } from '@lucide/vue'
+import { useDragSelect } from '@/composables/useDragSelect'
 import { t } from '@/composables/useI18n'
-import { nextTagState } from '@/services/search/tagState'
+import { MOUSE_BUTTONS, assignRole, type MouseButtonName } from '@/services/mouseRoles'
+import { PICK_OF_STATE, nextTagState } from '@/services/search/tagState'
 import {
-  getDefaultLines, mouseRoles,
+  getDefaultLines, mouseRoles, dragTrailEnabled,
   TAG_SHAPES, TAG_SHADOWS, TAG_PRESSES, tagShape, tagShadow, tagPress, tagBarZoom,
   buttonLineTextAlign, separatorLineTextAlign,
 } from '@/services/store'
@@ -21,6 +23,17 @@ const styleSettings = [
 const alignSettings = [
   { labelKey: 'settings.buttonLineTextAlign', ref: buttonLineTextAlign },
   { labelKey: 'settings.separatorLineTextAlign', ref: separatorLineTextAlign },
+]
+
+const BUTTON_LABEL_KEYS: Record<MouseButtonName, string> = {
+  left: 'settings.mouseLeft',
+  middle: 'settings.mouseMiddle',
+  right: 'settings.mouseRight',
+}
+const ROLES: { id: Selection; labelKey: string }[] = [
+  { id: 'positive', labelKey: 'settings.rolePositive' },
+  { id: 'negative', labelKey: 'settings.roleNegative' },
+  { id: 'or', labelKey: 'settings.roleOr' },
 ]
 
 const STATE_CLASS: Record<TagState, string> = {
@@ -56,6 +69,17 @@ function press(index: number, key: Selection): void {
   const button = previewLines.value.buttons[index]
   samples.value[index].state = nextTagState(button.tags, samples.value[index].state, key)
 }
+
+const previewEl = ref<HTMLElement | null>(null)
+const { onAreaMouseDown } = useDragSelect({
+  chipAt: (x, y) => {
+    const chip = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-sample]')
+    if (!chip || !previewEl.value?.contains(chip)) return null
+    const id = chip.dataset.sample!
+    return { id, state: PICK_OF_STATE[samples.value[Number(id)].state] }
+  },
+  applySelection: (id, mode) => press(Number(id), mode),
+})
 </script>
 
 <template>
@@ -113,10 +137,35 @@ function press(index: number, key: Selection): void {
       </div>
     </section>
 
+    <section class="eqt-settings__section">
+      <h4 class="eqt-settings__subtitle"><Mouse :size="14" /> {{ t('settings.sectionMouseButtons') }}</h4>
+      <div class="eqt-settings__field-grid">
+        <template v-for="button in MOUSE_BUTTONS" :key="button">
+          <span>{{ t(BUTTON_LABEL_KEYS[button]) }}</span>
+          <select
+            class="eqt-settings__select"
+            :aria-label="t(BUTTON_LABEL_KEYS[button])"
+            :value="mouseRoles[button]"
+            @change="mouseRoles = assignRole(mouseRoles, button, ($event.target as HTMLSelectElement).value as Selection)"
+          >
+            <option v-for="role in ROLES" :key="role.id" :value="role.id">{{ t(role.labelKey) }}</option>
+          </select>
+        </template>
+      </div>
+      <label class="eqt-settings__row">
+        <input
+          type="checkbox"
+          :checked="dragTrailEnabled"
+          @change="dragTrailEnabled = ($event.target as HTMLInputElement).checked"
+        />
+        <span class="eqt-settings__label">{{ t('settings.dragTrail') }}</span>
+      </label>
+    </section>
+
     <!-- 放最後：縮放會改變它的高度，底下有東西的話滑桿會跟著跑 -->
     <section class="eqt-settings__section">
       <h4 class="eqt-settings__subtitle"><Eye :size="14" /> {{ t('settings.preview') }}</h4>
-      <div class="eqt-style-preview">
+      <div ref="previewEl" class="eqt-style-preview" @mousedown="onAreaMouseDown" @contextmenu.prevent>
         <div
           class="eqt-tag-bar__line eqt-tag-bar__line--separator eqt-tag-bar__line--separator-pos-middle"
           :class="`eqt-tag-bar__line--separator-align-${separatorLineTextAlign}`"
@@ -129,10 +178,8 @@ function press(index: number, key: Selection): void {
             class="eqt-tag-bar__btn"
             :class="[STATE_CLASS[samples[i].state], { 'eqt-tag-bar__btn--colored': samples[i].color }]"
             :style="samples[i].color ? { '--line-color': samples[i].color } : undefined"
-            @click="press(i, $event.detail === 0 ? 'positive' : mouseRoles.left)"
-            @contextmenu.prevent="press(i, mouseRoles.right)"
-            @mousedown.middle.prevent
-            @auxclick.middle="press(i, mouseRoles.middle)"
+            :data-sample="i"
+            @click="$event.detail === 0 && press(i, 'positive')"
           >{{ buttonPreviewLabel(button) }}</button>
         </div>
       </div>

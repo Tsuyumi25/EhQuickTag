@@ -14,7 +14,6 @@ import ProfileJsonEditor from './ProfileJsonEditor.vue'
 import SettingsGeneralTab from './SettingsGeneralTab.vue'
 import SettingsStyleTab from './SettingsStyleTab.vue'
 import SettingsTagsTab from './SettingsTagsTab.vue'
-import SettingsActionsTab from './SettingsActionsTab.vue'
 import SettingsTagBarTab from './SettingsTagBarTab.vue'
 import SettingsGalleryTab from './SettingsGalleryTab.vue'
 import SettingsListingTab from './SettingsListingTab.vue'
@@ -33,7 +32,7 @@ const emit = defineEmits<{
 // 三組：跨頁面的通用設定、各管一個頁面或功能、跟頁面無關的資料與關於。組間畫線，
 // nav 一長才認得出段落
 const tabGroups = [
-  ['general', 'style', 'tags', 'actions'],
+  ['general', 'style', 'tags'],
   ['tagbar', 'listing', 'gallery', 'reader', 'mytags'],
   ['data', 'about'],
 ] as const
@@ -44,7 +43,6 @@ const tabLabelKeys: Record<TabKey, string> = {
   general: 'settings.tabGeneral',
   style: 'settings.tabStyle',
   tags: 'settings.tabTags',
-  actions: 'settings.tabActions',
   tagbar: 'settings.tabTagBar',
   listing: 'settings.tabListing',
   gallery: 'settings.tabGallery',
@@ -237,7 +235,6 @@ function onEditorPurge() {
           <SettingsGeneralTab v-show="activeTab === 'general'" />
           <SettingsStyleTab v-show="activeTab === 'style'" />
           <SettingsTagsTab v-show="activeTab === 'tags'" />
-          <SettingsActionsTab v-show="activeTab === 'actions'" />
           <SettingsAboutTab v-show="activeTab === 'about'" />
         </div>
 
