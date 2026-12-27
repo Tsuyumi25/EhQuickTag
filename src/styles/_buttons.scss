@@ -171,3 +171,27 @@
     }
   }
 }
+
+// ── 單選（一整排共用一條底，選中的那格浮起來） ──
+
+@mixin choice-track($gap: 2px) {
+  gap: $gap;
+  padding: $gap;
+  // 跟裡面那格的圓角同心
+  border-radius: calc(var(--eqt-radius-md) + #{$gap});
+  background: color-mix(in srgb, var(--eqt-border) 24%, transparent);
+}
+
+@mixin choice-option {
+  border-radius: var(--eqt-radius-md);
+  background: none;
+  color: var(--eqt-text);
+  font-size: var(--eqt-fs-md);
+  white-space: nowrap;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: var(--eqt-border-width) solid var(--eqt-text);
+    outline-offset: 1px;
+  }
+}

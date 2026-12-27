@@ -25,16 +25,15 @@ const selected = computed(() => props.options.indexOf(model.value))
 </template>
 
 <style lang="scss">
+@use '../../styles/buttons' as *;
+
 .eqt-choice {
   // 外框內側與每格之間的縫
   --gap: 2px;
   position: relative;
   display: grid;
   grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-  gap: var(--gap);
-  padding: var(--gap);
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--eqt-border) 24%, transparent);
+  @include choice-track(var(--gap));
 
   // 選中的框自成一層，換選項時滑過去：左右鍵對調時看得出兩邊都換了
   &__ring {
@@ -64,20 +63,10 @@ const selected = computed(() => props.options.indexOf(model.value))
     height: 32px;
     padding: 0;
     border: none;
-    border-radius: var(--eqt-radius-md);
-    background: none;
-    color: var(--eqt-text);
-    font-size: var(--eqt-fs-md);
-    white-space: nowrap;
-    cursor: pointer;
+    @include choice-option;
 
     &:hover:not([aria-pressed="true"]) {
       background: var(--eqt-bg-hover);
-    }
-
-    &:focus-visible {
-      outline: var(--eqt-border-width) solid var(--eqt-text);
-      outline-offset: 1px;
     }
   }
 }

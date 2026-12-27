@@ -24,8 +24,8 @@ const props = defineProps<{
   // visible items（虛擬滾動切片後 ~20 個）call，跟著虛擬化一起省成本
   stateOf?: (entry: TagEntry) => TagState
   styleOf?: (entry: TagEntry) => CSSProperties | undefined
-  // 可選：限制 ns 欄寬 measure 的 ns 集合。caller 知道篩選態（譬如 SearchPopup
-  // 的 selectedNs）時傳入單一 ns 可省 measure 次數；不傳時用 DEFAULT_NS_ORDER
+  // 可選：限制 ns 欄寬 measure 的 ns 集合。caller 知道篩選態（例如選了
+  // 某個分類）時傳入單一 ns 可省 measure 次數；不傳時用 DEFAULT_NS_ORDER
   // 全 13 個量出穩定 col width（不會隨 suggestions 變動而抖動）
   nsList?: readonly string[]
   // 可選：給了就能把列拖出去，拖出去的是 convert 做出來的新東西，清單本身不變
@@ -38,8 +38,6 @@ const emit = defineEmits<{
   pick: [entry: TagEntry]
   // toggle 模式：按下的鍵在設定裡的動作，點一下或刷過都算
   select: [entry: TagEntry, mode: Selection]
-  // toggle 模式：游標正在處理的 entry，跟 tagging list 的說明面板同一個時機
-  inspect: [entry: TagEntry]
 }>()
 
 // state → class 對照表：Off 不列（Off 視同無 state、不上色），所以用 Partial
@@ -75,10 +73,6 @@ const { onAreaMouseDown } = useDragSelect({
   applySelection: (fullTag, mode) => {
     const entry = entryOf(fullTag)
     if (entry) emit('select', entry, mode)
-  },
-  setPanelTag: (fullTag) => {
-    const entry = entryOf(fullTag)
-    if (entry) emit('inspect', entry)
   },
 })
 
@@ -272,8 +266,7 @@ const { translatedName } = useDisplayConfig()
 
 <style lang="scss">
 // 純清單呈現：背景、邊框、捲動、文字對齊。位置交給 caller 給的 class
-// （TagAutocomplete 套 .eqt-popup__suggestions 做 absolute dropdown；
-//   SearchPopup 不套，直接 in-flow 撐滿 popup 主體高度）
+// （TagAutocomplete 套 .eqt-popup__suggestions 做 absolute dropdown）
 .eqt-suggestion-list {
   background: var(--eqt-bg-elevated);
   border: var(--eqt-border-width) solid var(--eqt-border);

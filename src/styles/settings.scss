@@ -78,15 +78,12 @@
     font-size: var(--eqt-fs-lg);
   }
 
-  // 單選一排，長相跟樣式頁的 SettingsChoice 一樣；選項長短差很多，所以寬度照內容
+  // 單選一排，長相跟 SettingsChoice 一樣；選項長短差很多，所以寬度照內容
   &__locale-row {
     display: flex;
     align-self: flex-start;
     justify-self: start;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--eqt-border) 24%, transparent);
+    @include choice-track;
   }
 
   &__locale-btn {
@@ -95,12 +92,7 @@
     padding: 0 10px;
     box-sizing: border-box;
     border: var(--eqt-border-width) solid transparent;
-    border-radius: var(--eqt-radius-md);
-    background: none;
-    color: var(--eqt-text);
-    font-size: var(--eqt-fs-md);
-    white-space: nowrap;
-    cursor: pointer;
+    @include choice-option;
     transition: var(--eqt-transition-base);
 
     &:hover {
@@ -111,11 +103,6 @@
     &--active:hover {
       border-color: var(--eqt-text);
       background: var(--eqt-bg);
-    }
-
-    &:focus-visible {
-      outline: var(--eqt-border-width) solid var(--eqt-text);
-      outline-offset: 1px;
     }
   }
 
@@ -198,7 +185,7 @@
     }
   }
 
-  // 三顆滑桿共用。軌道跟把手自己畫，淺色深色才會跟其他控制項同色
+  // 設定裡的滑桿共用。軌道跟把手自己畫，淺色深色才會跟其他控制項同色
   &__range {
     width: 160px;
     height: var(--eqt-ctrl-h);
@@ -209,7 +196,7 @@
 
     @mixin track {
       height: 6px;
-      border-radius: 3px;
+      border-radius: var(--eqt-radius-sm);
       background: var(--eqt-border);
     }
 

@@ -33,7 +33,7 @@ export interface Profile {
 
 export type DblClickAction = 'search' | 'searchNewTab' | 'glance' | 'clearSearch' | 'toggleEdit' | 'openSearchPopup' | 'none'
 
-// --- enum-shape settings：id + i18n labelKey 物件陣列---
+// --- enum-shape settings：id + i18n labelKey 物件陣列 ---
 // 一處定義同時餵 loadAllSettings 的 enum validator + SettingsPopup 的 v-for tristate UI，
 // 加第 4 個 mode 只需要 append 一個物件、validation + UI 同步生效。
 //

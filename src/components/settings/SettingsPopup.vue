@@ -318,9 +318,7 @@ function onEditorPurge() {
 .eqt-popup.eqt-settings__layout {
   display: flex;
   width: clamp(44rem, 94vw, 88rem);
-  // 面板內所有表單控制項的統一高度。25px 對齊原設計的中心值：全域自繪
-  // checkbox 是 25px（--eqt-checkbox-size）、locale-btn 原本 padding 撐出
-  // ~25px，其餘控制項向這個基準收斂
+  // 面板內表單控制項的統一高度，對齊全域自繪 checkbox 的 25px（--eqt-checkbox-size）
   --eqt-ctrl-h: 25px;
   // 分欄的線比控制項的框細、淡，視線先落在控制項上
   --eqt-settings-line: 1px solid color-mix(in srgb, var(--eqt-border) 45%, transparent);
