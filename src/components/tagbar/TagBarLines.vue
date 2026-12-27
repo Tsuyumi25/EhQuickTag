@@ -7,7 +7,7 @@ import ContentEditable from 'vue-contenteditable'
 import LineColorSwatch from '@/components/LineColorSwatch.vue'
 import ContextMenu from '@/components/ContextMenu.vue'
 import SeparatorSettingsPopup from './SeparatorSettingsPopup.vue'
-import { TagState, type Line, type Button, type ButtonLine, type TagButton, type LineTextAlign } from '@/types'
+import { type Line, type Button, type ButtonLine, type TagButton, type LineTextAlign } from '@/types'
 import { PICK_OF_STATE } from '@/services/search/tagState'
 import type { Selection } from '@/services/tagPick'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
@@ -15,20 +15,11 @@ import { useDragSelect } from '@/composables/useDragSelect'
 import { lines, profiles, activeProfileIdx, moveLineToProfile, moveButtonToProfile, tagBarZoom, buttonLineTextAlign, separatorLineTextAlign, followCurrentSite } from '@/services/store'
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { resolveButtonUrl } from '@/utils/ehUrl'
+import { BUTTON_STATE_CLASS, separatorClass, separatorStyle } from '@/utils/tagLineLook'
 import { buttonState, pressButton } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
 import { useSpacerResize } from '@/composables/useSpacerResize'
 import { askConfirm } from '@/services/confirmDialog'
-
-// Off 給 explicit class（即使沒對應 style）：給 e2e / 外部觀察者一個正面條件
-// 可 assert，避免「不是 include / or / exclude 就是 Off」的 negate 推論在新 state
-// 加入時靜默漏掉
-const STATE_CLASS: Record<TagState, string> = {
-  [TagState.Include]: 'eqt-tag-bar__btn--include',
-  [TagState.Or]:      'eqt-tag-bar__btn--or',
-  [TagState.Exclude]: 'eqt-tag-bar__btn--exclude',
-  [TagState.Off]:     'eqt-tag-bar__btn--off',
-}
 
 const props = defineProps<{
   editing: boolean
@@ -368,17 +359,8 @@ function onLinesMouseDown(event: MouseEvent) {
         <div
           v-if="line.kind === 'separator'"
           class="eqt-tag-bar__line eqt-tag-bar__line--separator"
-          :class="[
-            `eqt-tag-bar__line--separator-${line.style?.line ?? 'solid'}`,
-            `eqt-tag-bar__line--separator-pos-${line.style?.linePosition ?? 'middle'}`,
-            `eqt-tag-bar__line--separator-align-${line.style?.textAlign ?? separatorLineTextAlign}`,
-          ]"
-          :style="{
-            ...(line.color ? { '--line-color': line.color } : {}),
-            ...(line.style?.lineThickness ? { '--separator-line-thickness': `${line.style.lineThickness}px` } : {}),
-            ...(line.style?.lineLength !== undefined ? { '--separator-line-length': `${line.style.lineLength}%` } : {}),
-            ...(line.style?.textSize ? { fontSize: `${line.style.textSize}px` } : {}),
-          }"
+          :class="separatorClass(line, separatorLineTextAlign)"
+          :style="separatorStyle(line)"
         >
           <ContentEditable
             v-if="editing"
@@ -472,7 +454,7 @@ function onLinesMouseDown(event: MouseEvent) {
             <button
               v-else
               class="eqt-tag-bar__btn"
-              :class="[editing ? 'eqt-tag-bar__btn--editing' : STATE_CLASS[buttonState(b.tags)], { 'eqt-tag-bar__btn--colored': b.color || line.color, 'eqt-tag-bar__btn--ghost': ghost }]"
+              :class="[editing ? 'eqt-tag-bar__btn--editing' : BUTTON_STATE_CLASS[buttonState(b.tags)], { 'eqt-tag-bar__btn--colored': b.color || line.color, 'eqt-tag-bar__btn--ghost': ghost }]"
               type="button"
               :style="b.color ? { '--line-color': b.color } : undefined"
               :data-li="li" :data-ti="ti" data-tag-btn

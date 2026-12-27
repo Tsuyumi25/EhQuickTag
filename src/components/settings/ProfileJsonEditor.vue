@@ -3,11 +3,10 @@ import { ref, computed } from 'vue'
 import { useClipboard, useTimeoutFn } from '@vueuse/core'
 import { Copy, Download, Check } from '@lucide/vue'
 import type { Line } from '@/types'
-import { buttonLineTextAlign, isValidLine } from '@/services/store'
-import { textAlignToJustify } from '@/utils/align'
+import { isValidLine } from '@/services/store'
 import { t } from '@/composables/useI18n'
-import { buttonPreviewLabel } from '@/utils/buttonPreview'
 import { downloadJson } from '@/utils/downloadJson'
+import TagLinesPreview from './TagLinesPreview.vue'
 
 const props = defineProps<{
   mode: 'normal' | 'deleted' | 'corrupted'
@@ -99,26 +98,11 @@ function onEditorExport() {
       </div>
     </div>
 
-    <div
+    <TagLinesPreview
       v-if="view === 'preview' && editorPreview"
-      class="eqt-settings__font-preview eqt-json-editor__preview"
-    >
-      <template v-for="(line, li) in editorPreview" :key="li">
-        <div
-          v-if="line.kind === 'buttons' && line.buttons.some(b => b.kind !== 'spacer')"
-          class="eqt-settings__preview-line"
-          :style="{ justifyContent: textAlignToJustify(line.style?.textAlign ?? buttonLineTextAlign) }"
-        >
-          <template v-for="(b, ti) in line.buttons" :key="ti">
-            <span
-              v-if="b.kind !== 'spacer'"
-              class="eqt-settings__preview-tag"
-              :class="{ 'eqt-settings__preview-tag--url': b.kind === 'url' }"
-            >{{ buttonPreviewLabel(b) || t('settings.emptyTag') }}</span>
-          </template>
-        </div>
-      </template>
-    </div>
+      class="eqt-json-editor__preview"
+      :lines="editorPreview"
+    />
 
     <template v-else>
       <textarea
@@ -197,8 +181,6 @@ function onEditorExport() {
   &__preview {
     flex: 1;
     min-height: 0;
-    overflow: auto;
-    background: var(--eqt-bg);
   }
 
   &__textarea {

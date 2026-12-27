@@ -1,5 +1,4 @@
 @use './buttons' as *;
-@use './tag-chip' as *;
 
 // 層級規則（統一制）：每個控制項必屬於一個 section、每個 section 必有
 // subtitle。層級感靠 14px bold 標題與間距尺度差（section 間 24px vs 行間 6px）；
@@ -302,35 +301,4 @@
       color: var(--eqt-text-hint);
     }
   }
-
-
-  &__font-preview {
-    padding: 8px;
-    border: var(--eqt-border-width) solid var(--eqt-border);
-    border-radius: 3px;
-    background: var(--eqt-bg);
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-  }
-
-  &__preview-line {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-  }
-
-  &__preview-tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 8px;
-    border: var(--eqt-border-width) solid;
-    --eqt-tag-scale: 1;
-    @include tag-shape;
-    font-size: 12px;
-    line-height: 1.4;
-    color: var(--eqt-text);
-    background: transparent;
-  }
-
 }

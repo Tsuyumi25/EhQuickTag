@@ -1,13 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Languages, Type, Eye } from '@lucide/vue'
-import { textAlignToJustify } from '@/utils/align'
 import { t, locale, setLocale, type Locale } from '@/composables/useI18n'
-import {
-  fontFamily, fontWeight, getDefaultLines,
-  buttonLineTextAlign,
-} from '@/services/store'
-import { buttonPreviewLabel } from '@/utils/buttonPreview'
+import { fontFamily, fontWeight, getDefaultLines } from '@/services/store'
+import TagLinesPreview from './TagLinesPreview.vue'
 
 const localeOptions: { value: Locale; label: string }[] = [
   { value: 'zh-TW', label: '繁體中文' },
@@ -67,23 +63,7 @@ const previewLines = computed(() => getDefaultLines())
 
     <section class="eqt-settings__section">
       <h4 class="eqt-settings__subtitle"><Eye :size="14" /> {{ t('settings.preview') }}</h4>
-      <div class="eqt-settings__font-preview">
-        <template v-for="(line, li) in previewLines" :key="li">
-          <div
-            v-if="line.kind === 'buttons' && line.buttons.some(b => b.kind !== 'spacer')"
-            class="eqt-settings__preview-line"
-            :style="{ justifyContent: textAlignToJustify(line.style?.textAlign ?? buttonLineTextAlign) }"
-          >
-            <template v-for="(b, ti) in line.buttons" :key="ti">
-              <span
-                v-if="b.kind !== 'spacer'"
-                class="eqt-settings__preview-tag"
-                :class="{ 'eqt-settings__preview-tag--url': b.kind === 'url' }"
-              >{{ buttonPreviewLabel(b) }}</span>
-            </template>
-          </div>
-        </template>
-      </div>
+      <TagLinesPreview :lines="previewLines" />
     </section>
   </div>
 </template>
