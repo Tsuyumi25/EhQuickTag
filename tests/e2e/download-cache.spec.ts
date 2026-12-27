@@ -89,6 +89,11 @@ test('同一頁好幾個地方要標籤資料庫，只下載一份', async ({ pa
 for (const [name, breakIt] of [
   ['打不開', () => { indexedDB.open = () => { throw new DOMException('denied', 'SecurityError') } }],
   ['沒有回應', () => { indexedDB.open = () => ({}) as IDBOpenDBRequest }],
+  ['開得了但讀寫沒有回應', () => {
+    const request = () => ({})
+    IDBDatabase.prototype.transaction = () =>
+      ({ objectStore: () => ({ get: request, put: request, delete: request }) }) as unknown as IDBTransaction
+  }],
   ['空間不足', () => {
     const put = IDBObjectStore.prototype.put
     IDBObjectStore.prototype.put = function (...args) {

@@ -4,10 +4,10 @@ import { STORAGE_KEY as GALLERY_RULES_KEY } from '@/composables/useGalleryRuleSt
 import { HISTORY_KEY } from '@/services/search/searchSession'
 import { EDIT_PREFIX, LEGACY_KEY as EDITS_LEGACY_KEY } from '@/services/mytags/mytagsEditStore'
 import {
-  GALLERY_PREFIX, VERDICT_PREFIX, GALLERIES_LEGACY_KEY, VERDICTS_LEGACY_KEY,
-  GENERATION_KEY as SAMPLE_GENERATION_KEY,
+  GALLERY_PREFIX, VERDICT_PREFIX, VERDICTS_LEGACY_KEY, GENERATION_KEY as SAMPLE_GENERATION_KEY,
+  isSampleKey, readGalleries, restoreGalleries,
 } from '@/services/mytags/mytagsSampleStore'
-import { itemNamespace } from '@/services/mytags/mytagsItemStore'
+import { encodeItem, itemNamespace } from '@/services/mytags/mytagsItemStore'
 
 const BACKUP_FORMAT = 'eh-quick-tag-backup'
 const BACKUP_VERSION = 1
@@ -20,20 +20,17 @@ const BACKUP_KEYS: readonly string[] = [
   GALLERY_RULES_KEY,
   HISTORY_KEY,
   EDITS_LEGACY_KEY,
-  GALLERIES_LEGACY_KEY,
   VERDICTS_LEGACY_KEY,
-  SAMPLE_GENERATION_KEY,
 ]
 
 const BACKUP_PREFIXES: readonly string[] = [
   ...Object.values(itemNamespace(EDIT_PREFIX)),
   ...Object.values(itemNamespace(VERDICT_PREFIX)),
-  // 樣本的命名空間帶著世代代號（`~<generation>:`），live 與 `_base:` 都在這個前綴底下
-  `${GALLERY_PREFIX}~`,
 ]
 
 export function isBackupKey(key: string): boolean {
-  return BACKUP_KEYS.includes(key) || BACKUP_PREFIXES.some((prefix) => key.startsWith(prefix))
+  // 樣本存在 IndexedDB，備份檔裡沿用它們還在 GM storage 時的 key，舊版也讀得回去
+  return isSampleKey(key) || BACKUP_KEYS.includes(key) || BACKUP_PREFIXES.some((prefix) => key.startsWith(prefix))
 }
 
 export type BackupErrorReason = 'invalid' | 'newer'
@@ -107,7 +104,14 @@ export function decodeBackup(text: string): Backup {
 export async function exportBackup(now = new Date()): Promise<string> {
   const keys = (await cacheKeys('')).filter(isBackupKey)
   const values = await Promise.all(keys.map(async (key) => [key, await cacheGet(key)] as const))
-  return encodeBackup(values.filter((entry): entry is [string, string] => entry[1] !== null), now)
+  const generation = await cacheGet(SAMPLE_GENERATION_KEY) ?? '0'
+  const samples = Object.entries(await readGalleries())
+    .map(([id, gallery]) => [`${GALLERY_PREFIX}~${generation}:${id}`, encodeItem(gallery)] as const)
+  // 還沒搬進 IndexedDB 的樣本仍在 GM storage，兩邊都有的以 IndexedDB 為準
+  return encodeBackup(new Map([
+    ...values.filter((entry): entry is [string, string] => entry[1] !== null),
+    ...samples,
+  ]), now)
 }
 
 /**
@@ -115,8 +119,15 @@ export async function exportBackup(now = new Date()): Promise<string> {
  * 呼叫端寫完必須立刻重新整理頁面，讓每個模組從 storage 重新載入並跑自己的驗證／遷移
  */
 export async function restoreBackup(backup: Backup): Promise<void> {
+  // 樣本最大也最可能存不下，先寫：失敗時其他資料都還沒動，可以直接再試一次
+  const samples = await restoreGalleries(backup.entries)
+  const entries = samples === 'unavailable' ? backup.entries
+    : new Map([...backup.entries].filter(([key]) => !isSampleKey(key)))
   // 先寫新值再刪多餘的：中途失敗時，至少備份裡有的資料都已經寫進去
-  for (const [key, raw] of backup.entries) await cacheSet(key, raw)
-  const stale = (await cacheKeys('')).filter((key) => isBackupKey(key) && !backup.entries.has(key))
+  for (const [key, raw] of entries) await cacheSet(key, raw)
+  const stale = (await cacheKeys('')).filter((key) =>
+    isBackupKey(key) && !entries.has(key) && !(samples === 'kept' && isSampleKey(key)))
+    // 樣本的世代代號最後刪，中途關頁才不會讓清掉過的第一代樣本復活
+    .sort((a, b) => Number(a === SAMPLE_GENERATION_KEY) - Number(b === SAMPLE_GENERATION_KEY))
   for (const key of stale) await cacheDelete(key)
 }

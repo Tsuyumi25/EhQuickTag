@@ -174,6 +174,9 @@ production push and confirm first.
   in one record and rewrite the whole record on every `setValue`, so a few
   megabytes there freeze the browser for over 0.1 s each time any setting is
   saved. Traces show the stall in the browser process, not in the page.
+- My Tags gallery samples run to several megabytes, so they live in IndexedDB
+  too (`mytagsSampleStore`), one set per site; users carry them across with the
+  export and import buttons.
 
 ### Japanese names per namespace (`gen-locale-tags.py`)
 

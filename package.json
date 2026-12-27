@@ -33,6 +33,7 @@
     "@fast-check/vitest": "^0.4.1",
     "@playwright/test": "1.61.1",
     "@vitejs/plugin-vue": "^6.0.7",
+    "fake-indexeddb": "^6.2.9",
     "fast-check": "^4.8.0",
     "release-it": "^20.0.1",
     "sass": "^1.99.0",

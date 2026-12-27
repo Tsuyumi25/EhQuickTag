@@ -1,3 +1,4 @@
+import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { test, fc } from '@fast-check/vitest'
 
@@ -15,9 +16,12 @@ vi.mock('@/services/gmStorage', () => ({
   cacheSet: async (key: string, value: string) => { storage.set(key, value) },
   cacheKeys: async (prefix: string) => [...storage.keys()].filter((key) => key.startsWith(prefix)),
   cacheDelete: async (key: string) => { storage.delete(key) },
+  isIncognito: () => false,
 }))
 
 import { BackupError, decodeBackup, exportBackup, restoreBackup } from '@/services/backup'
+import { clearSamples, createSampleStore } from '@/services/mytags/mytagsSampleStore'
+import type { SampleGallery } from '@/services/mytags/mytagsSamples'
 
 const USER_KEYS = [
   'eqt_profiles',
@@ -28,9 +32,6 @@ const USER_KEYS = [
   'eqt_mytags_edit:12',
   'eqt_mytags_edit_base:12',
   'eqt_mytags_verdict:345',
-  'eqt_mytags_samples_generation',
-  'eqt_mytags_gallery~k3x9:345',
-  'eqt_mytags_gallery~0_base:678',
 ] as const
 
 const DISPOSABLE = {
@@ -40,7 +41,14 @@ const DISPOSABLE = {
   'eqt_pick:abc': '{"schema":2,"terms":[],"savedAt":1}',
 }
 
-beforeEach(() => storage.clear())
+const sample = (gid: number): SampleGallery =>
+  ({ gid, token: '0123456789', title: 'sample', category: 'Misc', thumb: '', tags: [] })
+const gmSample = (gid: number) => JSON.stringify({ schema: 2, value: sample(gid) })
+
+beforeEach(async () => {
+  await clearSamples()
+  storage.clear()
+})
 
 async function roundTrip(): Promise<void> {
   const text = await exportBackup(new Date('2026-01-02T03:04:05Z'))
@@ -60,12 +68,65 @@ describe('backup', () => {
     },
   )
 
-  it('看起來像數字的樣本世代代號不被正規化，以它為前綴的樣本還找得到', async () => {
+  it('樣本跟著備份走，匯入時換掉現有的', async () => {
+    const store = createSampleStore()
+    await store.load()
+    await store.saveGalleries({ 1: sample(1), 2: sample(2) })
+    const text = await exportBackup()
+    await store.saveGalleries({ 3: sample(3) })
+
+    await restoreBackup(decodeBackup(text))
+    expect((await createSampleStore().load()).galleries).toEqual({ 1: sample(1), 2: sample(2) })
+    expect([...storage.keys()]).toEqual([])
+  })
+
+  it('舊版的備份檔：世代代號看起來像數字也不被正規化，那一代的樣本還找得到', async () => {
     storage.set('eqt_mytags_samples_generation', '1e5')
-    storage.set('eqt_mytags_gallery~1e5:9', '{"schema":2,"value":{}}')
+    storage.set('eqt_mytags_gallery~1e5:9', gmSample(9))
+    storage.set('eqt_mytags_gallery~1e5_base:8', gmSample(8))
     await roundTrip()
-    expect(storage.get('eqt_mytags_samples_generation')).toBe('1e5')
-    expect(storage.has('eqt_mytags_gallery~1e5:9')).toBe(true)
+    expect((await createSampleStore().load()).galleries).toEqual({ 8: sample(8), 9: sample(9) })
+  })
+
+  it('還原更舊的整份表格式', async () => {
+    storage.set('eqt_mytags_galleries', JSON.stringify({ schema: 1, galleries: { 7: sample(7) } }))
+    await roundTrip()
+    expect((await createSampleStore().load()).galleries).toEqual({ 7: sample(7) })
+  })
+
+  it('還原時樣本不經過 GM storage：一筆一筆塞會讓瀏覽器停頓', async () => {
+    const store = createSampleStore()
+    await store.load()
+    await store.saveGalleries({ 1: sample(1) })
+    const text = await exportBackup()
+    const written = vi.spyOn(storage, 'set')
+    await restoreBackup(decodeBackup(text))
+    expect(written.mock.calls.filter(([key]) => key.startsWith('eqt_mytags_gallery'))).toEqual([])
+    written.mockRestore()
+  })
+
+  it('備份裡一本樣本都沒有時，留著這一站的', async () => {
+    const text = await exportBackup()
+    const store = createSampleStore()
+    await store.load()
+    await store.saveGalleries({ 1: sample(1) })
+    storage.set('eqt_mytags_gallery~0:2', gmSample(2))
+
+    await restoreBackup(decodeBackup(text))
+    expect((await createSampleStore().load()).galleries).toEqual({ 1: sample(1), 2: sample(2) })
+  })
+
+  it('樣本寫不進去時，其他資料一個都還沒動', async () => {
+    storage.set('eqt_settings', '{"fontFamily":"backup"}')
+    storage.set('eqt_mytags_gallery~0:1', gmSample(1))
+    const text = await exportBackup()
+    storage.set('eqt_settings', '{"fontFamily":"now"}')
+    const before = new Map(storage)
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementationOnce(() => { throw new Error('disk error') })
+
+    await expect(restoreBackup(decodeBackup(text))).rejects.toThrow('disk error')
+    expect(storage).toEqual(before)
+    vi.restoreAllMocks()
   })
 
   it('下載的快取與暫存選取不進備份，匯入時也不動它們', async () => {

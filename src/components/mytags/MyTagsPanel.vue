@@ -30,6 +30,7 @@ import {
 } from '@/services/mytags/mytagsSamples'
 import {
   createSampleStore,
+  importedSamples,
   sampleClearVersion,
 } from '@/services/mytags/mytagsSampleStore'
 import {
@@ -805,8 +806,11 @@ onMounted(async () => {
   refreshPickHash()
   const version = sampleClearVersion.value
   try {
-    const [samples, savedEdits] = await Promise.all([sampleStore.load(), editStore.load()])
-    store.value = { ...samples, galleries: version === sampleClearVersion.value ? samples.galleries : {} }
+    const [{ galleriesError, verdicts, ...samples }, savedEdits] = await Promise.all([sampleStore.load(), editStore.load()])
+    // 載入途中匯入的，讀的時候可能還不在
+    const loaded = version === sampleClearVersion.value ? samples.galleries : {}
+    store.value = { verdicts, galleries: { ...importedSamples.value, ...loaded } }
+    if (galleriesError) reportStorageError(galleriesError)
     edits.value = savedEdits
     storageReady.value = true
   } catch (error) {
@@ -844,6 +848,9 @@ watch(sampleClearVersion, () => {
   warmed.clear()
   openedGallery.value = null
   galleryBusy.value = false
+}, { flush: 'sync' })
+watch(importedSamples, (added) => {
+  if (storageReady.value) store.value = { ...store.value, galleries: { ...added, ...store.value.galleries } }
 }, { flush: 'sync' })
 watch(() => store.value.galleries, (galleries) => {
   if (storageReady.value) void sampleStore.saveGalleries(galleries).catch(reportStorageError)
