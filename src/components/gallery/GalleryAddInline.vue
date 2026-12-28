@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef, watch, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { loadTagDb, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
@@ -32,7 +32,6 @@ const query = ref('')
 const inputEl = ref<HTMLInputElement | null>(null)
 const panelEl = ref<HTMLElement | null>(null)
 const selectedIdx = ref(0)
-const fallbackEntries = shallowRef<TagEntry[]>([])
 
 const selectedNs = ref<string | null>(null)
 const popupNsList = computed(() => selectedNs.value ? [selectedNs.value] : undefined)
@@ -57,17 +56,10 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
 const { dbReady, suggestions } = useTagSuggestions({
   query: () => query.value,
   namespaces: () => selectedNs.value ? [selectedNs.value] : undefined,
-  emptyFallback: () => fallbackEntries.value,
+  emptyFallback: () => getFallbackEntries({ namespaces: selectedNs.value ? [selectedNs.value] : undefined }),
 })
 
 watch(suggestions, () => { selectedIdx.value = 0 })
-
-watch(selectedNs, () => {
-  if (!dbReady.value) return
-  fallbackEntries.value = getFallbackEntries({
-    namespaces: selectedNs.value ? [selectedNs.value] : undefined,
-  })
-})
 
 // 開啟時藏掉底下的 #gd1 / #gd3（保留 layout 空間給 panel rect 量測），關閉時還原
 const BODY_OPEN_CLASS = 'eqt-gallery-add-inline-open'
@@ -77,7 +69,6 @@ onMounted(async () => {
   recomputePanelRect()
   try {
     await loadTagDb()
-    fallbackEntries.value = getFallbackEntries()
   } catch (e) {
     toast.error(t('gallery.tagDbLoadFailed'))
     console.error('loadTagDb failed', e)

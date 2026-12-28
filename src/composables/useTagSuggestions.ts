@@ -1,5 +1,6 @@
 import { ref, shallowRef, watch, onMounted, onScopeDispose } from 'vue'
 import { loadTagDb, searchTags, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
+import { tagCountVersion } from '@/services/tags/tagCount'
 import type { Qualifier } from '@/services/search/searchSyntax'
 
 /**
@@ -7,7 +8,7 @@ import type { Qualifier } from '@/services/search/searchSyntax'
  *
  * 兩個 caller 共用：
  *   - TagAutocomplete（dropdown 模式，empty query → 空清單）
- *   - SearchPopup（fzf 模式，empty query → 用 emptyFallback 給的清單，例如 nh top 500）
+ *   - SearchPopup（fzf 模式，empty query → 用 emptyFallback 給的清單）
  *
  * 用 getter 收參數避免要求 caller 必須給 ref——caller 那邊 props 是 reactive 但
  * 不是 ref，這樣寫不用 toRef 包裝。
@@ -64,16 +65,15 @@ export function useTagSuggestions(opts: UseTagSuggestionsOptions) {
     { deep: true },
   )
 
-  // fallback 單獨用 shallow watcher：caller 給的 fallback 通常是 `() => someRef.value`，
-  // someRef 後到位（譬如 SearchPopup 的 topNh 在 onMounted 才填好）就 retrigger。
-  // 不能塞進主 watcher 然後 deep:true，因為 topNh 是 500 筆 TagEntry 物件、每筆 7+ 個欄位，
-  // deep walk 太貴；用 reference identity 比較就夠（topNh.value 重新 assign 後 ref 變了）。
+  // fallback 單獨用 shallow watcher：整份標籤庫有四萬多筆，deep walk 太貴；
+  // 換了篩選或重排過就是另一個陣列，比 reference 就夠
   if (opts.emptyFallback) {
     watch(opts.emptyFallback, triggerSearch)
   }
 
-  // 日韓譯名比 tagDb 晚到時只改寫 entry 欄位、bump tagDbVersion；先打進去的查詢要重跑才比對得到譯名
-  watch(tagDbVersion, triggerSearch)
+  // 日韓譯名比 tagDb 晚到時只改寫 entry 欄位、bump tagDbVersion；先打進去的查詢要重跑才比對得到譯名。
+  // 標籤數量晚到也一樣，不重跑就停在沒有數量時的排序
+  watch([tagDbVersion, tagCountVersion], triggerSearch)
 
   return { dbReady, suggestions }
 }

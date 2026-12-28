@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch, type CSSProperties } from 'vue'
+import { computed, ref, watch, type CSSProperties } from 'vue'
 import { entryForTag, getFallbackEntries, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { t } from '@/composables/useI18n'
@@ -20,14 +20,13 @@ const emit = defineEmits<{
 
 const query = ref('')
 const selectedIdx = ref(0)
-const fallbackEntries = shallowRef<TagEntry[]>([])
 const selectedNs = ref<string | null>(null)
 const popupNsList = computed(() => selectedNs.value ? [selectedNs.value] : undefined)
 
 const { dbReady, suggestions } = useTagSuggestions({
   query: () => query.value,
   namespaces: () => selectedNs.value ? [selectedNs.value] : undefined,
-  emptyFallback: () => fallbackEntries.value,
+  emptyFallback: () => getFallbackEntries({ namespaces: selectedNs.value ? [selectedNs.value] : undefined }),
 })
 
 const pickedMode = ref(false)
@@ -48,21 +47,6 @@ const pickedEntries = computed(() => {
 const candidates = computed(() => pickedMode.value ? pickedEntries.value : suggestions.value)
 
 watch(candidates, () => { selectedIdx.value = 0 })
-watch(
-  dbReady,
-  (ready) => {
-    if (!ready) return
-    if (!fallbackEntries.value.length) fallbackEntries.value = getFallbackEntries()
-  },
-  { immediate: true },
-)
-watch(selectedNs, () => {
-  if (!dbReady.value) return
-  fallbackEntries.value = getFallbackEntries({
-    namespaces: selectedNs.value ? [selectedNs.value] : undefined,
-  })
-})
-
 
 function pick(entry: TagEntry): void {
   emit('pick', entry)

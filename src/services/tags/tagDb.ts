@@ -1,7 +1,7 @@
 import { ref } from 'vue'
 import { GM } from '$'
 import { isASCII, toCN, toJP } from '@/services/tags/cjkDict'
-import { getTagCount } from '@/services/tags/tagCount'
+import { getTagCount, tagCountVersion } from '@/services/tags/tagCount'
 import { hasGMXHR } from '@/services/gmStorage'
 import { readDownload, saveDownload } from '@/services/downloadCache'
 
@@ -412,13 +412,22 @@ export function searchTags(query: string, opts: SearchOptions = {}): TagEntry[] 
  * 所以排序覆蓋 100%。
  *
  * 排序鏈跟 searchTags 共用 `compareWeightFallback`，weight 的相對重要性一處決定。
- * 結果按 namespaces 組合 memoize；refreshTagDb 時整個 Map clear。
+ * 結果按 namespaces 組合 memoize；標籤庫或數量換新時整個 Map clear。
+ *
+ * 數量可能比標籤庫晚到，那之前排出來的只有 ns 加字數。在 computed／watch 裡呼叫，數量到了才會重排；
+ * 不要把結果存成快照。
  */
 const _fallbackCache = new Map<string, TagEntry[]>()
+let _fallbackCountVersion = 0
 export interface FallbackEntriesOptions {
   namespaces?: readonly string[]
 }
 export function getFallbackEntries(opts: FallbackEntriesOptions = {}): TagEntry[] {
+  void tagDbVersion.value
+  if (_fallbackCountVersion !== tagCountVersion.value) {
+    _fallbackCountVersion = tagCountVersion.value
+    _fallbackCache.clear()
+  }
   const cacheKey = opts.namespaces && opts.namespaces.length ? [...opts.namespaces].sort().join(',') : '*'
   const cached = _fallbackCache.get(cacheKey)
   if (cached) return cached

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef, watch, onMounted, computed } from 'vue'
+import { ref, watch, onMounted, computed } from 'vue'
 import { X } from '@lucide/vue'
 import { loadTagDb, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
 import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, type DblClickAction } from '@/services/store'
@@ -49,8 +49,6 @@ const inputEl = ref<HTMLInputElement | null>(null)
 const popupEl = ref<HTMLElement | null>(null)
 // 鍵盤游標，按過上下鍵才有；-1 是沒有
 const selectedIdx = ref(-1)
-// shallowRef：跟 useTagSuggestions.suggestions 同理，永遠整批 reassign
-const fallbackEntries = shallowRef<TagEntry[]>([])
 
 // 篩選按鈕：單選 + 可清除。null = 不篩選（預設，顯示全部 namespace 的 nh 熱榜）；
 // 點一個 ns = 只看該 ns；點同一個 = 取消回 null
@@ -80,7 +78,7 @@ function styleOf(entry: TagEntry) {
 const { dbReady, suggestions: found } = useTagSuggestions({
   query: () => query.value,
   namespaces: () => selectedNs.value ? [selectedNs.value] : undefined,
-  emptyFallback: () => fallbackEntries.value,
+  emptyFallback: () => getFallbackEntries({ namespaces: selectedNs.value ? [selectedNs.value] : undefined }),
 })
 
 const onlyColored = ref(false)
@@ -99,17 +97,8 @@ const suggestions = computed(() => {
 
 watch(suggestions, () => { selectedIdx.value = -1 })
 
-// 篩選按鈕變動：重抓 fallbackEntries（query 結果由 useTagSuggestions 內部 watcher 處理）
-watch(selectedNs, () => {
-  if (!dbReady.value) return
-  fallbackEntries.value = getFallbackEntries({
-    namespaces: selectedNs.value ? [selectedNs.value] : undefined,
-  })
-})
-
 onMounted(async () => {
   await loadTagDb()
-  fallbackEntries.value = getFallbackEntries()
   inputEl.value?.focus()
 })
 
