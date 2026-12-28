@@ -48,7 +48,7 @@ import { serializeEntry } from '@/services/search/searchSyntax'
 import { myTagsPanelZoom, myTagsLayouts } from '@/services/store'
 import { openSettings } from '@/services/appOverlays'
 import { askConfirm } from '@/services/confirmDialog'
-import { colorUsage, tagColors, type TagColors } from '@/services/mytags/mytagsColors'
+import { colorUsage, tagColors, type TagAppearance } from '@/services/mytags/mytagsColors'
 import { MYTAGS_COLOR_USAGE, useMyTagsColors } from '@/composables/useMyTagsColors'
 import { buildMyTagsPalette, saveMyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { useMyTagsSource } from '@/composables/useMyTagsSource'
@@ -262,8 +262,6 @@ function previewFactsOf(tag: string): TagFacts | null {
   const wish = wishFacts.value
   return wish?.full === tag ? wish.facts : factsOf(tag)
 }
-
-type TagAppearance = { colors: TagColors; weight: number; hidden: boolean; watch: boolean }
 
 function appearance(state: TagState, tagSet: string): TagAppearance {
   return {
@@ -1044,7 +1042,8 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
             :opened-gid="openedGallery?.gid ?? null"
             @clear-tag="clearPreviewTarget" @refresh="refreshPreview" @set-verdict="setVerdict"
             @refresh-expunged="refreshPreview(true)"
-            @open="openGallery"
+            :appearance-of="appearanceOf"
+            @open="openGallery" @pick-tag="select"
           />
         </SplitterPanel>
         <div class="eqt-panel__divider">

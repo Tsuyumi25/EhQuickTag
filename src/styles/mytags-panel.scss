@@ -900,7 +900,7 @@
   &--none { opacity: 0.85; }
 }
 
-// 封面底下的第一行：只有分數。拆解改成點封面把整本攤開，不用再開一個 popup
+// 封面底下的第一行：只有分數
 .eqt-preview__meta {
   padding: 2px 4px;
   background: var(--eqt-bg-btn);
@@ -909,7 +909,35 @@
   text-align: center;
 }
 
-// 第二行：判斷。再按一次同一顆就是取消
+// 第二行：影響最大的幾顆標籤。撐滿剩下的高度，同一排標籤少的那格，判斷按鈕才會一樣貼底
+.eqt-preview__reasons {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 2px;
+  padding: 2px;
+  background: var(--eqt-bg-btn);
+  font-size: var(--eqt-fs-xs);
+
+  .eqt-gallery-chip {
+    box-sizing: border-box;
+    max-width: 100%;
+    margin: 0;
+  }
+
+  // 不夠寬時只有名稱讓步，分數一直看得到
+  .eqt-gallery-chip__body { min-width: 0; }
+  .eqt-gallery-chip__weight { flex: none; }
+
+  .eqt-gallery-chip__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+// 第三行：判斷。再按一次同一顆就是取消
 .eqt-preview__pick {
   display: grid;
   grid-template-columns: 1fr 1fr;

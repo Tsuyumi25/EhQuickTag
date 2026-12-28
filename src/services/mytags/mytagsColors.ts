@@ -16,6 +16,14 @@ export interface TagColors {
   edge: string
 }
 
+/** 編輯器裡此刻的配色、權重與旗標，包含還沒套用的修改 */
+export interface TagAppearance {
+  colors: TagColors
+  weight: number
+  hidden: boolean
+  watch: boolean
+}
+
 /** 沒設色也沒有標籤集預設色時，EH 用權重決定：能過線的藍色，會被擋的紅色 */
 const NEUTRAL = '3377FF'
 const NEGATIVE = 'FF6666'

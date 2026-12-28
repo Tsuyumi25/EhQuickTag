@@ -73,6 +73,12 @@ export function outcomeOf(
   }
 }
 
+/** 把這本推到這一欄的前幾顆標籤：硬隱藏的先，再照權重，被擋的從扣最多的起、會顯示的從加最多的起 */
+export function mainReasons(outcome: Outcome, limit: number): Contribution[] {
+  const parts = outcome.side === 'left' ? outcome.parts : [...outcome.parts].reverse()
+  return [...outcome.hiddenBy.map((tag) => ({ tag, weight: null })), ...parts].slice(0, limit)
+}
+
 /** 一個標籤在一批樣本裡的去向分佈 */
 export interface TagImpact {
   total: number

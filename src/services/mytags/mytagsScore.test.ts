@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  outcomeOf, compareItems, mismatchOf, enabledTagRows,
+  outcomeOf, compareItems, mainReasons, mismatchOf, enabledTagRows,
   type FactsOf, type PreviewItem,
 } from '@/services/mytags/mytagsScore'
 import type { SampleGallery } from '@/services/mytags/mytagsSamples'
@@ -102,6 +102,26 @@ describe('compareItems', () => {
   it('硬隱藏沉到底——調權重對它沒有意義', () => {
     const items = [item(1, ['male:hid']), item(2, ['male:core'])].sort(compareItems)
     expect(items.map((i) => i.gallery.gid)).toEqual([2, 1])
+  })
+})
+
+describe('mainReasons', () => {
+  const facts: FactsOf = tag => ({
+    a: { weight: -5, hidden: false, watch: false },
+    b: { weight: -20, hidden: false, watch: false },
+    c: { weight: 10, hidden: false, watch: false },
+    d: { weight: 40, hidden: false, watch: false },
+    hid: { weight: -1, hidden: true, watch: false },
+  })[tag] ?? null
+  const tagsOf = (tags: string[]) => mainReasons(outcomeOf(tags, facts, 0), 3).map(reason => reason.tag)
+
+  it('被擋的從扣最多分的列起，會顯示的從加最多分的列起，清單外的不列', () => {
+    expect(tagsOf(['a', 'b', 'c', 'unlisted'])).toEqual(['b', 'a', 'c'])
+    expect(tagsOf(['a', 'b', 'c', 'd'])).toEqual(['d', 'c', 'a'])
+  })
+
+  it('硬隱藏排最前面：分數再怎麼調，擋下它的都是這顆', () => {
+    expect(tagsOf(['a', 'b', 'c', 'hid'])).toEqual(['hid', 'b', 'a'])
   })
 })
 

@@ -4,7 +4,9 @@ import { t } from '@/composables/useI18n'
 import { useTagLabel } from '@/composables/useTagLabel'
 import type { SampleGallery, Verdict } from '@/services/mytags/mytagsSamples'
 import { EH_CATEGORIES } from '@/services/search/ehSearchParams'
-import { mismatchOf, type PreviewItem } from '@/services/mytags/mytagsScore'
+import { mainReasons, mismatchOf, type PreviewItem } from '@/services/mytags/mytagsScore'
+import type { TagAppearance } from '@/services/mytags/mytagsColors'
+import TagChip from '@/components/TagChip.vue'
 import { myTagsPreviewCoverScale, myTagsExcludedCategories } from '@/services/store'
 
 /**
@@ -31,6 +33,7 @@ const props = defineProps<{
   threshold: number | null
   /** 已經攤開在下面的那一本 */
   openedGid: number | null
+  appearanceOf: (tag: string) => TagAppearance | null
 }>()
 
 const emit = defineEmits<{
@@ -42,6 +45,7 @@ const emit = defineEmits<{
   'update:markedOnly': [boolean]
   'update:expungedOnly': [boolean]
   refreshExpunged: []
+  pickTag: [string]
 }>()
 
 /** 一次多顯示幾本。捲到底自動再加一批，見 watchMore */
@@ -111,6 +115,21 @@ onBeforeUnmount(() => observers.forEach((io) => io.disconnect()))
 
 function outcomeClass(item: PreviewItem): string {
   return mismatchOf(item.outcome.side, props.verdicts[String(item.gallery.gid)]) ?? 'none'
+}
+
+/** 每格列幾顆影響最大的標籤 */
+const REASONS_PER_TILE = 3
+
+function reasonsOf(item: PreviewItem) {
+  return mainReasons(item.outcome, REASONS_PER_TILE).map(({ tag, weight }) => {
+    const { nsLabel, display } = label.value(tag)
+    return {
+      tag, display, weight: weight ?? undefined, hidden: weight === null,
+      colors: props.appearanceOf(tag)?.colors,
+      // 名稱會被省略，全名和分類只剩這裡看得到
+      title: `${nsLabel}:${display}\n${tag}`,
+    }
+  })
 }
 
 function metric(item: PreviewItem): string {
@@ -229,6 +248,14 @@ function metric(item: PreviewItem): string {
               </button>
 
               <div class="eqt-preview__meta">{{ metric(item) }}</div>
+              <div class="eqt-preview__reasons">
+                <TagChip
+                  v-for="reason in reasonsOf(item)" :key="reason.tag"
+                  :full="reason.tag" :display="reason.display" :title="reason.title"
+                  :colors="reason.colors" :weight="reason.weight" :hidden="reason.hidden"
+                  @pick="emit('pickTag', reason.tag)"
+                />
+              </div>
 
               <!-- 再按一次同一顆就是取消，不用第三顆按鈕來清 -->
               <div class="eqt-preview__pick">

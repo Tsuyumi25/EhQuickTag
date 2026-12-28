@@ -9,7 +9,7 @@ import {
   myTagsGalleryColorsEnabled, myTagsGalleryScoresEnabled, myTagsGalleryMarksEnabled,
 } from '@/services/store'
 import type { GalleryDetail } from '@/composables/useEhGalleryPreview'
-import type { TagColors } from '@/services/mytags/mytagsColors'
+import type { TagAppearance } from '@/services/mytags/mytagsColors'
 import type { Verdict } from '@/services/mytags/mytagsSamples'
 import type { Outcome } from '@/services/mytags/mytagsScore'
 
@@ -17,8 +17,8 @@ const props = defineProps<{
   detail: GalleryDetail
   /** 這本的去向，跟格子上顯示的是同一份 */
   outcome: Outcome | null
-  /** 編輯器裡此刻的配色、權重與旗標；不在清單裡、或正要刪掉的標籤不在這份裡 */
-  appearance: Map<string, { colors: TagColors; weight: number; hidden: boolean; watch: boolean }>
+  /** 不在清單裡、或正要刪掉的標籤不在這份裡 */
+  appearance: Map<string, TagAppearance>
   verdict: Verdict | undefined
   loading: boolean
   threshold: number | null
