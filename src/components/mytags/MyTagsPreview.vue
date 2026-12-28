@@ -21,8 +21,10 @@ const CAT_NAME_OF: Record<string, string> = {
 }
 
 const props = defineProps<{
-  left: PreviewItem[]
-  right: PreviewItem[]
+  /** 篩選過、排好的 gid */
+  left: Uint32Array
+  right: Uint32Array
+  itemOf: (gid: number) => PreviewItem
   verdicts: Record<string, Verdict>
   selected: string | null
   selectedStyle: Record<string, string> | null
@@ -58,8 +60,6 @@ const limit = ref({ left: FLOW_STEP, right: FLOW_STEP })
 /** 被排除的分類名稱（API 字串）。預設全選 = 空集合 */
 const excludedCategories = computed(() => new Set(myTagsExcludedCategories.value))
 
-const allCatsIncluded = computed(() => excludedCategories.value.size === 0)
-
 function toggleCategory(name: string): void {
   const next = new Set(excludedCategories.value)
   if (next.has(name)) next.delete(name)
@@ -68,11 +68,6 @@ function toggleCategory(name: string): void {
 }
 
 // ---- 篩選與分頁 ----
-
-function filterByCategory(list: PreviewItem[]): PreviewItem[] {
-  if (allCatsIncluded.value) return list
-  return list.filter((item) => !excludedCategories.value.has(item.gallery.category))
-}
 
 // 換標籤、換篩選之後從頭看起——已經展開的那幾十本跟新的一批沒有關係
 watch(() => [props.selected, props.markedOnly, props.expungedOnly, excludedCategories.value], () => {
@@ -83,17 +78,14 @@ const labels = computed(() => ({
   icon: ['−', '+'], left: t('preview.filterLeft'), right: t('preview.filterRight'),
 }))
 
-const total = computed(() => items('left').length + items('right').length)
+const total = computed(() => props.left.length + props.right.length)
 const { label } = useTagLabel()
 const selectedLabel = computed(() => props.selected ? label.value(props.selected) : null)
 
-function items(side: 'left' | 'right'): PreviewItem[] {
-  return filterByCategory(side === 'left' ? props.left : props.right)
-}
-
-function shown(side: 'left' | 'right'): PreviewItem[] {
-  return items(side).slice(0, limit.value[side])
-}
+const shown = computed(() => {
+  const first = (side: 'left' | 'right') => Array.from(props[side].subarray(0, limit.value[side]), props.itemOf)
+  return { left: first('left'), right: first('right') }
+})
 
 function more(side: 'left' | 'right'): void {
   limit.value = { ...limit.value, [side]: limit.value[side] + FLOW_STEP }
@@ -210,7 +202,7 @@ function metric(item: PreviewItem): string {
             <span class="eqt-preview__icon">{{ labels.icon[i] }}</span>
             <strong>{{ t('preview.columnCount', {
               side: i === 0 ? labels.left : labels.right,
-              shown: items(side).length,
+              shown: props[side].length,
               total,
             }) }}</strong>
           </span>
@@ -219,10 +211,10 @@ function metric(item: PreviewItem): string {
         <!-- 每一欄自己捲：封面一直往下長會把整頁撐得沒完沒了，而且兩欄的量差很多，
              共用一條捲軸的話短的那邊早就到底了還被拖著走 -->
         <div class="eqt-preview__colbody">
-          <p v-if="!items(side).length" class="eqt-panel__hint">{{ t('preview.sideEmpty') }}</p>
+          <p v-if="!props[side].length" class="eqt-panel__hint">{{ t('preview.sideEmpty') }}</p>
           <div v-else class="eqt-preview__grid">
             <div
-              v-for="item in shown(side)"
+              v-for="item in shown[side]"
               :key="item.gallery.gid"
               class="eqt-preview__tile"
               :class="`eqt-preview__tile--${outcomeClass(item)}`"
@@ -276,7 +268,7 @@ function metric(item: PreviewItem): string {
           </div>
 
           <button
-            v-if="limit[side] < items(side).length"
+            v-if="limit[side] < props[side].length"
             :ref="(el) => watchMore(el as Element, side)"
             type="button" class="eqt-panel__btn eqt-preview__more"
             @click="more(side)"

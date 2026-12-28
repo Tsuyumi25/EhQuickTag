@@ -17,8 +17,8 @@ const props = defineProps<{
   selected: string | null
   sets: TagSetRef[]
   currentSet: string
-  /** 每個標籤在目前樣本裡的去向分佈 */
-  impact: Map<string, TagImpact>
+  /** 標籤在目前樣本裡的去向分佈 */
+  impactOf: (tag: string) => TagImpact | undefined
   setColors: Record<string, string>
   filter: TagFilter
   bulkDraft: BulkDraft
@@ -343,7 +343,7 @@ watch(
           :full="item.row.full"
           :state="view(item.row)"
           :set-color="setColors[item.row.tagSet] ?? ''"
-          :impact="impact.get(item.row.full)"
+          :impact="impactOf(item.row.full)"
           selectable
           show-impact
           @select="emit('select', item.row.full)"

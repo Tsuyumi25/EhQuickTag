@@ -21,12 +21,13 @@ import {
 import { fetchListing } from '@/composables/useEhSearchListing'
 import { useMyTagsSampleFetcher } from '@/composables/useMyTagsSampleFetcher'
 import {
-  outcomeOf, compareItems, enabledTagRows,
+  outcomeOf, enabledTagRows,
   type PreviewItem, type TagFacts, type TagImpact,
 } from '@/services/mytags/mytagsScore'
+import { createSampleScores, type SampleFilter } from '@/services/mytags/mytagsSampleScores'
 import {
-  listingUrl, emptyStore,
-  type SampleStore, type SampleGallery, type Verdict,
+  listingUrl,
+  type SampleGallery, type Verdict,
 } from '@/services/mytags/mytagsSamples'
 import {
   createSampleStore,
@@ -45,7 +46,7 @@ import {
 import { setUserTag, pageCredentials } from '@/services/mytags/mytagsApi'
 import { patchConfig } from '@/services/ehConfig'
 import { serializeEntry } from '@/services/search/searchSyntax'
-import { myTagsPanelZoom, myTagsLayouts } from '@/services/store'
+import { myTagsExcludedCategories, myTagsPanelZoom, myTagsLayouts } from '@/services/store'
 import { openSettings } from '@/services/appOverlays'
 import { askConfirm } from '@/services/confirmDialog'
 import { colorUsage, tagColors, type TagAppearance } from '@/services/mytags/mytagsColors'
@@ -75,7 +76,9 @@ const liveRows = ref<MyTagRow[]>(host.readRows())
 const otherSets = ref<TagSetSnapshot[]>([])
 const edits = ref<EditMap>({})
 const bulkDraft = ref(emptyBulkDraft())
-const store = ref<SampleStore>(emptyStore())
+// 樣本有好幾萬本，深層 reactive 會讓每次讀取逐欄過 Proxy。兩份都只整份替換
+const galleries = shallowRef<Record<string, SampleGallery>>({})
+const verdicts = shallowRef<Record<string, Verdict>>({})
 const editStore = createEditStore()
 const sampleStore = createSampleStore()
 const storageReady = ref(false)
@@ -119,9 +122,9 @@ const markedOnly = ref(false)
 const expungedOnly = ref(false)
 const writeBusy = ref('')
 function acceptSamples(samples: SampleGallery[]): void {
-  const galleries = { ...store.value.galleries }
-  for (const gallery of samples) galleries[String(gallery.gid)] = gallery
-  store.value = { ...store.value, galleries }
+  const next = { ...galleries.value }
+  for (const gallery of samples) next[String(gallery.gid)] = gallery
+  galleries.value = next
 }
 const currentFetcher = useMyTagsSampleFetcher({
   fetchPage: (tag, cursor, signal) => fetchListing(listingUrl(term(tag), location.origin, cursor), signal),
@@ -243,10 +246,6 @@ const scoringFacts = computed<Map<string, TagFacts>>((previous) => {
   return previous
 })
 
-function factsOf(tag: string): TagFacts | null {
-  return scoringFacts.value.get(tag) ?? null
-}
-
 // 預覽每一顆依序看：編輯單元手上的修改 → 清單的待套用 → EH 現況。單元手上只有一顆，
 // 隨時能改能撤，蓋過清單那份也隨時看得回來。顏色一樣不進這份，理由同上
 const wishFacts = computed<{ full: string; facts: TagFacts } | null>((previous) => {
@@ -258,10 +257,10 @@ const wishFacts = computed<{ full: string; facts: TagFacts } | null>((previous) 
   return previous?.full === wish.full && sameFacts(previous.facts, facts) ? previous : { full: wish.full, facts }
 })
 
-function previewFactsOf(tag: string): TagFacts | null {
+const previewFacts = computed<Map<string, TagFacts>>(() => {
   const wish = wishFacts.value
-  return wish?.full === tag ? wish.facts : factsOf(tag)
-}
+  return wish ? new Map(scoringFacts.value).set(wish.full, wish.facts) : scoringFacts.value
+})
 
 function appearance(state: TagState, tagSet: string): TagAppearance {
   return {
@@ -300,74 +299,56 @@ const activeThreshold = computed<number | null>(() => {
 
 // ---- 樣本 → 兩欄 ----
 
-const allItems = computed<PreviewItem[]>(() => {
-  const th = activeThreshold.value
-  if (th === null) return []
-  return Object.values(store.value.galleries).map((gallery) => ({
-    gallery,
-    outcome: outcomeOf(gallery.tags, previewFactsOf, th),
-  }))
-})
+const sampleScores = createSampleScores()
+const scores = computed(() => sampleScores.update(galleries.value, previewFacts.value))
 
-const previewItems = computed<PreviewItem[]>(() => {
-  const target = previewTarget.value
-  const threshold = activeThreshold.value
-  if (threshold === null) return []
-  return Object.values(store.value.galleries)
-    .filter((gallery) => !markedOnly.value || !!store.value.verdicts[String(gallery.gid)])
-    .filter((gallery) => !expungedOnly.value || gallery.expunged === true)
-    .filter((gallery) => !target || gallery.tags.includes(target))
-    .map((gallery) => ({
-      gallery,
-      outcome: outcomeOf(gallery.tags, previewFactsOf, threshold),
-    }))
-})
-
-const previewLeftItems = computed(() =>
-  previewItems.value.filter((item) => item.outcome.side === 'left').sort(compareItems))
-const previewRightItems = computed(() =>
-  previewItems.value.filter((item) => item.outcome.side === 'right').sort(compareItems))
-
-const catalogItems = computed<PreviewItem[]>(() => {
-  const full = catalogTag.value
-  if (!full) return []
-  const threshold = activeThreshold.value
-  if (threshold === null) return []
-  return Object.values(store.value.galleries)
-    .filter((gallery) => gallery.tags.includes(full))
-    .filter((gallery) => !markedOnly.value || !!store.value.verdicts[String(gallery.gid)])
-    .filter((gallery) => !expungedOnly.value || gallery.expunged === true)
-    .map((gallery) => ({
-      gallery,
-      outcome: outcomeOf(gallery.tags, previewFactsOf, threshold),
-    }))
-})
-
-const catalogImpact = computed<TagImpact>(() => ({
-  total: catalogItems.value.length,
-  left: catalogItems.value.filter((item) => item.outcome.side === 'left').length,
-  right: catalogItems.value.filter((item) => item.outcome.side === 'right').length,
+const switches = computed<SampleFilter>(() => ({
+  only: markedOnly.value ? verdicts.value : null,
+  expunged: expungedOnly.value,
 }))
+const excludedCategories = computed(() => new Set(myTagsExcludedCategories.value))
+
+const previewSides = computed(() => {
+  const threshold = activeThreshold.value
+  if (threshold === null) return { left: new Uint32Array(), right: new Uint32Array() }
+  return scores.value.sides({
+    ...switches.value, tag: previewTarget.value, withoutCategories: excludedCategories.value,
+  }, threshold)
+})
+
+/** 每顆的加減分只有看得到的那幾格要列，輪到才算 */
+const itemOf = computed(() => {
+  const facts = previewFacts.value
+  const threshold = activeThreshold.value ?? 0
+  return (gid: number): PreviewItem => {
+    const gallery = galleries.value[gid]
+    return { gallery, outcome: outcomeOf(gallery.tags, (tag) => facts.get(tag) ?? null, threshold) }
+  }
+})
+
+const catalogImpact = computed<TagImpact>(() => {
+  const threshold = activeThreshold.value
+  const impact = catalogTag.value && threshold !== null
+    ? scores.value.impact({ ...switches.value, tag: catalogTag.value }, threshold)
+    : undefined
+  return impact ?? { total: 0, left: 0, right: 0 }
+})
 
 const previewSelectedStyle = computed(() => {
   const at = previewTarget.value ? appearanceOf(previewTarget.value) : null
   return at ? tagChipStyle(at.colors) : null
 })
 
-/** 每個標籤在目前樣本裡的去向分佈 */
-const impact = computed<Map<string, TagImpact>>(() => {
-  const out = new Map<string, TagImpact>()
-  for (const item of allItems.value) {
-    for (const tag of item.gallery.tags) {
-      if (!rowMap.value.has(tag)) continue
-      const at = out.get(tag) ?? { total: 0, left: 0, right: 0 }
-      at.total += 1
-      if (item.outcome.side === 'left') at.left += 1
-      else at.right += 1
-      out.set(tag, at)
-    }
+/** 一顆標籤在目前樣本裡的去向分佈。清單只畫看得到的那幾列，輪到才算 */
+const impactOf = computed(() => {
+  const at = scores.value
+  const threshold = activeThreshold.value
+  const seen = new Map<string, TagImpact | undefined>()
+  return (tag: string): TagImpact | undefined => {
+    if (threshold === null) return undefined
+    if (!seen.has(tag)) seen.set(tag, at.impact({ tag }, threshold))
+    return seen.get(tag)
   }
-  return out
 })
 
 // ⭐ 標籤集是主要的篩選，也是唯一會改變「清單裡有哪些標籤」的那個
@@ -639,10 +620,10 @@ async function refreshPreview(expunged = false): Promise<void> {
 
 /** 直接指定，不用一格一格輪。只認 gid——判斷本來就綁圖庫不綁設定 */
 function setVerdict(gid: number, want: Verdict | null): void {
-  const verdicts = { ...store.value.verdicts }
-  if (want) verdicts[String(gid)] = want
-  else delete verdicts[String(gid)]
-  store.value = { ...store.value, verdicts }
+  const next = { ...verdicts.value }
+  if (want) next[String(gid)] = want
+  else delete next[String(gid)]
+  verdicts.value = next
 }
 
 async function openGallery(g: SampleGallery): Promise<void> {
@@ -660,8 +641,11 @@ async function openGallery(g: SampleGallery): Promise<void> {
 }
 
 /** 攤開的那一本在目前預覽條件下的去向，跟格子上顯示的是同一份 */
-const openedOutcome = computed(() =>
-  previewItems.value.find((item) => item.gallery.gid === openedGallery.value?.gid)?.outcome ?? null)
+const openedOutcome = computed(() => {
+  const gid = openedGallery.value?.gid
+  if (!gid || !galleries.value[gid] || activeThreshold.value === null) return null
+  return itemOf.value(gid).outcome
+})
 
 /** 跟計分同一份來源 */
 const openedAppearance = computed(() => {
@@ -765,9 +749,9 @@ const editorHost: MyTagsEditorHost = reactive({
 // ---- 封面預載：當前和接下來的先進快取，往下捲就不用等網路 ----
 
 const warmed = new Set<string>()
-watch([previewLeftItems, previewRightItems], ([l, r]) => {
-  for (const item of [...l.slice(0, 36), ...r.slice(0, 36)]) {
-    const url = item.gallery.thumb
+watch(previewSides, ({ left, right }) => {
+  for (const gid of [...left.subarray(0, 36), ...right.subarray(0, 36)]) {
+    const url = galleries.value[gid].thumb
     if (!url || warmed.has(url)) continue
     warmed.add(url)
     new Image().src = url
@@ -804,11 +788,12 @@ onMounted(async () => {
   refreshPickHash()
   const version = sampleClearVersion.value
   try {
-    const [{ galleriesError, verdicts, ...samples }, savedEdits] = await Promise.all([sampleStore.load(), editStore.load()])
+    const [samples, savedEdits] = await Promise.all([sampleStore.load(), editStore.load()])
     // 載入途中匯入的，讀的時候可能還不在
     const loaded = version === sampleClearVersion.value ? samples.galleries : {}
-    store.value = { verdicts, galleries: { ...importedSamples.value, ...loaded } }
-    if (galleriesError) reportStorageError(galleriesError)
+    galleries.value = { ...importedSamples.value, ...loaded }
+    verdicts.value = samples.verdicts
+    if (samples.galleriesError) reportStorageError(samples.galleriesError)
     edits.value = savedEdits
     storageReady.value = true
   } catch (error) {
@@ -841,20 +826,20 @@ onUnmounted(() => {
 watch(sampleClearVersion, () => {
   currentFetcher.reset()
   expungedFetcher.reset()
-  store.value = { ...store.value, galleries: {} }
+  galleries.value = {}
   galleryCache.clear()
   warmed.clear()
   openedGallery.value = null
   galleryBusy.value = false
 }, { flush: 'sync' })
 watch(importedSamples, (added) => {
-  if (storageReady.value) store.value = { ...store.value, galleries: { ...added, ...store.value.galleries } }
+  if (storageReady.value) galleries.value = { ...added, ...galleries.value }
 }, { flush: 'sync' })
-watch(() => store.value.galleries, (galleries) => {
-  if (storageReady.value) void sampleStore.saveGalleries(galleries).catch(reportStorageError)
+watch(galleries, (next) => {
+  if (storageReady.value) void sampleStore.saveGalleries(next).catch(reportStorageError)
 })
-watch(() => store.value.verdicts, (verdicts) => {
-  if (storageReady.value) void sampleStore.saveVerdicts(verdicts).catch(reportStorageError)
+watch(verdicts, (next) => {
+  if (storageReady.value) void sampleStore.saveVerdicts(next).catch(reportStorageError)
 })
 watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
 </script>
@@ -983,7 +968,7 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
           v-model:bulk-draft="bulkDraft"
           :rows="sidebarRows" :total-count="rows.length" :edits="editPlan.edits" :selected="selectedSaved"
           :sets="tagSets" :current-set="host.currentSet"
-          :impact="impact" :set-colors="setColors"
+          :impact-of="impactOf" :set-colors="setColors"
           :busy="!!writeBusy"
           @patch="patch" @select="select"
         />
@@ -1035,8 +1020,8 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
             v-model:marked-only="markedOnly"
             v-model:expunged-only="expungedOnly"
             :expunged-busy="expungedFetcher.busy.value"
-            :left="previewLeftItems" :right="previewRightItems"
-            :verdicts="store.verdicts"
+            :left="previewSides.left" :right="previewSides.right" :item-of="itemOf"
+            :verdicts="verdicts"
             :selected="previewTarget" :selected-style="previewSelectedStyle"
             :refresh-busy="currentFetcher.busy.value" :threshold="activeThreshold"
             :opened-gid="openedGallery?.gid ?? null"
@@ -1118,7 +1103,7 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
     <MyTagsGallery
       v-if="openedGallery"
       :detail="openedGallery" :outcome="openedOutcome" :appearance="openedAppearance"
-      :verdict="store.verdicts[String(openedGallery.gid)]" :loading="galleryBusy"
+      :verdict="verdicts[String(openedGallery.gid)]" :loading="galleryBusy"
       :threshold="activeThreshold"
       @close="openedGallery = null"
       @pick-tag="select"

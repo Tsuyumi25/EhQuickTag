@@ -23,10 +23,6 @@ export interface SampleStore {
   verdicts: Record<string, Verdict>
 }
 
-export function emptyStore(): SampleStore {
-  return { galleries: {}, verdicts: {} }
-}
-
 export interface Accuracy {
   judged: number
   /** 設定的去向跟判斷一致 */

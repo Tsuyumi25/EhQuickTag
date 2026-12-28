@@ -91,19 +91,6 @@ export interface PreviewItem {
   outcome: Outcome
 }
 
-/**
- * 兩欄的排序：離門檻最近的排最前面，硬隱藏的沉到底。
- *
- * 離門檻遠的怎麼調都不會越線；硬隱藏的根本不在這條軸上，調權重對它沒有意義。
- */
-export function compareItems(a: PreviewItem, b: PreviewItem): number {
-  const ah = a.outcome.hiddenBy.length
-  const bh = b.outcome.hiddenBy.length
-  if (ah !== bh) return ah - bh
-  return Math.abs(a.outcome.distance) - Math.abs(b.outcome.distance)
-    || a.gallery.gid - b.gallery.gid
-}
-
 export type Mismatch = 'correct' | 'over' | 'leak' | null
 
 /** 記號跟欄位對不對得上 */

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  accuracy, listingUrl, emptyStore, type SampleStore,
+  accuracy, listingUrl, type SampleStore,
 } from '@/services/mytags/mytagsSamples'
 import type { TagFacts } from '@/services/mytags/mytagsScore'
 
@@ -11,7 +11,7 @@ const FACTS: Record<string, TagFacts> = {
 const factsOf = (tag: string): TagFacts | null => FACTS[tag] ?? null
 
 function store(): SampleStore {
-  const sample = emptyStore()
+  const sample: SampleStore = { galleries: {}, verdicts: {} }
   sample.galleries = {
     '1': { gid: 1, token: 'a', title: 'A', category: 'Doujinshi', thumb: '', tags: ['male:core'] },
     '2': {

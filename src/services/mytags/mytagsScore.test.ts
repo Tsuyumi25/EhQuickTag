@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
-  outcomeOf, compareItems, mainReasons, mismatchOf, enabledTagRows,
-  type FactsOf, type PreviewItem,
+  outcomeOf, mainReasons, mismatchOf, enabledTagRows,
+  type FactsOf,
 } from '@/services/mytags/mytagsScore'
 import type { SampleGallery } from '@/services/mytags/mytagsSamples'
 
@@ -81,27 +81,6 @@ describe('outcomeOf', () => {
     expect(o.parts.map((p) => p.tag)).toEqual(['male:core', 'male:save', 'male:fav'])
     expect(o.score).toBe(-20 + 10 + 12)
     expect(o.side).toBe('right')       // 2 >= -2，跟 watch 旗標無關
-  })
-})
-
-function item(gid: number, tags: string[]): PreviewItem {
-  const gallery: SampleGallery = { gid, token: 'x', title: 't', category: 'Manga', thumb: '', tags }
-  return { gallery, outcome: outcomeOf(tags, factsOf, -2) }
-}
-
-describe('compareItems', () => {
-  it('離門檻最近的排最前面——遠的怎麼調都不會越線', () => {
-    const items = [
-      item(1, ['male:core', 'male:core']),   // -40 → 距離 -38
-      item(2, ['male:mild']),                //  -2 → 距離   0
-      item(3, ['male:save']),                //  10 → 距離  12
-    ].sort(compareItems)
-    expect(items.map((i) => i.gallery.gid)).toEqual([2, 3, 1])
-  })
-
-  it('硬隱藏沉到底——調權重對它沒有意義', () => {
-    const items = [item(1, ['male:hid']), item(2, ['male:core'])].sort(compareItems)
-    expect(items.map((i) => i.gallery.gid)).toEqual([2, 1])
   })
 })
 
