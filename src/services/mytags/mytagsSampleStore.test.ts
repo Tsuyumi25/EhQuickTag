@@ -229,16 +229,22 @@ describe('mytags sample persistence', () => {
     })
   })
 
-  it('移掉一本不會動到另一個面板存的樣本', async () => {
-    const first = createSampleStore()
-    await first.load()
-    await first.saveGalleries({ 1: gallery, 2: other })
+  it('只寫還沒存過的那幾本：剛載入的、別處匯入的都不重寫，手上沒有的也不刪', async () => {
+    const seed = createSampleStore()
+    await seed.load()
+    await seed.saveGalleries({ 1: gallery })
 
-    const second = createSampleStore()
-    await second.load()
-    await second.saveGalleries({ 1: gallery })
+    const panel = createSampleStore()
+    const { galleries } = await panel.load()
+    const third = { ...gallery, gid: 3 }
+    panel.markSaved({ 3: third })
+    const put = vi.spyOn(IDBObjectStore.prototype, 'put')
+    await panel.saveGalleries({ ...galleries, 3: third })
+    expect(put).not.toHaveBeenCalled()
 
-    expect((await createSampleStore().load()).galleries).toEqual({ 1: gallery })
+    await panel.saveGalleries({ 2: other })
+    expect(put.mock.calls.map(([, id]) => id)).toEqual(['2'])
+    expect((await createSampleStore().load()).galleries).toEqual({ 1: gallery, 2: other })
   })
 
   it('搬遷舊版整份表，搬完才刪掉舊 key', async () => {

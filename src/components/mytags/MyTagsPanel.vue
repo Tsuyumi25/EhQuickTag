@@ -833,6 +833,7 @@ watch(sampleClearVersion, () => {
   galleryBusy.value = false
 }, { flush: 'sync' })
 watch(importedSamples, (added) => {
+  sampleStore.markSaved(added)
   if (storageReady.value) galleries.value = { ...added, ...galleries.value }
 }, { flush: 'sync' })
 watch(galleries, (next) => {

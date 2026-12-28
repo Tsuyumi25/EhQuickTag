@@ -22,7 +22,7 @@ const LEGACY_SCHEMA = 1
 
 type Galleries = Record<string, SampleGallery>
 
-/** 每本一筆，key 是 gid，值是 JSON 字串：面板手上的是 reactive proxy，IndexedDB 收不下 */
+/** 每本一筆，key 是 gid，值是 JSON 字串 */
 const db = createIdbStore('eh-quick-tag-samples', 'galleries')
 
 export const sampleClearVersion = ref(0)
@@ -235,11 +235,14 @@ export async function importSamples(text: string): Promise<number> {
 export interface SampleStoreHandle {
   /** 樣本讀不到時當成沒有，原因放在 galleriesError：樣本只是預覽用的，不能連標籤編輯一起擋住 */
   load: () => Promise<SampleStore & { galleriesError?: unknown }>
+  /** 樣本只會新增，要拿掉只有 clearSamples 一條路，所以少了哪本不代表要刪 */
   saveGalleries: (next: Galleries) => Promise<void>
+  /** 別處已經寫進 IndexedDB 的，存檔時不用再送 */
+  markSaved: (galleries: Galleries) => void
   saveVerdicts: (next: Record<string, Verdict>) => Promise<void>
 }
 
-/** 一個面板 session 用一個：存檔只寫這個 instance 改過的那幾筆 */
+/** 一個面板 session 用一個：存檔只寫這個 instance 還沒寫過的那幾筆 */
 export function createSampleStore(): SampleStoreHandle {
   const verdicts = createItemStore<Verdict>({
     prefix: VERDICT_PREFIX,
@@ -248,39 +251,41 @@ export function createSampleStore(): SampleStoreHandle {
     legacySchema: LEGACY_SCHEMA,
     parse: (value) => (value === 'block' || value === 'keep' ? value : null),
   })
-  let saved = new Map<string, string>()
+  // 樣本只會整個物件換新，認物件就知道存過沒有，不必把整包轉成 JSON 來比。清除後也照樣記得，
+  // 面板手上的舊樣本才不會被重貼回去
+  const saved = new WeakSet<SampleGallery>()
+
+  function markSaved(galleries: Galleries): void {
+    for (const gallery of Object.values(galleries)) saved.add(gallery)
+  }
 
   return {
     async load() {
-      const version = sampleClearVersion.value
       let galleriesError: unknown
       const [galleries, loadedVerdicts] = await Promise.all([
         loadGalleries().catch((e): Galleries => { galleriesError = e; return {} }),
         verdicts.load(),
       ])
-      // 載入途中清除過，手上這份就作廢；當成已存的話，下次存檔會去刪清除之後才進來的
-      saved = new Map(version === sampleClearVersion.value ? encode(galleries) : [])
+      markSaved(galleries)
       return { galleries, verdicts: loadedVerdicts, galleriesError }
     },
     async saveGalleries(next): Promise<void> {
-      const wanted = new Map(encode(next))
-      const changed = [...wanted].filter(([id, raw]) => saved.get(id) !== raw)
-      const gone = [...saved.keys()].filter(id => !wanted.has(id))
-      if (!changed.length && !gone.length) return
-      // 送出時就記，緊接著的下一次存檔才比得對；寫失敗再改回需要重送的樣子
-      for (const [id, raw] of changed) saved.set(id, raw)
-      for (const id of gone) saved.delete(id)
+      const added: Galleries = {}
+      for (const id in next) if (!saved.has(next[id])) added[id] = next[id]
+      const entries = encode(added)
+      if (!entries.length) return
+      // 送出時就記，緊接著的下一次存檔才不會重送；寫失敗再放掉
+      markSaved(added)
       try {
         await db.transact('readwrite', (store) => {
-          for (const [id, raw] of changed) store.put(raw, id)
-          for (const id of gone) store.delete(id)
+          for (const [id, raw] of entries) store.put(raw, id)
         })
       } catch (e) {
-        for (const [id, raw] of changed) if (saved.get(id) === raw) saved.set(id, '')
-        for (const id of gone) if (!saved.has(id)) saved.set(id, '')
+        for (const gallery of Object.values(added)) saved.delete(gallery)
         throw e
       }
     },
+    markSaved,
     saveVerdicts: verdicts.save,
   }
 }
