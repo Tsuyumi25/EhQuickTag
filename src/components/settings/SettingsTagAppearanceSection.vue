@@ -7,19 +7,18 @@ import { tagColors } from '@/services/mytags/mytagsColors'
 import { tagDbVersion } from '@/services/tags/tagDb'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import {
-  taggingEnhancerEnabled, myTagsEnhancerEnabled,
+  taggingEnhancerEnabled,
   galleryMyTagsColorsEnabled, galleryMyTagsScoresEnabled, galleryMyTagsMarksEnabled,
-  myTagsGalleryColorsEnabled, myTagsGalleryScoresEnabled, myTagsGalleryMarksEnabled,
   listingTagsEnabled, listingMyTagsColorsEnabled, listingMyTagsScoresEnabled, listingMyTagsMarksEnabled,
 } from '@/services/store'
 
-type Scene = 'listing' | 'gallery' | 'mytags'
+type Scene = 'listing' | 'gallery'
 type Effect = 'colors' | 'scores' | 'marks'
 
-const SCENES: Scene[] = ['listing', 'gallery', 'mytags']
+const SCENES: Scene[] = ['listing', 'gallery']
 const EFFECTS: Effect[] = ['colors', 'scores', 'marks']
 const SCENE_LABEL_KEY: Record<Scene, string> = {
-  listing: 'settings.tabListing', gallery: 'settings.tabGallery', mytags: 'settings.tabMyTags',
+  listing: 'settings.tabListing', gallery: 'settings.tabGallery',
 }
 const EFFECT_LABEL_KEY: Record<Effect, string> = {
   colors: 'settings.appearanceColors', scores: 'settings.appearanceScores', marks: 'settings.appearanceMarks',
@@ -29,10 +28,9 @@ const EFFECT_LABEL_KEY: Record<Effect, string> = {
 const scopes: Record<Scene, Record<'enabled' | Effect, Ref<boolean>>> = {
   listing: { enabled: listingTagsEnabled, colors: listingMyTagsColorsEnabled, scores: listingMyTagsScoresEnabled, marks: listingMyTagsMarksEnabled },
   gallery: { enabled: taggingEnhancerEnabled, colors: galleryMyTagsColorsEnabled, scores: galleryMyTagsScoresEnabled, marks: galleryMyTagsMarksEnabled },
-  mytags: { enabled: myTagsEnhancerEnabled, colors: myTagsGalleryColorsEnabled, scores: myTagsGalleryScoresEnabled, marks: myTagsGalleryMarksEnabled },
 }
 
-// 三個場景共用一份預覽，跟著游標所在的那列
+// 兩個場景共用一份預覽，跟著游標所在的那列
 const focusScene = ref<Scene>('listing')
 
 // 範例用真的標籤，名稱跟著標籤語言走；只挑中性 namespace，日韓快照裡也查得到譯名的

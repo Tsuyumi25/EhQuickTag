@@ -5,9 +5,6 @@ import { t } from '@/composables/useI18n'
 import { siteLinkTarget } from '@/utils/glanceFrame'
 import { useTagLabel } from '@/composables/useTagLabel'
 import TagChip from '@/components/TagChip.vue'
-import {
-  myTagsGalleryColorsEnabled, myTagsGalleryScoresEnabled, myTagsGalleryMarksEnabled,
-} from '@/services/store'
 import type { GalleryDetail } from '@/composables/useEhGalleryPreview'
 import type { TagAppearance } from '@/services/mytags/mytagsColors'
 import type { Verdict } from '@/services/mytags/mytagsSamples'
@@ -44,7 +41,7 @@ const chips = computed(() => props.detail.tags.map((tag) => {
     // 跨 ns 混排，不標前綴會分不出來
     display: `${view.nsLabel}:${view.display}`,
     iconUrl: view.iconUrl,
-    colors: myTagsGalleryColorsEnabled.value ? at?.colors : undefined,
+    colors: at?.colors,
     watch: at?.watch ?? false,
     // 跟 gallery 頁一樣讀清單上的值：計分的 parts 會略過權重 0，拿它來顯示 0 就不見了
     weight: at?.weight,
@@ -119,8 +116,6 @@ function url(): string {
                 :weight="chip.weight"
                 :hidden="chip.hidden"
                 :watch="chip.watch"
-                :show-score="myTagsGalleryScoresEnabled"
-                :show-marks="myTagsGalleryMarksEnabled"
                 :title="chip.full"
                 @pick="emit('pickTag', chip.full)"
               />

@@ -230,9 +230,6 @@ const INITIAL_SETTINGS = {
   myTagsPanelZoom: 100,
   myTagsLayouts: {} as Record<string, string>,
   myTagsExcludedCategories: [] as string[],
-  myTagsGalleryColorsEnabled: true,
-  myTagsGalleryScoresEnabled: true,
-  myTagsGalleryMarksEnabled: true,
 }
 
 type Settings = typeof INITIAL_SETTINGS
@@ -311,9 +308,6 @@ export const myTagsPreviewCoverScale = refs.myTagsPreviewCoverScale
 export const myTagsPanelZoom = refs.myTagsPanelZoom
 export const myTagsLayouts = refs.myTagsLayouts
 export const myTagsExcludedCategories = refs.myTagsExcludedCategories
-export const myTagsGalleryColorsEnabled = refs.myTagsGalleryColorsEnabled
-export const myTagsGalleryScoresEnabled = refs.myTagsGalleryScoresEnabled
-export const myTagsGalleryMarksEnabled = refs.myTagsGalleryMarksEnabled
 
 // enum-shape setting 的合法 id 集合。壞值 silently fallback 到 INITIAL_SETTINGS 預設——
 // 沒這層守門 GM storage 被竄改塞個壞字串會直接灌進 ref，UI 永久卡在「無 active button、
