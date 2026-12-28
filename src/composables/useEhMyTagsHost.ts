@@ -140,6 +140,9 @@ export interface Thresholds {
 /** ⚠️ 路徑帶 `.php`。不帶的 `/uconfig` 是 404，而 404 只會讓門檻靜默變成 null */
 const UCONFIG = '/uconfig.php'
 
+/** EH 一直不回應時當成讀不到，不能讓畫面永遠停在讀取中 */
+const READ_TIMEOUT_MS = 20_000
+
 /** `ft` 這個 id 找不到時，退回從欄位周圍的文字撈 */
 function findThreshold(doc: Document, id: string, label: RegExp): number | null {
   const byId = doc.querySelector<HTMLInputElement>(`#${id}`)
@@ -157,7 +160,7 @@ function findThreshold(doc: Document, id: string, label: RegExp): number | null 
  */
 export async function fetchThresholds(): Promise<Thresholds> {
   try {
-    const res = await fetch(UCONFIG, { credentials: 'same-origin' })
+    const res = await fetch(UCONFIG, { credentials: 'same-origin', signal: AbortSignal.timeout(READ_TIMEOUT_MS) })
     if (!res.ok) return { filter: null }
     const doc = new DOMParser().parseFromString(await res.text(), 'text/html')
     return { filter: findThreshold(doc, 'ft', /filter/i) }
@@ -169,7 +172,7 @@ const SIGNED_OUT_PATH = '/bounce_login.php'
 
 async function fetchMyTagsDoc(url: string): Promise<Document | 'signed-out' | null> {
   try {
-    const res = await fetch(url, { credentials: 'same-origin' })
+    const res = await fetch(url, { credentials: 'same-origin', signal: AbortSignal.timeout(READ_TIMEOUT_MS) })
     if (!res.ok) return null
     if (new URL(res.url, location.href).pathname === SIGNED_OUT_PATH) return 'signed-out'
     return new DOMParser().parseFromString(await res.text(), 'text/html')

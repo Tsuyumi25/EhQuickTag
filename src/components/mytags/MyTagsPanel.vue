@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted, provide, reactive, shallowRef, watch } from 'vue'
-import { useElementBounding, useMediaQuery } from '@vueuse/core'
+import { until, useElementBounding, useMediaQuery } from '@vueuse/core'
 import { ArrowLeftFromLine, ArrowRightFromLine, ExternalLink, Settings } from '@lucide/vue'
 import { SplitterGroup, SplitterPanel, SplitterResizeHandle } from 'reka-ui'
 import { isZhLocale, t } from '@/composables/useI18n'
@@ -35,7 +35,7 @@ import {
   sampleClearVersion,
 } from '@/services/mytags/mytagsSampleStore'
 import {
-  stage, effective, unstage, markMovingEdits, reconcileMovedEdits, acknowledgeWrite,
+  stage, restage, stateOf, applyTagPatch, effective, unstage, markMovingEdits, reconcileMovedEdits, acknowledgeWrite,
   type EditMap, type TagState,
 } from '@/services/mytags/mytagsEdits'
 import { emptyBulkDraft, planTagChanges } from '@/services/mytags/mytagsBulk'
@@ -52,6 +52,7 @@ import { askConfirm } from '@/services/confirmDialog'
 import { colorUsage, tagColors, type TagAppearance } from '@/services/mytags/mytagsColors'
 import { MYTAGS_COLOR_USAGE, useMyTagsColors } from '@/composables/useMyTagsColors'
 import { buildMyTagsPalette, saveMyTagsPalette } from '@/services/mytags/mytagsPalette'
+import { readLastSeen, saveLastSeen } from '@/services/mytags/mytagsLastSeen'
 import { useMyTagsSource } from '@/composables/useMyTagsSource'
 import type { TagEntry } from '@/services/tags/tagDb'
 import { addedRow, type MyTagsEditorHost, type MyTagsWish, type NewTagSubmission } from '@/services/mytags/mytagsEditorHost'
@@ -180,6 +181,28 @@ function acceptWrite(id: number, state: TagState): void {
   }))
 }
 
+const setOrder = host.tagSets.map((set) => set.value)
+const account = pageCredentials()?.apiuid
+/** 這次開頁還沒從 EH 讀到的標籤集 */
+const unread = ref(setOrder.filter((value) => value !== host.currentSet))
+/** 沒讀到的那幾組，手上有上次的內容 */
+const recalled = ref(false)
+const refreshing = ref(true)
+
+/** 缺一組標籤集也算得出名單，看起來完整，去向卻是錯的，所以到齊才算 */
+const previewStatus = computed(() => {
+  if (unread.value.length && !recalled.value) return refreshing.value ? 'loading' : 'failed'
+  return refreshing.value && activeThreshold.value === null ? 'loading' : 'ready'
+})
+
+/** 換上這幾組。沒啟用的不進計分，所以不留；同一顆標籤在兩組都有時後面的優先，順序得跟著 EH */
+function replaceSets(sets: readonly TagSetSnapshot[]): void {
+  const byValue = new Map(otherSets.value.map((set) => [set.value, set]))
+  for (const set of sets) byValue.set(set.value, set)
+  byValue.delete(host.currentSet)
+  otherSets.value = setOrder.flatMap((value) => byValue.get(value) ?? []).filter((set) => set.enabled)
+}
+
 const paletteSets = computed<TagSetSnapshot[]>(() => {
   const current: TagSetSnapshot = {
     value: host.currentSet,
@@ -190,15 +213,17 @@ const paletteSets = computed<TagSetSnapshot[]>(() => {
   }
   const byValue = new Map<string, TagSetSnapshot>([[current.value, current]])
   for (const set of otherSets.value) byValue.set(set.value, set)
-  const order = host.tagSets.length ? host.tagSets.map((entry) => entry.value) : [current.value]
+  const order = setOrder.length ? setOrder : [current.value]
   return order.flatMap((value) => byValue.get(value) ?? [])
 })
 
-/** 有一組沒讀到就不發佈：那會把圖庫那邊完整的快取換成缺一組的版本 */
-const paletteComplete = ref(false)
+/** 搬移或刪除沒有成功的回應，手上的標籤列不一定跟 EH 一致 */
+let setsStale = false
 
+/** 把目前這份存起來，給圖庫那邊配色、也給下次開頁先用。有一組不是這次從 EH 讀到的就不存 */
 function publishPalette(): void {
-  if (!paletteComplete.value) return
+  if (unread.value.length || setsStale) return
+  if (account) saveLastSeen(account, { order: setOrder, threshold: savedThreshold.value, sets: paletteSets.value })
   void saveMyTagsPalette(buildMyTagsPalette(paletteSets.value))
     .catch((error: unknown) => { console.error('palette save failed', error) })
 }
@@ -308,8 +333,11 @@ const switches = computed<SampleFilter>(() => ({
 }))
 const excludedCategories = computed(() => new Set(myTagsExcludedCategories.value))
 
+/** 能拿來算去向的門檻；標籤集沒到齊時是 null */
+const previewThreshold = computed(() => (previewStatus.value === 'ready' ? activeThreshold.value : null))
+
 const previewSides = computed(() => {
-  const threshold = activeThreshold.value
+  const threshold = previewThreshold.value
   if (threshold === null) return { left: new Uint32Array(), right: new Uint32Array() }
   return scores.value.sides({
     ...switches.value, tag: previewTarget.value, withoutCategories: excludedCategories.value,
@@ -327,7 +355,7 @@ const itemOf = computed(() => {
 })
 
 const catalogImpact = computed<TagImpact>(() => {
-  const threshold = activeThreshold.value
+  const threshold = previewThreshold.value
   const impact = catalogTag.value && threshold !== null
     ? scores.value.impact({ ...switches.value, tag: catalogTag.value }, threshold)
     : undefined
@@ -342,7 +370,7 @@ const previewSelectedStyle = computed(() => {
 /** 一顆標籤在目前樣本裡的去向分佈。清單只畫看得到的那幾列，輪到才算 */
 const impactOf = computed(() => {
   const at = scores.value
-  const threshold = activeThreshold.value
+  const threshold = previewThreshold.value
   const seen = new Map<string, TagImpact | undefined>()
   return (tag: string): TagImpact | undefined => {
     if (threshold === null) return undefined
@@ -413,7 +441,7 @@ function reportStorageError(error: unknown): void {
  */
 async function apply(): Promise<void> {
   if (writeBusy.value || !pendingTotal.value) return
-  const todo = editPlan.value.changes
+  let todo = editPlan.value.changes
   const credentials = pageCredentials()
   if (todo.some(change => change.write) && !credentials) {
     toast.error(t('panel.noCredentials')); return
@@ -425,6 +453,11 @@ async function apply(): Promise<void> {
   let failed = false
   writeBusy.value = t('panel.working')
   try {
+    if (!await readBeforeWrite(todo.map((change) => change.row.tagSet))) {
+      toast.error(t('panel.applyFailed', { tag: todo[0].row.full, error: 'tagset-unavailable' }))
+      return
+    }
+    todo = editPlan.value.changes
     for (const [i, change] of todo.entries()) {
       if (!change.write || !credentials) continue
       writeBusy.value = t('panel.applying', { i: i + 1, n: todo.length })
@@ -544,7 +577,7 @@ async function executeMass(rows2: MyTagRow[], target: string): Promise<{ done: n
       ? await host.deleteTags(ids, set)
       : await host.moveTags(ids, target, set)
     if (!next) {
-      paletteComplete.value = false
+      setsStale = true
       toast.error(t('panel.massFailed'))
       ok = false
       break
@@ -571,7 +604,7 @@ async function executeMass(rows2: MyTagRow[], target: string): Promise<{ done: n
         ...got.rows,
       ])
     } else {
-      paletteComplete.value = false
+      setsStale = true
       toast.error(t('panel.massFailed'))
       ok = false
     }
@@ -643,7 +676,7 @@ async function openGallery(g: SampleGallery): Promise<void> {
 /** 攤開的那一本在目前預覽條件下的去向，跟格子上顯示的是同一份 */
 const openedOutcome = computed(() => {
   const gid = openedGallery.value?.gid
-  if (!gid || !galleries.value[gid] || activeThreshold.value === null) return null
+  if (!gid || !galleries.value[gid] || previewThreshold.value === null) return null
   return itemOf.value(gid).outcome
 })
 
@@ -690,12 +723,32 @@ function toggleEhTopbar(): void {
   ehTopbarOpen.value = !ehTopbarOpen.value
 }
 
-async function saveTag(row: MyTagRow, state: TagState): Promise<boolean> {
+/**
+ * `setusertag` 每次都要送齊權重、隱藏、關注、顏色。手上還是上次記住的那幾組，沒改的欄位
+ * 可能早就在別處改過，直接送會蓋掉，所以先從 EH 讀新的
+ */
+async function readBeforeWrite(tagSets: Iterable<string>): Promise<boolean> {
+  const stale = [...new Set(tagSets)].filter((value) => unread.value.includes(value))
+  if (!stale.length) return true
+  const sets = (await Promise.all(stale.map(fetchTagSet))).filter((set) => set !== null)
+  replaceSets(sets)
+  const got = new Set(sets.map((set) => set.value))
+  unread.value = unread.value.filter((value) => !got.has(value))
+  return got.size === stale.length
+}
+
+async function saveTag(row: MyTagRow, wanted: TagState): Promise<boolean> {
   if (writeBusy.value) return false
   const credentials = pageCredentials()
   if (!credentials) { toast.error(t('panel.noCredentials')); return false }
   writeBusy.value = t('panel.working')
   try {
+    const changed = restage(stateOf(row), undefined, wanted)
+    const current = await readBeforeWrite([row.tagSet])
+      ? loadedRows(row.tagSet)?.find((r) => r.id === row.id)
+      : undefined
+    if (!current) { toast.error(t('panel.applyFailed', { tag: row.full, error: 'tagset-unavailable' })); return false }
+    const state = applyTagPatch(stateOf(current), changed ?? {})
     const res = await setUserTag({ id: row.id, ...state }, credentials)
     if (!res.ok) { toast.error(t('panel.applyFailed', { tag: row.full, error: res.error })); return false }
     acceptWrite(row.id, state)
@@ -707,6 +760,17 @@ async function saveTag(row: MyTagRow, state: TagState): Promise<boolean> {
 }
 
 async function createTag(submission: NewTagSubmission): Promise<MyTagRow | null> {
+  if (writeBusy.value) return null
+  writeBusy.value = t('panel.working')
+  try {
+    return await submitTag(submission)
+  } finally {
+    writeBusy.value = ''
+  }
+}
+
+async function submitTag(submission: NewTagSubmission): Promise<MyTagRow | null> {
+  if (!await readBeforeWrite([submission.tagSet])) { toast.error(t('panel.createFailed')); return null }
   // 認「回應裡多出來的那一列」要跟同一組送出前的列比：EH 可能把輸入的名稱正規化，
   // 不能比對名稱；沒啟用的組沒讀進來，先抓一次
   const before = loadedRows(submission.tagSet) ?? (await fetchTagSet(submission.tagSet))?.rows
@@ -779,9 +843,67 @@ function setAppMode(on: boolean): void {
   for (const el of [document.documentElement, document.body]) el.style.overflow = on ? 'hidden' : ''
 }
 
+let writes = 0
+watch(writeBusy, (label) => { if (label) writes += 1 }, { flush: 'sync' })
+
+async function fetchRemote() {
+  for (;;) {
+    await until(writeBusy).toBe('')
+    const before = writes
+    const [{ filter: threshold }, sets] = await Promise.all([
+      fetchThresholds(),
+      Promise.all(unread.value.map(fetchTagSet)),
+    ])
+    // 途中送出過修改，讀回來的可能是送出前的樣子，蓋上去會把剛改的倒退回去
+    if (writes === before) return { threshold, sets: sets.filter((set) => set !== null) }
+  }
+}
+
+function applyRemote({ threshold, sets }: Awaited<ReturnType<typeof fetchRemote>>): void {
+  if (threshold !== null) {
+    // 使用者已經動過那一格，就留著他填的
+    if (activeThreshold.value === null || activeThreshold.value === savedThreshold.value) filterThreshold.value = threshold
+    savedThreshold.value = threshold
+  }
+  replaceSets(sets)
+  const got = new Set(sets.map((set) => set.value))
+  unread.value = unread.value.filter((value) => !got.has(value))
+  // 只拿這次讀到的來對：上次記住的那份，標籤可能還在搬走之前的位置
+  edits.value = reconcileMovedEdits(edits.value, [
+    ...liveRows.value,
+    ...otherSets.value.filter((set) => !unread.value.includes(set.value)).flatMap((set) => set.rows),
+    ...sets.flatMap((set) => set.rows),
+  ])
+  refreshing.value = false
+  if (recalled.value && (unread.value.length || threshold === null)) toast.warning(t('panel.showingLastSeen'))
+  publishPalette()
+}
+
+async function reloadRemote(): Promise<void> {
+  refreshing.value = true
+  applyRemote(await fetchRemote())
+}
+
+async function recall(): Promise<void> {
+  if (!account) return
+  const seen = await readLastSeen(account, setOrder)
+  // EH 先回應了就用不到
+  if (!seen || !refreshing.value) return
+  // 途中新增標籤時已經從 EH 讀過的那一組，不能再退回上次的
+  replaceSets(seen.sets.filter((set) => unread.value.includes(set.value)))
+  recalled.value = true
+  if (savedThreshold.value === null) {
+    filterThreshold.value = activeThreshold.value ?? seen.threshold
+    savedThreshold.value = seen.threshold
+  }
+}
+
 let unbind: (() => void) | null = null
 
 onMounted(async () => {
+  // 三邊互不相干，同時開始
+  const remote = fetchRemote()
+  void recall()
   unbind = host.onChange(reread)
   setAppMode(true)
   window.addEventListener('hashchange', refreshPickHash)
@@ -798,22 +920,8 @@ onMounted(async () => {
     storageReady.value = true
   } catch (error) {
     reportStorageError(error)
-    return
   }
-  filterThreshold.value = (await fetchThresholds()).filter
-  savedThreshold.value = filterThreshold.value
-
-  const got = await Promise.all(
-    host.tagSets.filter((s) => s.value !== host.currentSet)
-      .map((s) => fetchTagSet(s.value)))
-  // 沒啟用的組不進計分，所以連讀都不讀進來
-  otherSets.value = got.filter((s): s is TagSetSnapshot => !!s && s.enabled)
-  edits.value = reconcileMovedEdits(edits.value, [
-    ...liveRows.value,
-    ...got.flatMap(set => set?.rows ?? []),
-  ])
-  paletteComplete.value = got.every((s) => !!s)
-  publishPalette()
+  applyRemote(await remote)
 })
 
 onUnmounted(() => {
@@ -1025,6 +1133,7 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
             :verdicts="verdicts"
             :selected="previewTarget" :selected-style="previewSelectedStyle"
             :refresh-busy="currentFetcher.busy.value" :threshold="activeThreshold"
+            :status="previewStatus" @reload="reloadRemote"
             :opened-gid="openedGallery?.gid ?? null"
             @clear-tag="clearPreviewTarget" @refresh="refreshPreview" @set-verdict="setVerdict"
             @refresh-expunged="refreshPreview(true)"

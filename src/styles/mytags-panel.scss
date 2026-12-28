@@ -820,6 +820,11 @@
 
 
 
+// 佔住兩欄的位置，資料到齊前後，底下那排控制項停在原處
+.eqt-preview__status {
+  flex: 1 1 auto;
+}
+
 .eqt-preview__cols {
   display: grid;
   flex: 1 1 auto;

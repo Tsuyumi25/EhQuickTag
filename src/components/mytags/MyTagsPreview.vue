@@ -33,6 +33,7 @@ const props = defineProps<{
   expungedBusy: boolean
   markedOnly: boolean
   threshold: number | null
+  status: 'loading' | 'failed' | 'ready'
   /** 已經攤開在下面的那一本 */
   openedGid: number | null
   appearanceOf: (tag: string) => TagAppearance | null
@@ -43,6 +44,8 @@ const emit = defineEmits<{
   open: [SampleGallery]
   clearTag: []
   refresh: []
+  /** 重讀沒讀到的標籤集 */
+  reload: []
   setVerdict: [number, Verdict | null]
   'update:markedOnly': [boolean]
   'update:expungedOnly': [boolean]
@@ -187,7 +190,14 @@ function metric(item: PreviewItem): string {
     </header>
 
 
-    <p v-if="threshold === null" class="eqt-panel__hint">
+    <p v-if="status === 'loading'" class="eqt-panel__hint eqt-preview__status" role="status">
+      {{ t('gallery.myTagsLoading') }}
+    </p>
+    <p v-else-if="status === 'failed'" class="eqt-panel__hint eqt-preview__status" role="alert">
+      {{ t('preview.setsFailed') }}
+      <button type="button" class="eqt-panel__btn" @click="emit('reload')">{{ t('gallery.myTagsReload') }}</button>
+    </p>
+    <p v-else-if="threshold === null" class="eqt-panel__hint eqt-preview__status">
       {{ t('preview.thresholdUnknown', { threshold: t('bars.threshold') }) }}
     </p>
     <div v-else class="eqt-preview__cols">
