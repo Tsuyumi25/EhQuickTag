@@ -1,0 +1,260 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
+import { useEventListener } from '@vueuse/core'
+import { autoUpdate, offset, shift, size, useFloating } from '@floating-ui/vue'
+import TagIntroPanel from '@/components/TagIntroPanel.vue'
+import TagWall from '@/components/search/TagWall.vue'
+import { createIntroPanel } from '@/composables/useIntroPanel'
+import { t } from '@/composables/useI18n'
+import { useEhFormHost } from '@/composables/useEhFormHost'
+import { useMyTagsColors } from '@/composables/useMyTagsColors'
+import { useMyTagsPalette } from '@/composables/useMyTagsPalette'
+import { serializeEntry } from '@/services/search/searchSyntax'
+import { pressTerm, termState } from '@/services/search/searchSession'
+import { groupForWall } from '@/services/search/tagWallLayout'
+import { completionSpans, type CompletionSpan } from '@/services/search/tagCompletion'
+import type { Selection } from '@/services/tagPick'
+import { getFallbackEntries, searchTags, tagDbLoaded, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
+
+const LIMIT = 100
+const DEBOUNCE_MS = 60
+const SELECTION_OF_SIGN: Record<CompletionSpan['sign'], Selection> = { '': 'positive', '-': 'negative', '~': 'or' }
+
+const { input, searchText } = useEhFormHost()!
+const chipStyle = useMyTagsColors()
+function styleOf(entry: TagEntry) {
+  // 畫標籤時才讀：第一次讀會向 EH 抓每一組 My Tags，不能只是打開列表頁就抓
+  const colors = useMyTagsPalette().value?.[entry.fullTag]
+  return colors ? chipStyle(colors) : undefined
+}
+
+const intro = createIntroPanel()
+const { openTag: introTag } = intro
+// 按下或用上下鍵選到才換，滑過不換：說明在標籤牆旁邊，移過去捲動時一定會經過別的標籤
+function explain(entry: TagEntry): void {
+  intro.setPanelTag({ ns: entry.ns, raw: entry.raw, nsRaw: entry.fullTag })
+}
+
+const entries = shallowRef<TagEntry[]>([])
+const open = computed(() => entries.value.length > 0)
+/** 每顆標籤是用打的哪一段字查到的 */
+let spanOf = new Map<string, CompletionSpan>()
+/** 挑過第一顆之後，打的字已經換掉了，後面幾顆直接加進搜尋 */
+let replaced = false
+const selected = ref(-1)
+
+function show(list: TagEntry[], spans: Map<string, CompletionSpan>): void {
+  entries.value = list
+  spanOf = spans
+  replaced = false
+  selected.value = -1
+}
+
+/** 不是 0 就是還欠一次查詢：在等打字停下來，或是在等標籤庫載入 */
+let timer = 0
+function cancelLookUp(): void {
+  clearTimeout(timer)
+  timer = 0
+}
+
+function close(): void {
+  cancelLookUp()
+  show([], new Map())
+  intro.close()
+}
+onBeforeUnmount(close)
+
+function lookUp(): void {
+  const list: TagEntry[] = []
+  const spans = new Map<string, CompletionSpan>()
+  for (const span of completionSpans(input.value, input.selectionStart ?? input.value.length)) {
+    const namespaces = span.ns ? [span.ns] : undefined
+    const found = span.query.trim() ? searchTags(span.query, { namespaces }) : getFallbackEntries({ namespaces })
+    for (const entry of found) {
+      if (list.length === LIMIT) break
+      if (spans.has(entry.fullTag)) continue
+      spans.set(entry.fullTag, span)
+      list.push(entry)
+    }
+  }
+  show(groupForWall(list), spans)
+}
+
+function schedule(): void {
+  cancelLookUp()
+  timer = window.setTimeout(() => {
+    if (!tagDbLoaded()) return
+    timer = 0
+    if (document.activeElement === input) lookUp()
+  }, DEBOUNCE_MS)
+}
+watch(tagDbVersion, () => { if (timer) schedule() })
+
+/** 剛打的字還沒查的話，手上標出來的範圍跟搜尋框對不上，照著挑會換錯字 */
+function catchUp(): void {
+  if (!timer) return
+  cancelLookUp()
+  lookUp()
+}
+
+// 注音、拼音組字途中的字母不拿去查
+useEventListener(input, 'input', (event) => { if (!(event as InputEvent).isComposing) schedule() })
+useEventListener(input, 'compositionend', schedule)
+useEventListener(input, 'click', schedule)
+
+async function pick(entry: TagEntry, key: Selection = 'positive'): Promise<void> {
+  catchUp()
+  const span = spanOf.get(entry.fullTag)
+  if (!span) return
+  if (!replaced) {
+    replaced = true
+    searchText.value = `${input.value.slice(0, span.start)}${input.value.slice(span.end).trimStart()}`.trim()
+    await nextTick()
+  }
+  // 前面打了 - 或 ~，直接挑就照它；右鍵、中鍵、Ctrl+Enter 是另外指定的
+  pressTerm(serializeEntry(entry), key === 'positive' ? SELECTION_OF_SIGN[span.sign] : key)
+  await nextTick()
+  // 留一個空白，接著打的字才不會黏在剛挑的標籤後面
+  if (input.value && !input.value.endsWith(' ')) input.value += ' '
+  input.setSelectionRange(input.value.length, input.value.length)
+}
+
+const stateOf = (entry: TagEntry) => termState(entry.fullTag)
+
+function moveTo(index: number): void {
+  selected.value = index
+  explain(entries.value[index])
+}
+
+// 搶在標籤列的浮層之前拿到按鍵：Esc 一次只收最上面這一層
+useEventListener(window, 'keydown', (event) => {
+  if (event.isComposing) return
+  if (event.key === 'Escape') {
+    cancelLookUp()
+    if (!open.value) return
+    // 焦點可能在說明裡，或按過說明的文字之後落在 body 上
+    close()
+    input.focus({ preventScroll: true })
+    event.preventDefault()
+    event.stopImmediatePropagation()
+    return
+  }
+  if (event.target !== input || !open.value) return
+  if (['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) catchUp()
+  if (!open.value) return
+  const last = entries.value.length - 1
+  if (event.key === 'ArrowDown') moveTo(selected.value === last ? 0 : selected.value + 1)
+  else if (event.key === 'ArrowUp') moveTo(selected.value <= 0 ? last : selected.value - 1)
+  else if (event.key === 'Enter' && selected.value >= 0) {
+    void pick(entries.value[selected.value], event.ctrlKey || event.metaKey ? 'negative' : undefined)
+  } else {
+    // 沒挑就按 Enter 是送出搜尋，Tab 是離開搜尋框，都照原本的走
+    if (event.key === 'Enter' || event.key === 'Tab') close()
+    return
+  }
+  event.preventDefault()
+  event.stopImmediatePropagation()
+}, true)
+
+const popupEl = ref<HTMLElement | null>(null)
+useEventListener(window, 'pointerdown', (event) => {
+  if (open.value && event.target !== input && !popupEl.value?.contains(event.target as Node)) close()
+}, true)
+
+// 別的腳本會把搜尋框撐到一千多 px。框夠寬時說明分走裡面的一塊，不夠寬才往右多長出來
+const WALL_WIDTH = 576
+const INTRO_WIDTH = 352
+const EDGE = 8
+
+function popupWidth(inputWidth: number): number {
+  const pageWidth = document.documentElement.clientWidth
+  const wanted = Math.max(inputWidth, Math.min(inputWidth, WALL_WIDTH) + INTRO_WIDTH)
+  // 右邊差一點放不下就縮，左緣跟搜尋框對齊；縮太多才往左借
+  const roomToRight = pageWidth - input.getBoundingClientRect().left - EDGE
+  return Math.min(wanted, Math.max(roomToRight, Math.min(pageWidth - 2 * EDGE, WALL_WIDTH)))
+}
+
+const { floatingStyles } = useFloating(shallowRef(input), popupEl, {
+  placement: 'bottom-start',
+  open,
+  middleware: [
+    offset(2),
+    size({
+      apply: ({ rects, elements }) => { elements.floating.style.width = `${popupWidth(rects.reference.width)}px` },
+    }),
+    shift({ padding: EDGE }),
+  ],
+  whileElementsMounted: autoUpdate,
+})
+</script>
+
+<template>
+  <Teleport to="body">
+    <div v-if="open" ref="popupEl" :style="floatingStyles" class="eqt-anchored-popover eqt-search-suggest" translate="no">
+      <TagWall
+        class="eqt-search-suggest__wall"
+        :suggestions="entries" :selected-idx="selected" :state-of="stateOf" :style-of="styleOf"
+        @select="pick" @inspect="explain"
+      />
+      <div class="eqt-search-suggest__intro">
+        <TagIntroPanel :panel="intro" />
+        <p v-if="!introTag" class="eqt-search-popup__intro-hint">{{ t('intro.pickHint') }}</p>
+      </div>
+    </div>
+  </Teleport>
+</template>
+
+<style lang="scss">
+.eqt-search-suggest {
+  // EH 頁面的 rem 是 12 px，這裡用 px
+  --suggest-height: min(50vh, 400px);
+
+  container-type: inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  text-align: left;
+}
+
+.eqt-search-suggest__wall,
+.eqt-search-suggest__intro {
+  box-sizing: border-box;
+  height: var(--suggest-height);
+  border: var(--eqt-border-width) solid var(--eqt-border);
+  border-radius: var(--eqt-radius-sm);
+  box-shadow: var(--eqt-shadow-popover);
+}
+
+// 底色從這個變數給：捲動時釘在頂端的分類名也用它，兩邊要一樣
+.eqt-search-suggest .eqt-search-suggest__wall {
+  --wall-bg: var(--eqt-bg);
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.eqt-search-suggest__intro {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: clamp(220px, 38%, 352px);
+  background: var(--eqt-bg);
+
+  > .eqt-intro-panel {
+    flex: 1;
+    min-height: 0;
+    border-radius: inherit;
+  }
+
+  .eqt-intro-panel__close-btn { display: none; }
+}
+
+// 太窄就疊到下面
+@container (max-width: 480px) {
+  .eqt-search-suggest .eqt-search-suggest__wall { flex-basis: 100%; }
+
+  .eqt-search-suggest__intro {
+    width: 100%;
+    height: 25vh;
+  }
+}
+</style>

@@ -229,6 +229,7 @@ export default {
   'settings.displayOnSearch': '点击时',
   'settings.displayOnSearchHint': '「点击时」平时收起，点搜索框才会出现。',
   'settings.displayOff': '不显示',
+  'settings.searchBoxSuggest': '在搜索框打字时显示标签建议',
   'settings.enableHistory': '记录搜索历史',
   'settings.tagLanguage': '标签语言',
   'settings.tagLanguageAuto': '自动',

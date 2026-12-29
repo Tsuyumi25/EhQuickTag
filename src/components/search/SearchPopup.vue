@@ -10,6 +10,7 @@ import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
 import { createRightDoubleClick } from '@/utils/rightDoubleClick'
 import { serializeEntry } from '@/services/search/searchSyntax'
+import { groupForWall } from '@/services/search/tagWallLayout'
 import type { Selection } from '@/services/tagPick'
 import { sessionTerms, pressTerm, recordSubmitAndFlush, termState } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
@@ -84,16 +85,7 @@ const { dbReady, suggestions: found } = useTagSuggestions({
 const onlyColored = ref(false)
 const coloredEntries = useMyTagsEntries(() => query.value, () => selectedNs.value)
 
-// 標籤牆照 namespace 分段，同一類要排在一起，上下鍵才會照畫面順序走
-const suggestions = computed(() => {
-  const groups = new Map<string, TagEntry[]>()
-  for (const entry of onlyColored.value ? coloredEntries.value : found.value) {
-    const group = groups.get(entry.ns)
-    if (group) group.push(entry)
-    else groups.set(entry.ns, [entry])
-  }
-  return [...groups.values()].flat()
-})
+const suggestions = computed(() => groupForWall(onlyColored.value ? coloredEntries.value : found.value))
 
 watch(suggestions, () => { selectedIdx.value = -1 })
 

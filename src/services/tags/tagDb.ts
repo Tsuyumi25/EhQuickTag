@@ -214,6 +214,8 @@ export interface LoadTagDbOptions {
 
 let loading: Promise<TagEntry[]> | null = null
 
+export const tagDbLoaded = (): boolean => entries !== null
+
 /** 開頁時 main 帶著鏡像設定先叫，元件接著各叫一次；共用同一趟，不重複下載，也不會打到預設的鏡像 */
 export async function loadTagDb(opts: LoadTagDbOptions = {}): Promise<TagEntry[]> {
   return entries ?? (loading ??= readOrFetch(opts).finally(() => { loading = null }))

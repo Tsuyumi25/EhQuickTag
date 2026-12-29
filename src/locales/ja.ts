@@ -229,6 +229,7 @@ export default {
   'settings.displayOnSearch': 'クリック時',
   'settings.displayOnSearchHint': '「クリック時」は普段は隠れ、検索ボックスをクリックすると表示されます。',
   'settings.displayOff': '表示しない',
+  'settings.searchBoxSuggest': '検索ボックスへの入力中にタグ候補を表示',
   'settings.enableHistory': '検索履歴を記録',
   'settings.tagLanguage': 'タグ言語',
   'settings.tagLanguageAuto': '自動',

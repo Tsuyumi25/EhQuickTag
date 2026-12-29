@@ -4,7 +4,7 @@ import { t } from '@/composables/useI18n'
 import {
   dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive,
   type DblClickAction,
-  tagBarDisplay, searchPanelDisplay, SEARCH_AREA_DISPLAYS, enableHistory, followCurrentSite,
+  tagBarDisplay, searchPanelDisplay, SEARCH_AREA_DISPLAYS, searchBoxSuggest, enableHistory, followCurrentSite,
 } from '@/services/store'
 
 const dblClickOptions = [
@@ -40,6 +40,10 @@ const displaySettings = [
       </div>
       <p class="eqt-settings__hint">{{ t('settings.displayOnSearchHint') }}</p>
 
+      <label class="eqt-settings__row">
+        <input v-model="searchBoxSuggest" type="checkbox" />
+        <span class="eqt-settings__label">{{ t('settings.searchBoxSuggest') }}</span>
+      </label>
       <label class="eqt-settings__row">
         <input
           type="checkbox"

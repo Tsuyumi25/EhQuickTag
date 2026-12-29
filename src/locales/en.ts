@@ -229,6 +229,7 @@ export default {
   'settings.displayOnSearch': 'On click',
   'settings.displayOnSearchHint': '“On click” stays hidden until you click the search box.',
   'settings.displayOff': 'Hidden',
+  'settings.searchBoxSuggest': 'Suggest tags while typing in the search box',
   'settings.enableHistory': 'Record search history',
   'settings.tagLanguage': 'Tag language',
   'settings.tagLanguageAuto': 'Auto',

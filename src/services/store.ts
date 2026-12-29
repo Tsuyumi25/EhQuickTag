@@ -157,6 +157,8 @@ const INITIAL_SETTINGS = {
   // 接管只在載入時決定，從兩個都 off 的狀態打開要重新整理才生效
   tagBarDisplay: 'always' as SearchAreaDisplay,
   searchPanelDisplay: 'always' as SearchAreaDisplay,
+  // 在搜尋框打字時跳出標籤建議
+  searchBoxSuggest: true,
   // 標籤名稱的顯示語言。中文兩種都出自 EhTagTranslation DB（原文簡體）：繁體是過
   // cjkDict.toTW 字面繁化（一對多取第一個、沒考慮地區慣用詞，譬如「软件」→「軟件」
   // 而非「軟體」）。日韓用 localeNames.ts 載入的譯名，沒譯名的退回英文原文
@@ -267,6 +269,7 @@ export const searchPanelShowRaw = refs.searchPanelShowRaw
 export const searchPanelTitleCase = refs.searchPanelTitleCase
 export const tagBarDisplay      = refs.tagBarDisplay
 export const searchPanelDisplay = refs.searchPanelDisplay
+export const searchBoxSuggest = refs.searchBoxSuggest
 export const tagLanguage = refs.tagLanguage
 
 const AUTO_TAG_LANGUAGE: Record<Locale, Exclude<TagLanguage, 'auto'>> = {

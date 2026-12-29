@@ -229,6 +229,7 @@ export default {
   'settings.displayOnSearch': '클릭 시',
   'settings.displayOnSearchHint': '‘클릭 시’는 평소에 숨겨져 있다가 검색창을 클릭하면 나타납니다.',
   'settings.displayOff': '표시 안 함',
+  'settings.searchBoxSuggest': '검색창에 입력할 때 태그 제안',
   'settings.enableHistory': '검색 기록 저장',
   'settings.tagLanguage': '태그 언어',
   'settings.tagLanguageAuto': '자동',

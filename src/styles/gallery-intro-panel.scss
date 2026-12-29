@@ -304,8 +304,8 @@
 
 // 提權蓋過 EH 原生 `#gd5 img { width:5px; height:7px; margin-left:10px }`（給 mr.gif
 // 箭頭用，跟 panel 內的 intro 圖視覺需求完全不同）。:is() 裡的 id 讓 specificity
-// (1,1,1) > 原生 (1,0,1)；不在 #gd5 的面板（瀏覽標籤 popup）沒有這條原生規則，同一份照用
-:is(#gd5, #eqt-app) .eqt-intro-panel__content img {
+// (1,1,1) > 原生 (1,0,1)；比對的是 .eqt-intro-panel，面板放到哪裡都照用
+:is(#gd5, .eqt-intro-panel) .eqt-intro-panel__content img {
   display: block;
   width: 100%;
   height: auto;
@@ -314,7 +314,7 @@
 }
 
 // 標題列的 emoji/icon 圖：inline 跟在中文名稱前面、跟字差不多大
-:is(#gd5, #eqt-app) .eqt-intro-panel__name-icon {
+:is(#gd5, .eqt-intro-panel) .eqt-intro-panel__name-icon {
   display: inline;
   height: 1em;
   width: auto;

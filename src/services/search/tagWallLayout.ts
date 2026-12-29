@@ -37,6 +37,17 @@ export function layoutWall(
   return out
 }
 
+/** 標籤牆照 namespace 分段，同一類要排在一起，上下鍵才會照畫面順序走 */
+export function groupForWall<T extends { ns: string }>(entries: readonly T[]): T[] {
+  const groups = new Map<string, T[]>()
+  for (const entry of entries) {
+    const group = groups.get(entry.ns)
+    if (group) group.push(entry)
+    else groups.set(entry.ns, [entry])
+  }
+  return [...groups.values()].flat()
+}
+
 /** 高度 y 落在第幾排；比第一排還高的算第一排 */
 export function rowIndexAt(rows: readonly WallRow[], y: number): number {
   let low = 0

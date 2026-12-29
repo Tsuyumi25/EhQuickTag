@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, watch } from 'vue'
 import TagBar from '@/components/tagbar/TagBar.vue'
 import GalleryTagList from '@/components/gallery/GalleryTagList.vue'
 import MyTagsPanel from '@/components/mytags/MyTagsPanel.vue'
@@ -8,15 +8,16 @@ import RulePage from '@/components/rules/RulePage.vue'
 import { useGalleryRuleStore } from '@/composables/useGalleryRuleStore'
 import SettingsPopup from '@/components/settings/SettingsPopup.vue'
 import SearchPopup from '@/components/search/SearchPopup.vue'
+import SearchBoxSuggest from '@/components/search/SearchBoxSuggest.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import MpvGalleryOverlay from '@/components/reader/MpvGalleryOverlay.vue'
-import { useEhTagBarHost } from '@/composables/useEhFormHost'
+import { useEhFormHost, useEhTagBarHost } from '@/composables/useEhFormHost'
 import { useEhGalleryHost } from '@/composables/useEhGalleryHost'
 import { useEhMyTagsHost } from '@/composables/useEhMyTagsHost'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { showSettings, initialSettingsTab, showSearchPopup, showRules, glanceSrc } from '@/services/appOverlays'
 import SearchGlance from '@/components/SearchGlance.vue'
-import { taggingEnhancerEnabled, myTagsEnhancerEnabled, tagBarDisplay, searchPanelDisplay } from '@/services/store'
+import { taggingEnhancerEnabled, myTagsEnhancerEnabled, tagBarDisplay, searchPanelDisplay, searchBoxSuggest } from '@/services/store'
 import { refreshMyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { t } from '@/composables/useI18n'
@@ -34,6 +35,17 @@ const galleryHost = taggingEnhancerEnabled.value ? useEhGalleryHost() : null
 const myTagsHost = myTagsEnhancerEnabled.value ? useEhMyTagsHost() : null
 const pageSearch = usePageSearch()
 const toast = useEqtToast()
+const formHost = useEhFormHost()
+if (formHost) {
+  // 瀏覽器會列出以前送出過的字，畫在網頁之上，我們的浮層蓋不過它
+  const { input } = formHost
+  const native = input.autocomplete
+  watch(
+    () => searchBoxSuggest.value || tagBarDisplay.value === 'onSearch' || searchPanelDisplay.value === 'onSearch',
+    (on) => { input.autocomplete = on ? 'off' : native },
+    { immediate: true },
+  )
+}
 const mpvGallery = mpvGalleryUrl(location)
 
 onMounted(() => {
@@ -74,6 +86,7 @@ onMounted(() => {
 
   <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 
+  <SearchBoxSuggest v-if="formHost && searchBoxSuggest" />
   <ConfirmDialog />
   <MpvGalleryOverlay v-if="mpvGallery" :gallery-url="mpvGallery" />
   <EqtToaster />
