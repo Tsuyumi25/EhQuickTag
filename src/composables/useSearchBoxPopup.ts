@@ -43,9 +43,14 @@ export function useSearchBoxPopup({ input, searchArea, enabled }: {
     if (!pressedInside && !isInside(event.composedPath())) opened.value = false
   }, true)
 
-  // 搜尋框到浮層之間隔著原生的按鈕與連結，Tab 經過它們時不收
+  // 搜尋框到浮層之間隔著原生的按鈕與連結，Tab 經過它們時不收。
+  // 要在頁面裡按下過才算：用 Super+Tab 切回視窗時，頁面只收得到放開的那一下
+  let tabPressed = false
+  useEventListener(window, 'keydown', (event) => { if (event.key === 'Tab') tabPressed = true }, true)
+  useEventListener(window, 'blur', () => { tabPressed = false })
   useEventListener(window, 'keyup', (event) => {
-    if (event.key !== 'Tab' || !document.activeElement) return
+    if (event.key !== 'Tab' || !tabPressed || !document.activeElement) return
+    tabPressed = false
     if (document.activeElement === input) open()
     else if (!searchArea.contains(document.activeElement) && !document.activeElement.closest(OWN_LAYERS)) opened.value = false
   })
