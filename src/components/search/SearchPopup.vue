@@ -33,7 +33,7 @@ import { TagState } from '@/types'
 //   - 輸入框、namespace 篩選按鈕（影響候選池內容）
 //   - TagWall（候選池，每顆上色顯示當前 search state）
 //   - SearchTermRows（當前 search chip）+ SearchControls（clear search / submit）
-// 右邊獨立一塊是標籤說明：最後一個按下或刷過的標籤
+// 右邊獨立一塊是標籤說明：最後一個按下、刷過或用上下鍵選到的標籤
 //
 // 這層的按法跟 SearchPanel 的 chip 走同一個 pressTerm，
 // 行為等價（共用 services/searchSession 的 state）。
@@ -163,14 +163,19 @@ function onBgContextMenu(e: MouseEvent): void {
   if (isRightDoubleClick(e)) execBgDblClick(action, dblClickRightNewTabActive.value)
 }
 
+function moveTo(index: number): void {
+  selectedIdx.value = index
+  inspectEntry(suggestions.value[index])
+}
+
 // Escape 走 usePopupBehavior 統一處理；這裡只 handle 清單導覽 + Enter 沿用左鍵語意
 function onKeydown(e: KeyboardEvent): void {
   if (e.key === 'ArrowDown') {
     e.preventDefault()
-    if (selectedIdx.value < suggestions.value.length - 1) selectedIdx.value++
+    if (selectedIdx.value < suggestions.value.length - 1) moveTo(selectedIdx.value + 1)
   } else if (e.key === 'ArrowUp') {
     e.preventDefault()
-    if (selectedIdx.value > 0) selectedIdx.value--
+    if (selectedIdx.value > 0) moveTo(selectedIdx.value - 1)
   } else if (e.key === 'Enter') {
     e.preventDefault()
     // 沒用上下鍵挑過，打了字就取最相關的第一顆；什麼都沒打時畫面上看不出會選到誰，不動作

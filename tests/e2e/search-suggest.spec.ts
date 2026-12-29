@@ -163,3 +163,17 @@ test('不論搜尋框多寬，標籤牆與說明都留在畫面內', async ({ pa
     await input.press('Escape')
   }
 })
+
+test('瀏覽標籤一樣：上下鍵選到就顯示說明，按 Enter 才加進搜尋', async ({ page }) => {
+  await injectUserscript(page)
+  await page.getByRole('button', { name: '瀏覽標籤' }).click()
+  const popup = page.locator('.eqt-search-popup')
+  await popup.locator('.eqt-search-popup__input').fill('yu')
+  await expect(popup.locator('[data-tag="female:yuri"]')).toBeVisible()
+  await page.keyboard.press('ArrowDown')
+  await expect(popup.locator('.eqt-intro-panel__name-key').last()).toHaveText('female:yuri')
+  const input = page.locator('input[name="f_search"]')
+  await expect(input).toHaveValue('')
+  await page.keyboard.press('Enter')
+  await expect(input).toHaveValue('f:yuri$')
+})
