@@ -1,3 +1,5 @@
+@use './scrollbar' as *;
+
 // 對齊 EhSyringe introduce panel 視覺（直接 port 其 less，class 改我們的），
 // 色票來自 EH 原生：#edebdf 米黃底（#gd2 同）、#5c0d12 深紅分隔（#gd4 border 同）、
 // EX dark #4f535b。inset 右側 -5px 視覺貼齊外框、border-radius 僅右下 6px（EhSyringe
@@ -124,11 +126,7 @@
     overflow: auto;
     margin: 4px 0;
     padding: 4px 8px;
-    scrollbar-width: thin;
-    scrollbar-color: #5c0d12 transparent;
-
-    &::-webkit-scrollbar { width: 4px; height: 4px; }
-    &::-webkit-scrollbar-thumb { background: #5c0d12; }
+    @include thin-scrollbar;
 
     // is-scrollable 由 JS 量高度後 toggle；只有真的可滾才截斷 scroll chain（why 見 TagIntroPanel.vue）
     &.is-scrollable {
@@ -330,10 +328,6 @@
 
   .eqt-intro-panel__title { border-bottom: 1px solid #000; }
   .eqt-intro-panel__links { border-top: 1px solid #000; }
-  .eqt-intro-panel__content {
-    scrollbar-color: #000 transparent;
-    &::-webkit-scrollbar-thumb { background: #000; }
-  }
 }
 
 .eqt-dark #gd5 > .eqt-intro-panel {

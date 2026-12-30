@@ -1,0 +1,10 @@
+@mixin thin-scrollbar {
+  &::-webkit-scrollbar { width: 4px; height: 4px; }
+  &::-webkit-scrollbar-thumb { background: var(--eqt-scrollbar); }
+
+  // Chrome 兩種都認得，但只要設了標準屬性就不理 ::-webkit-scrollbar，會變回 10px、帶箭頭的那種
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: var(--eqt-scrollbar) transparent;
+  }
+}

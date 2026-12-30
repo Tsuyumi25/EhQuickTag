@@ -222,12 +222,14 @@ function onMousedown(e: MouseEvent): void {
 
 <style lang="scss">
 @use '../../styles/halo' as *;
+@use '../../styles/scrollbar' as *;
 
 .eqt-tag-wall {
   // 釘住的分類名要蓋得住底下的標籤，不能用半透明的底色
   --wall-bg: color-mix(in srgb, var(--eqt-text) 5%, var(--eqt-bg));
   overflow: hidden auto;
   overscroll-behavior: contain;
+  @include thin-scrollbar;
   padding: 0 8px;
   border-radius: var(--eqt-radius-md);
   background: var(--wall-bg);
