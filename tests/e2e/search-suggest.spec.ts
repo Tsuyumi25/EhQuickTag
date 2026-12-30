@@ -294,10 +294,10 @@ test('不論搜尋框多寬，標籤牆與說明都留在畫面內', async ({ pa
     }, searchbox)
     await input.click()
     await input.fill('yu')
-    for (const part of ['.eqt-search-suggest__wall', '.eqt-search-suggest__intro']) {
+    for (const part of ['.eqt-search-suggest__wall', '.eqt-search-suggest__intro', '.eqt-search-suggest__actions']) {
       await expect.poll(async () => {
         const box = await page.locator(part).boundingBox()
-        return !!box && box.x >= 0 && box.width > 200 && box.x + box.width <= viewport
+        return !!box && box.x >= 0 && (part.endsWith('actions') || box.width > 200) && box.x + box.width <= viewport
       }, `${part} @ ${viewport}`).toBe(true)
     }
     await input.press('Escape')
@@ -316,4 +316,26 @@ test('瀏覽標籤一樣：上下鍵選到就顯示說明，按 Enter 才加進�
   await expect(input).toHaveValue('')
   await page.keyboard.press('Enter')
   await expect(input).toHaveValue('f:yuri$')
+})
+
+test('框外的說明照滑鼠設定列出每顆鍵做的事；按 X 收起建議，焦點留在搜尋框', async ({ page }) => {
+  await page.addInitScript((settings) => {
+    localStorage.setItem('eqt-test:eqt_settings', JSON.stringify(settings))
+  }, JSON.stringify({ tagBarDisplay: 'onSearch', mouseRoles: { left: 'positive', middle: 'negative', right: 'or' } }))
+  await injectUserscript(page)
+  const input = page.locator('input[name="f_search"]')
+  await input.click()
+  await input.pressSequentially('yu')
+  const help = suggest(page).locator('.eqt-search-suggest__help')
+  await expect(help).toBeHidden()
+  await suggest(page).locator('.eqt-search-suggest__action--help').hover()
+  await expect(help).toBeVisible()
+  await expect(help).toContainText('中鍵 / Ctrl+Enter排除')
+  await expect(help).toContainText('右鍵OR')
+
+  await suggest(page).getByTitle('關閉').click()
+  await expect(suggest(page)).toHaveCount(0)
+  await expect(page.locator('.eqt-tag-bar__lines--popup')).toBeVisible()
+  await expect(input).toBeFocused()
+  await expect(input).toHaveValue('yu')
 })

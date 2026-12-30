@@ -132,15 +132,8 @@ $glance-width: 90vw;
   gap: 6px;
 }
 
-// 按鈕浮在遮罩上：btn-toned 在淺色主題的 hover 是半透明的，會讓遮罩的暗色透上來，
-// 這裡改用不透明的 hover 底色
 .eqt-glance__action {
-  @include btn-toned;
-  padding: 6px;
-
-  &:hover:not(:disabled) {
-    background: var(--eqt-bg-btn-hover);
-  }
+  @include btn-on-scrim;
 }
 
 .eqt-glance__frame {

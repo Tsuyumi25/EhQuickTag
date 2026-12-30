@@ -12,9 +12,8 @@ import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, inject } 
 import { GM } from '$'
 import { serializeEntry } from '@/services/search/searchSyntax'
 import { findEntryByNsTag, DEFAULT_NS_ORDER, tagDbVersion } from '@/services/tags/tagDb'
-import { galleryDblClickLeft, galleryDblClickRight, galleryDblClickLeftNewTabActive, galleryDblClickRightNewTabActive, mouseRoles, type GalleryDblClickAction } from '@/services/store'
-import { MOUSE_BUTTONS } from '@/services/mouseRoles'
-import { MOUSE_LABEL_KEYS } from '@/utils/mouseLabels'
+import { galleryDblClickLeft, galleryDblClickRight, galleryDblClickLeftNewTabActive, galleryDblClickRightNewTabActive, type GalleryDblClickAction } from '@/services/store'
+import { mouseLabelOf } from '@/utils/mouseLabels'
 import { loadMyTagsPalette, type MyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { useMyTagsPickLink } from '@/composables/useMyTagsPickLink'
 import { bestTier, evidenceOf, parseGalleryUrl, withImport, type Imports } from '@/services/gallery/galleryImport'
@@ -253,10 +252,7 @@ const selectionBadges = computed(() => [
 
 const votePending = ref(false)
 // 按鈕上只看得到贊成、反對各幾個，看不出反對要用哪顆鍵選；鍵位跟著使用者自己的滑鼠設定
-const voteHint = computed(() => {
-  const keyOf = (role: Selection) => t(MOUSE_LABEL_KEYS[MOUSE_BUTTONS.find(button => mouseRoles.value[button] === role)!])
-  return t('gallery.voteHint', { up: keyOf('positive'), down: keyOf('negative') })
-})
+const voteHint = computed(() => t('gallery.voteHint', { up: mouseLabelOf('positive'), down: mouseLabelOf('negative') }))
 
 // 每份標籤區（/g/ 頁、閱讀器浮層、預覽框）各管各的標籤數據視窗。登入帳號的 UID 從投票憑證拿：
 // /g/ 頁讀頁面上的 apiuid，閱讀器讀抓回來的那份 /g/ 頁；沒登入時是 -1

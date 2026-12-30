@@ -84,6 +84,17 @@
   }
 }
 
+// 浮在遮罩上的圖示按鈕：btn-toned 在淺色主題的 hover 是半透明的，會讓遮罩的暗色透上來，
+// 這裡改用不透明的 hover 底色
+@mixin btn-on-scrim {
+  @include btn-toned;
+  padding: 6px;
+
+  &:hover:not(:disabled) {
+    background: var(--eqt-bg-btn-hover);
+  }
+}
+
 // 純圖示方塊（width=height=--eqt-row-h），無框透明，hover 改文字色
 @mixin btn-icon {
   @include btn-base;

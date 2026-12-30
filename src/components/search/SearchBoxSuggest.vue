@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { autoUpdate, offset, shift, size, useFloating } from '@floating-ui/vue'
+import { CircleQuestionMark, X } from '@lucide/vue'
 import TagIntroPanel from '@/components/TagIntroPanel.vue'
 import TagWall from '@/components/search/TagWall.vue'
 import { createIntroPanel } from '@/composables/useIntroPanel'
@@ -16,6 +17,7 @@ import { completionSpans, type CompletionSpan } from '@/services/search/tagCompl
 import { searchSuggestOpen as open } from '@/services/appOverlays'
 import type { Selection } from '@/services/tagPick'
 import { getFallbackEntries, searchTags, tagDbLoaded, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
+import { mouseLabelOf } from '@/utils/mouseLabels'
 
 /** 原生搜尋區，標籤列或搜尋面板接管搜尋列時才有：建議佔住標籤列浮層的那一塊 */
 const props = defineProps<{ searchArea?: HTMLElement }>()
@@ -180,6 +182,15 @@ useEventListener(window, 'keydown', (event) => {
   event.stopImmediatePropagation()
 }, true)
 
+const helpRows = computed(() => [
+  ['↑ ↓', t('suggest.move')],
+  [`${mouseLabelOf('positive')} / Enter`, t('settings.rolePositive')],
+  [`${mouseLabelOf('negative')} / Ctrl+Enter`, t('settings.roleNegative')],
+  [mouseLabelOf('or'), t('settings.roleOr')],
+  [t('suggest.drag'), t('suggest.pickSeveral')],
+  ['Esc', t('tagbar.close')],
+])
+
 const popupEl = ref<HTMLElement | null>(null)
 useEventListener(window, 'pointerdown', (event) => {
   if (open.value && event.target !== input && !popupEl.value?.contains(event.target as Node)) close()
@@ -189,6 +200,8 @@ useEventListener(window, 'pointerdown', (event) => {
 const WALL_WIDTH = 576
 const INTRO_WIDTH = 300
 const EDGE = 8
+// 框外右側那排按鈕連同間隔，視窗再窄也要放得下
+const ACTIONS_WIDTH = 36
 
 // 位置跟 tagbar.scss 的 __lines--popup 一樣
 const POPUP_OVERHANG = 8
@@ -207,8 +220,8 @@ function popupWidth(referenceWidth: number): number {
   const pageWidth = document.documentElement.clientWidth
   const wanted = props.searchArea ? referenceWidth : Math.max(referenceWidth, Math.min(referenceWidth, WALL_WIDTH) + INTRO_WIDTH)
   // 右邊差一點放不下就縮，左緣不動；縮太多才往左借
-  const roomToRight = pageWidth - reference.getBoundingClientRect().left - EDGE
-  const widest = pageWidth - 2 * EDGE
+  const roomToRight = pageWidth - reference.getBoundingClientRect().left - ACTIONS_WIDTH - EDGE
+  const widest = pageWidth - ACTIONS_WIDTH - 2 * EDGE
   return Math.min(wanted, widest, Math.max(roomToRight, WALL_WIDTH))
 }
 
@@ -220,7 +233,7 @@ const { floatingStyles } = useFloating(shallowRef(reference), popupEl, {
     size({
       apply: ({ rects, elements }) => { elements.floating.style.width = `${popupWidth(rects.reference.width)}px` },
     }),
-    shift({ padding: EDGE }),
+    shift({ padding: { left: EDGE, right: ACTIONS_WIDTH + EDGE } }),
   ],
   whileElementsMounted: autoUpdate,
 })
@@ -229,28 +242,51 @@ const { floatingStyles } = useFloating(shallowRef(reference), popupEl, {
 <template>
   <Teleport to="body">
     <div v-if="open" ref="popupEl" :style="floatingStyles" class="eqt-anchored-popover eqt-search-suggest" translate="no">
-      <TagWall
-        v-if="entries.length"
-        class="eqt-search-suggest__wall"
-        :suggestions="entries" :selected-idx="selected" :state-of="stateOf" :style-of="styleOf"
-        @select="pick" @inspect="explain"
-      />
-      <div v-else class="eqt-search-suggest__wall eqt-search-popup__empty" @mousedown.prevent>{{ t('tagConfig.noResult') }}</div>
-      <div class="eqt-search-suggest__intro">
-        <TagIntroPanel :panel="intro" />
-        <p v-if="!introTag && entries.length" class="eqt-search-popup__intro-hint">{{ t('intro.pickHint') }}</p>
+      <div class="eqt-search-suggest__frame">
+        <TagWall
+          v-if="entries.length"
+          class="eqt-search-suggest__wall"
+          :suggestions="entries" :selected-idx="selected" :state-of="stateOf" :style-of="styleOf"
+          @select="pick" @inspect="explain"
+        />
+        <div v-else class="eqt-search-suggest__wall eqt-search-popup__empty" @mousedown.prevent>{{ t('tagConfig.noResult') }}</div>
+        <div class="eqt-search-suggest__intro">
+          <TagIntroPanel :panel="intro" />
+          <p v-if="!introTag && entries.length" class="eqt-search-popup__intro-hint">{{ t('intro.pickHint') }}</p>
+        </div>
+      </div>
+      <!-- 焦點留在搜尋框，關掉之後可以接著打字 -->
+      <div class="eqt-search-suggest__actions" @mousedown.prevent>
+        <button type="button" tabindex="-1" class="eqt-search-suggest__action" :title="t('tagbar.close')" @click="close">
+          <X :size="14" />
+        </button>
+        <span class="eqt-search-suggest__action eqt-search-suggest__action--help">
+          <CircleQuestionMark :size="14" />
+          <dl class="eqt-search-suggest__help">
+            <template v-for="[keys, action] in helpRows" :key="keys">
+              <dt>{{ keys }}</dt>
+              <dd>{{ action }}</dd>
+            </template>
+          </dl>
+        </span>
       </div>
     </div>
   </Teleport>
 </template>
 
 <style lang="scss">
+@use '../../styles/buttons' as *;
+
 .eqt-search-suggest {
   // EH 頁面的 rem 是 12 px，這裡用 px。標籤庫裡的說明圖片多半是直的，高寬比中位數約 1.4；
   // 這個高度配上說明的寬度，約四分之三的圖放得下整張
   --suggest-height: min(70vh, 560px);
 
   container-type: inline-size;
+  text-align: left;
+}
+
+.eqt-search-suggest__frame {
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
@@ -260,7 +296,50 @@ const { floatingStyles } = useFloating(shallowRef(reference), popupEl, {
   border-radius: var(--eqt-radius-md);
   background: var(--eqt-bg);
   box-shadow: var(--eqt-shadow-popover);
-  text-align: left;
+}
+
+.eqt-search-suggest__actions {
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.eqt-search-suggest__action {
+  @include btn-on-scrim;
+
+  &--help {
+    position: relative;
+    cursor: help;
+  }
+}
+
+.eqt-search-suggest__help {
+  display: none;
+  position: absolute;
+  // 跨在大框的邊線上；跟大框的邊緣切齊會看起來像框的一部分。
+  // 定位是從按鈕的框線內側算起，扣掉框線才對齊按鈕的外緣
+  top: calc(100% + 6px + var(--eqt-border-width));
+  right: calc(-1 * var(--eqt-border-width));
+  grid-template-columns: auto auto;
+  gap: 2px 12px;
+  margin: 0;
+  padding: 6px 10px;
+  border: var(--eqt-border-width) solid var(--eqt-border);
+  border-radius: var(--eqt-radius-md);
+  background: var(--eqt-bg);
+  box-shadow: var(--eqt-shadow-popover);
+  font-size: var(--eqt-fs-sm);
+  line-height: 1.5;
+  white-space: nowrap;
+  pointer-events: none;
+
+  .eqt-search-suggest__action--help:hover > & { display: grid; }
+
+  dt { color: var(--eqt-text-hint); }
+  dd { margin: 0; }
 }
 
 .eqt-search-suggest__wall,
