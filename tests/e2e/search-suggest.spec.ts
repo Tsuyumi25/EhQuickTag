@@ -158,6 +158,22 @@ test('標籤與說明照設定的字型與字重顯示', async ({ page }) => {
   await expect(suggest(page).locator('.eqt-search-suggest__intro')).toHaveCSS('font-weight', '600')
 })
 
+test('點在還沒打完的字上不會跳出建議，已經跳出來的會收起', async ({ page }) => {
+  await injectUserscript(page)
+  const input = page.locator('input[name="f_search"]')
+  const word = { position: { x: 8, y: 12 } }
+  await input.pressSequentially('yu')
+  await expect(chip(page, 'female:yuri')).toBeVisible()
+  await input.click(word)
+  await expect(suggest(page)).toHaveCount(0)
+  await input.click(word)
+  await page.waitForTimeout(300)
+  await expect(suggest(page)).toHaveCount(0)
+  await input.press('End')
+  await input.pressSequentially('r')
+  await expect(chip(page, 'female:yuri')).toBeVisible()
+})
+
 test('打完一個字就收起；設定關掉之後不再出現', async ({ page }) => {
   await injectUserscript(page)
   const input = page.locator('input[name="f_search"]')

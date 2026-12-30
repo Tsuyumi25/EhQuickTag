@@ -99,7 +99,8 @@ function catchUp(): void {
 // 注音、拼音組字途中的字母不拿去查
 useEventListener(input, 'input', (event) => { if (!(event as InputEvent).isComposing) schedule() })
 useEventListener(input, 'compositionend', schedule)
-useEventListener(input, 'click', schedule)
+// 點搜尋框是要叫出標籤列，點在沒打完的字上也一樣
+useEventListener(input, 'click', close)
 
 async function pick(entry: TagEntry, key: Selection): Promise<void> {
   catchUp()
