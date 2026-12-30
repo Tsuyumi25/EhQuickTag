@@ -226,7 +226,7 @@
     z-index: var(--eqt-z-popover);
   }
 
-  // ns 欄寬由 SuggestionList 用 useTextMeasure 量「當前 list 出現的 ns 翻譯字串中最寬的」
+  // ns 欄寬由 SuggestionList 用 useTextMeasure 量所有 ns 翻譯字串中最寬的
   // 設成 --ns-col-width，name 起始點對齊。
   //
   // name 與 fullTag 一行放得下就並排；放不下時 flex-wrap 把 fullTag 折到第二行，
@@ -243,40 +243,6 @@
     &:hover,
     &--active {
       background: var(--eqt-bg-active);
-    }
-
-    // toggle 模式：entryStates 給 chip 上色傳達當前 search state。
-    // 用 left border 一條色塊（不像 chip 整顆變色）——suggestion item 視覺主體
-    // 還是「候選 entry」，state 是輔助訊息、不該蓋掉文字底色
-    //
-    // Off 不上色（沒進 search、視同無 state，跟 entryStates 沒命中相同呈現）
-    &--include {
-      box-shadow: inset 3px 0 0 var(--eqt-status-include);
-    }
-
-    &--or {
-      box-shadow: inset 3px 0 0 var(--eqt-status-or);
-    }
-
-    &--exclude {
-      box-shadow: inset 3px 0 0 var(--eqt-status-exclude);
-    }
-
-    // 有 My Tags 配色的列畫成 chip：框與粗體；底色、字色、框色由 styleOf 的 inline style 給。
-    // inline 底色會蓋掉 hover / active 的底色，active 改用 outline 標出來
-    &--styled {
-      box-sizing: border-box;
-      min-height: var(--eqt-suggestion-row-height);
-      border: var(--eqt-border-width) solid var(--eqt-border);
-      font-weight: 700;
-
-      .eqt-popup__suggestion-ns,
-      .eqt-popup__suggestion-tag { color: inherit; }
-
-      &.eqt-popup__suggestion--active {
-        outline: var(--eqt-border-width) solid currentColor;
-        outline-offset: calc(-1 * var(--eqt-border-width));
-      }
     }
   }
 

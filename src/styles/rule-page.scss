@@ -3,10 +3,9 @@
 :root {
   --eqt-rule-page-gap: var(--eqt-gallery-chip-content-gap);
   --eqt-rule-page-sidebar: calc(var(--eqt-row-h) * 10);
-  // 右欄要放得下 namespace 篩選 + 候選清單的 ns / 名稱 / 原文三欄
+  // 右欄要放得下 namespace 篩選，標籤牆一排還有四、五顆
   --eqt-rule-page-library: calc(var(--eqt-row-h) * 16);
   --eqt-rule-page-control-h: var(--eqt-checkbox-size);
-  // 同 .eqt-popup__suggestion 的搜尋狀態色條粗細
   --eqt-rule-page-tone-width: calc(var(--eqt-border-width) * 1.5);
   // 句子裡的控制項跟標籤 chip 的內容同高；em 在使用處才解析，跟著各自的字級走
   --eqt-rule-page-inline-h: calc(1.4em + var(--eqt-gallery-chip-padding-block) * 2);
@@ -348,31 +347,15 @@
   }
 
   // 拖曳中的 ghost 也算項目，滑進來提示字就讓位
-  &:not(:has(> .eqt-rule-page__item, > .eqt-popup__suggestion))::before {
+  &:not(:has(> .eqt-rule-page__item))::before {
     content: attr(data-empty);
     margin: var(--eqt-rule-page-item-margin);
     color: var(--eqt-text-hint);
     font-size: var(--eqt-fs-sm);
   }
 
-  .eqt-rule-page__group:not(.eqt-rule-page__group--root) > &:not(:has(> .eqt-rule-page__item, > .eqt-popup__suggestion))::before {
+  .eqt-rule-page__group:not(.eqt-rule-page__group--root) > &:not(:has(> .eqt-rule-page__item))::before {
     color: var(--eqt-danger-text);
-  }
-
-  // 從候選清單拖進來的是一整列，在托盤裡縮成 chip 大小、只留名稱
-  > .eqt-popup__suggestion {
-    display: inline-flex;
-    align-items: center;
-    height: var(--eqt-row-h);
-    margin: var(--eqt-rule-page-item-margin);
-    padding: 0 calc(var(--eqt-rule-page-gap) * 1.5);
-    border: var(--eqt-border-width) dashed var(--eqt-border);
-    border-radius: var(--eqt-radius-sm);
-
-    > .eqt-popup__suggestion-ns,
-    > .eqt-popup__suggestion-tag { display: none; }
-    // 清單裡為了讓出 ns 欄而設的上限，在托盤裡只剩名稱、不適用
-    > .eqt-popup__suggestion-name { max-width: none; }
   }
 }
 
@@ -544,7 +527,7 @@
   text-align-last: center;
 }
 
-// ---- 右欄：素材（產生器、帶回來的素材與標籤清單同一塊） ----
+// ---- 右欄：素材（產生器、帶回來的素材與標籤同一面牆） ----
 
 .eqt-rule-page__finder-head {
   display: flex;
@@ -568,7 +551,7 @@
   }
 }
 
-// min-height: 0 讓候選清單在右欄剩下的高度內捲動，而不是把整欄撐出視窗
+// min-height: 0 讓標籤牆在右欄剩下的高度內捲動，而不是把整欄撐出視窗
 .eqt-rule-page__finder {
   position: relative;
   display: flex;
