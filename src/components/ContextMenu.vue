@@ -69,6 +69,11 @@ function close(): void {
   emit('update:open', false)
 }
 
+// 調色盤這類子頁裡有輸入框，貼上要靠瀏覽器自己的選單
+function onContextMenu(event: MouseEvent): void {
+  if (!(event.target as Element).closest('input, textarea')) event.preventDefault()
+}
+
 const childIgnoreList = ref<HTMLElement[]>([])
 provide<PopupIgnoreRegister>(POPUP_IGNORE_KEY, (el) => {
   childIgnoreList.value = [...childIgnoreList.value, el]
@@ -123,7 +128,7 @@ watch(menuEl, (el) => {
       translate="no"
       :role="ariaRole ?? 'menu'"
       :aria-label="ariaLabel"
-      @contextmenu.prevent
+      @contextmenu="onContextMenu"
     >
       <slot />
     </div>

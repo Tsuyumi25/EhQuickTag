@@ -343,6 +343,11 @@ test('編輯模式的 tag context menu 支援相鄰副本、顏色與刪除', as
   await hex.press('Enter')
   await expect(copies.nth(1)).toHaveAttribute('style', /#00ff0080/)
 
+  // 輸入框要能叫出瀏覽器選單來貼上，選單其他地方不要
+  const allowsNativeMenu = (el: Element) => el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+  expect(await hex.evaluate(allowsNativeMenu)).toBe(true)
+  expect(await menu.evaluate(allowsNativeMenu)).toBe(false)
+
   await page.keyboard.press('Escape')
   await copies.nth(1).click({ button: 'right' })
   await menu.getByRole('button', { name: '刪除' }).click()
