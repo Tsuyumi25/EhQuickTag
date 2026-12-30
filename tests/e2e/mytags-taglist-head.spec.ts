@@ -299,7 +299,7 @@ test('編輯區可拖曳收合並保留草稿與預覽', async ({ page }) => {
   await femaleNamespace.click()
   await expect(femaleNamespace).toHaveClass(/eqt-namespace-filter__button--active/)
   await search.fill('sample tag')
-  await page.locator('.eqt-popup__suggestion').filter({ hasText: 'female:sample tag' }).click()
+  await page.locator('.eqt-tag-catalog__results [data-tag="female:sample tag"]').click()
 
   const draftBody = page.locator('.eqt-tag-draft .eqt-taglist__body')
   await expect(draftBody).toBeVisible()
@@ -343,7 +343,7 @@ test('編輯區可拖曳收合並保留草稿與預覽', async ({ page }) => {
   await initialDraft.locator('select').selectOption('2')
   await expect(moveButton).toBeEnabled()
 
-  await page.locator('.eqt-popup__suggestion').filter({ hasText: 'female:sample tag' }).click()
+  await page.locator('.eqt-tag-catalog__results [data-tag="female:sample tag"]').click()
   await expect(initialDraft.locator('.eqt-tag-draft__name')).toHaveValue('female:sample tag')
   await expect(initialDraft.locator('.eqt-tag-draft__create')).toHaveText('新增標籤')
   await expect(initialDraft).toHaveClass(/eqt-tag-draft--previewed/)
@@ -483,7 +483,7 @@ test('標籤清單可獨立拖曳收合，恢復後保留目前編輯對象', as
 test('Gallery 以 modal 攤開，不擠壓預覽；操作列固定在捲動區外，點外面或 X 關閉', async ({ page }) => {
   const search = page.locator('.eqt-tag-catalog__search-input')
   await search.fill('sample tag')
-  await page.locator('.eqt-popup__suggestion').filter({ hasText: 'female:sample tag' }).click()
+  await page.locator('.eqt-tag-catalog__results [data-tag="female:sample tag"]').click()
   const preview = page.locator('.eqt-preview')
   const fullPreviewHeight = (await preview.boundingBox())!.height
   const firstCover = page.locator('.eqt-preview__cover').first()
@@ -533,9 +533,7 @@ test('Gallery 以 modal 攤開，不擠壓預覽；操作列固定在捲動區�
 test('Catalog 搜尋結果與左欄解析成同一個既有標籤實體', async ({ page }) => {
   const search = page.locator('.eqt-tag-catalog__search-input')
   await search.fill('negative-sample')
-  const candidate = page.locator('.eqt-popup__suggestion').filter({
-    hasText: 'female:negative-sample',
-  })
+  const candidate = page.locator('.eqt-tag-catalog__results [data-tag="female:negative-sample"]')
   await expect(candidate).toHaveCSS('background-image', 'radial-gradient(rgb(172, 0, 0), rgb(204, 0, 0))')
   await expect(candidate).toHaveCSS('border-top-color', 'rgb(172, 0, 0)')
   await candidate.click()
@@ -561,8 +559,7 @@ test('Catalog 搜尋結果與左欄解析成同一個既有標籤實體', async 
   await catalog.locator('.eqt-taglist__color').fill('#EEEEEE')
   await expect(candidate).toHaveCSS('background-image', 'radial-gradient(rgb(238, 238, 238), rgb(206, 206, 206))')
   await expect(candidate).toHaveCSS('border-top-color', 'rgb(238, 238, 238)')
-  await expect(candidate.locator('.eqt-popup__suggestion-ns')).toHaveCSS('color', 'rgb(9, 9, 9)')
-  await expect(candidate.locator('.eqt-popup__suggestion-tag')).toHaveCSS('color', 'rgb(9, 9, 9)')
+  await expect(candidate).toHaveCSS('color', 'rgb(9, 9, 9)')
 })
 
 test('bulk 草稿合併到 dock 計數，關閉只撤銷 bulk，移動由 dock 套用', async ({ page }) => {
@@ -801,7 +798,7 @@ test('新增草稿會送到指定 tag set 並保留設定', async ({ page }) => 
   const search = page.locator('.eqt-tag-catalog__search-input')
   await expect(search).toBeEnabled()
   await search.fill('sample tag')
-  await page.locator('.eqt-popup__suggestion').filter({ hasText: 'female:sample tag' }).click()
+  await page.locator('.eqt-tag-catalog__results [data-tag="female:sample tag"]').click()
 
   await page.locator('.eqt-tag-draft__create-row select').selectOption('2')
   await page.locator('.eqt-tag-draft .eqt-number-field__input').fill('25')
@@ -847,7 +844,7 @@ test('新增標籤不刷新頁面，EH 收下的新列直接出現在清單並�
   await page.evaluate(() => { document.documentElement.dataset.eqtNoReload = '1' })
 
   await page.locator('.eqt-tag-catalog__search-input').fill('sample tag')
-  await page.locator('.eqt-popup__suggestion').filter({ hasText: 'female:sample tag' }).click()
+  await page.locator('.eqt-tag-catalog__results [data-tag="female:sample tag"]').click()
   await page.locator('.eqt-tag-draft__create-row select').selectOption('2')
   await page.locator('.eqt-tag-draft__create').click()
 
@@ -880,7 +877,7 @@ test('新增到沒啟用的組：不誤認既有列，提示已新增且不留�
   await expect(page.locator('.eqt-panel__side > .eqt-taglist')).toBeVisible()
 
   await page.locator('.eqt-tag-catalog__search-input').fill('sample tag')
-  await page.locator('.eqt-popup__suggestion').filter({ hasText: 'female:sample tag' }).click()
+  await page.locator('.eqt-tag-catalog__results [data-tag="female:sample tag"]').click()
   await page.locator('.eqt-tag-draft__create-row select').selectOption('2')
   await page.locator('.eqt-tag-draft__create').click()
 
@@ -997,7 +994,7 @@ test('攤開的圖庫跟 gallery 頁一樣顯示權重 0', async ({ page }) => {
     .replaceAll("'male:sole male'", "'female:negative-sample'")
   await page.route(/\/g\/100[12]\//, (route) => route.fulfill({ contentType: 'text/html', body: html }))
   await page.locator('.eqt-tag-catalog__search-input').fill('sample tag')
-  await page.locator('.eqt-popup__suggestion').filter({ hasText: 'female:sample tag' }).click()
+  await page.locator('.eqt-tag-catalog__results [data-tag="female:sample tag"]').click()
   await page.locator('.eqt-preview__cover').first().click()
 
   const weight = page.locator('.eqt-gal .eqt-gallery-chip[data-ns-raw="female:negative-sample"] .eqt-gallery-chip__weight')

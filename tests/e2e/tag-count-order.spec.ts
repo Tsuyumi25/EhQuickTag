@@ -22,18 +22,17 @@ const forgetDownloads = (page: Page) => page.evaluate(() => new Promise<void>((r
   request.onsuccess = request.onerror = () => resolve()
 }))
 
-test('標籤數量比標籤庫晚到，My Tags 的清單照樣改回熱門的排前面', async ({ page }) => {
+test('標籤數量比標籤庫晚到，My Tags 的同一類裡照樣改回熱門的排前面', async ({ page }) => {
   await injectMyTagsUserscript(page)
   const releaseCounts = await holdCounts(page)
   await forgetDownloads(page)
   await page.reload()
   await reinjectUserscript(page)
 
-  const list = '.eqt-tag-catalog__results'
-  await expect.poll(() => tagsIn(page, list)).toContain('female:yuri')
+  const females = async () => (await tagsIn(page, '.eqt-tag-catalog__results')).filter(tag => tag?.startsWith('female:'))
+  await expect.poll(females).toContain('female:yuri')
   releaseCounts()
-  await expect.poll(async () => (await tagsIn(page, list)).slice(0, 4))
-    .toEqual(['language:english', 'female:negative-sample', 'other:non-h', 'female:yuri'])
+  await expect.poll(async () => (await females()).slice(0, 2)).toEqual(['female:negative-sample', 'female:yuri'])
 })
 
 test('標籤數量比標籤庫晚到，瀏覽標籤的同一類裡照樣改回熱門的排前面', async ({ page }) => {

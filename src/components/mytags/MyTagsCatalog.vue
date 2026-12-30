@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, ref, watch, type CSSProperties } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { entryForTag, getFallbackEntries, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { t } from '@/composables/useI18n'
-import SuggestionList from '@/components/SuggestionList.vue'
+import { useTagWallCursor } from '@/composables/useTagWallCursor'
+import { groupForWall } from '@/services/search/tagWallLayout'
+import TagWall from '@/components/search/TagWall.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
 
 // 編輯單元放在 slot 裡；這裡只負責從字典和圖庫帶來的標籤裡挑一顆交給它
 
 const props = defineProps<{
-  styleOf: (entry: TagEntry) => CSSProperties | undefined
+  styleOf: (entry: TagEntry) => { color: string, background: string, borderColor: string } | undefined
   /** 從圖庫頁帶過來的標籤；有的話「選中」篩選一開始就打開 */
   picked: string[]
 }>()
@@ -19,9 +21,7 @@ const emit = defineEmits<{
 }>()
 
 const query = ref('')
-const selectedIdx = ref(0)
 const selectedNs = ref<string | null>(null)
-const popupNsList = computed(() => selectedNs.value ? [selectedNs.value] : undefined)
 
 const { dbReady, suggestions } = useTagSuggestions({
   query: () => query.value,
@@ -44,27 +44,14 @@ const pickedEntries = computed(() => {
     .map(entryForTag)
     .filter((entry) => !q || entry.fullTag.toLowerCase().includes(q) || entry.nameLow.includes(q) || entry.localNameLow.includes(q))
 })
-const candidates = computed(() => pickedMode.value ? pickedEntries.value : suggestions.value)
+const candidates = computed(() => groupForWall(pickedMode.value ? pickedEntries.value : suggestions.value))
 
-watch(candidates, () => { selectedIdx.value = 0 })
+// 上下鍵只移游標，按 Enter 才換編輯對象：編輯區可能有還沒送出的草稿
+const { selectedIdx, onKeydown } = useTagWallCursor({ entries: candidates, query, inspect: () => {}, pick })
 
 function pick(entry: TagEntry): void {
+  selectedIdx.value = candidates.value.indexOf(entry)
   emit('pick', entry)
-}
-
-function onSearchKeydown(event: KeyboardEvent): void {
-  if (event.key === 'ArrowDown') {
-    event.preventDefault()
-    if (selectedIdx.value < candidates.value.length - 1) selectedIdx.value++
-  } else if (event.key === 'ArrowUp') {
-    event.preventDefault()
-    if (selectedIdx.value > 0) selectedIdx.value--
-  } else if (event.key === 'Enter') {
-    const entry = candidates.value[selectedIdx.value]
-    if (!entry) return
-    event.preventDefault()
-    pick(entry)
-  }
 }
 </script>
 
@@ -89,19 +76,18 @@ function onSearchKeydown(event: KeyboardEvent): void {
             :disabled="!dbReady"
             autocomplete="off"
             spellcheck="false"
-            @keydown="onSearchKeydown"
+            @keydown="onKeydown"
           >
         </div>
 
-        <SuggestionList
+        <TagWall
           v-if="candidates.length"
           class="eqt-tag-catalog__results"
           :suggestions="candidates"
           :selected-idx="selectedIdx"
-          :ns-list="pickedMode ? undefined : popupNsList"
           :style-of="styleOf"
-          @update:selected-idx="selectedIdx = $event"
-          @pick="pick"
+          single
+          @select="pick"
         />
         <p v-else-if="dbReady" class="eqt-tag-catalog__empty">{{ t('tagConfig.noResult') }}</p>
       </div>

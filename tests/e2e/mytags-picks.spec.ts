@@ -56,7 +56,7 @@ test('帶 eqt_hash 開 My Tags 時「選中」篩選預設打開，既有與新�
   const picked = page.locator('.eqt-tag-catalog .eqt-namespace-filter__button').first()
   await expect(picked).toHaveText('選中 2')
   await expect(picked).toHaveClass(/--active/)
-  const results = page.locator('.eqt-tag-catalog__results .eqt-popup__suggestion')
+  const results = page.locator('.eqt-tag-catalog__results [data-tag]')
   await expect(results).toHaveCount(2)
 
   const create = page.locator('.eqt-tag-draft__create')

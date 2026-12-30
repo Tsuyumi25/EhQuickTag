@@ -28,6 +28,8 @@ const props = defineProps<{
   showRaw?: boolean
   /** 給了就是把標籤拖出去用，不接點選與刷選；拖出去的是 convert 做出來的新東西，牆本身不變 */
   dragSource?: { type: string, convert: (entry: TagEntry) => object }
+  /** 單選：只認左鍵，點或刷到哪顆就 select 哪顆 */
+  single?: boolean
 }>()
 const emit = defineEmits<{
   select: [entry: TagEntry, mode: Selection]
@@ -93,7 +95,9 @@ function measureChars(chars: Iterable<string>, wall: HTMLElement): void {
     return { char, span }
   })
   wall.append(ruler)
-  for (const { char, span } of samples) charWidths.set(char, span.getBoundingClientRect().width / REPEAT)
+  // getBoundingClientRect 量到的是乘過祖先 CSS zoom 的寬度，牆的寬度不是；/mytags 的面板可以縮放
+  const zoom = wall.currentCSSZoom || 1
+  for (const { char, span } of samples) charWidths.set(char, span.getBoundingClientRect().width / zoom / REPEAT)
   ruler.remove()
 }
 
@@ -196,6 +200,7 @@ const { onAreaMouseDown, held } = useDragSelect({
     const entry = entryOf(fullTag)
     if (entry) emit('inspect', entry)
   },
+  single: () => props.single,
 })
 
 function onMousedown(e: MouseEvent): void {
