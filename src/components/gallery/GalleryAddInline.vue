@@ -1,14 +1,18 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
 import { useEventListener } from '@vueuse/core'
 import { useEqtToast } from '@/composables/useEqtToast'
 import { loadTagDb, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { t } from '@/composables/useI18n'
-import SuggestionList from '@/components/SuggestionList.vue'
+import { useTagWallCursor } from '@/composables/useTagWallCursor'
+import { useMyTagsColors } from '@/composables/useMyTagsColors'
+import TagWall from '@/components/search/TagWall.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
 import { TagState } from '@/types'
 import { STATE_OF_PICK } from '@/services/search/tagState'
+import { groupForWall } from '@/services/search/tagWallLayout'
+import type { MyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { pickOf, type Selection } from '@/services/tagPick'
 import { useGalleryLayout } from '@/composables/useGalleryLayout'
 
@@ -20,22 +24,20 @@ const props = defineProps<{
   // gallery taglist 的 selection（key = nsRaw，跟 entry.fullTag 同格式）；四種狀態照實顯示，
   // 按法跟刷選的 cohort 都靠這個認出「是哪顆鍵開的」
   selection: ReadonlyMap<string, Selection>
+  palette: MyTagsPalette | null
 }>()
 
 const emit = defineEmits<{
   // mode：按下的鍵在設定裡的動作（Enter 算 +1）。落點規則跟 taglist 上點同一顆 chip 一樣
   pick: [entry: TagEntry, mode: Selection]
+  inspect: [entry: TagEntry]
   close: []
 }>()
 
 const query = ref('')
 const inputEl = ref<HTMLInputElement | null>(null)
-const panelEl = ref<HTMLElement | null>(null)
-const selectedIdx = ref(0)
 
 const selectedNs = ref<string | null>(null)
-const popupNsList = computed(() => selectedNs.value ? [selectedNs.value] : undefined)
-
 
 const layout = useGalleryLayout()
 const panelRect = ref({ left: 0, top: 0, width: 0, height: 0 })
@@ -53,13 +55,20 @@ useEventListener(document, 'keydown', (e: KeyboardEvent) => {
   if (e.key === 'Escape') emit('close')
 })
 
-const { dbReady, suggestions } = useTagSuggestions({
+const { dbReady, suggestions: found } = useTagSuggestions({
   query: () => query.value,
   namespaces: () => selectedNs.value ? [selectedNs.value] : undefined,
   emptyFallback: () => getFallbackEntries({ namespaces: selectedNs.value ? [selectedNs.value] : undefined }),
 })
 
-watch(suggestions, () => { selectedIdx.value = 0 })
+const suggestions = computed(() => groupForWall(found.value))
+
+const { selectedIdx, onKeydown } = useTagWallCursor({
+  entries: suggestions,
+  query,
+  inspect: entry => emit('inspect', entry),
+  pick: entry => emit('pick', entry, 'positive'),
+})
 
 // 開啟時藏掉底下的 #gd1 / #gd3（保留 layout 空間給 panel rect 量測），關閉時還原
 const BODY_OPEN_CLASS = 'eqt-gallery-add-inline-open'
@@ -84,29 +93,16 @@ function entryStateOf(entry: TagEntry): TagState {
   return STATE_OF_PICK[pickOf(props.selection.get(entry.fullTag))]
 }
 
-function onPick(entry: TagEntry, mode: Selection): void {
-  emit('pick', entry, mode)
-}
-
-function onKeydown(e: KeyboardEvent): void {
-  if (e.key === 'ArrowDown') {
-    e.preventDefault()
-    if (selectedIdx.value < suggestions.value.length - 1) selectedIdx.value++
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault()
-    if (selectedIdx.value > 0) selectedIdx.value--
-  } else if (e.key === 'Enter') {
-    e.preventDefault()
-    const entry = suggestions.value[selectedIdx.value]
-    if (entry) onPick(entry, 'positive')
-  }
+const chipStyle = useMyTagsColors()
+function styleOf(entry: TagEntry) {
+  const colors = props.palette?.[entry.fullTag]
+  return colors ? chipStyle(colors) : undefined
 }
 </script>
 
 <template>
   <Teleport :to="layout.addTarget">
     <div
-      ref="panelEl"
       class="eqt-gallery-add-inline"
       :style="{
         left: panelRect.left + 'px',
@@ -137,15 +133,15 @@ function onKeydown(e: KeyboardEvent): void {
           >×</button>
         </div>
 
-        <SuggestionList
+        <TagWall
           v-if="suggestions.length"
-          class="eqt-gallery-add-inline__list"
+          class="eqt-gallery-add-inline__wall"
           :suggestions="suggestions"
           :selected-idx="selectedIdx"
           :state-of="entryStateOf"
-          :ns-list="popupNsList"
-          @update:selected-idx="selectedIdx = $event"
-          @select="onPick"
+          :style-of="styleOf"
+          @select="(entry, mode) => emit('pick', entry, mode)"
+          @inspect="emit('inspect', $event)"
         />
         <div v-else-if="dbReady" class="eqt-gallery-add-inline__empty">
           {{ t('tagConfig.noResult') }}
@@ -234,11 +230,11 @@ body.eqt-gallery-add-inline-open {
     &:hover { opacity: 1; }
   }
 
-  &__list {
-    flex: auto;
+  &__wall {
+    flex: 1;
     min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+    font-family: var(--eqt-font-family, inherit);
+    font-weight: var(--eqt-font-weight, inherit);
   }
 
   &__empty {

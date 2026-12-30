@@ -12,7 +12,7 @@ import { ref, shallowRef, computed, watch, onMounted, onBeforeUnmount, inject } 
 import { GM } from '$'
 import { serializeEntry } from '@/services/search/searchSyntax'
 import { findEntryByNsTag, DEFAULT_NS_ORDER, tagDbVersion } from '@/services/tags/tagDb'
-import { galleryDblClickLeft, galleryDblClickRight, galleryDblClickLeftNewTabActive, galleryDblClickRightNewTabActive, type GalleryDblClickAction } from '@/services/store'
+import { galleryDblClickLeft, galleryDblClickRight, galleryDblClickLeftNewTabActive, galleryDblClickRightNewTabActive, galleryMyTagsColorsEnabled, type GalleryDblClickAction } from '@/services/store'
 import { mouseLabelOf } from '@/utils/mouseLabels'
 import { loadMyTagsPalette, type MyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { useMyTagsPickLink } from '@/composables/useMyTagsPickLink'
@@ -716,7 +716,9 @@ watch(selection, () => {
   <GalleryAddInline
     v-if="showAddPopup"
     :selection="selection"
+    :palette="galleryMyTagsColorsEnabled ? myTagsPalette : null"
     @pick="onPickFromAdd"
+    @inspect="setPanelTag({ ns: $event.ns, raw: $event.raw, nsRaw: $event.fullTag })"
     @close="showAddPopup = false"
   />
   <GalleryIntroPanel />

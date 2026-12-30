@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, computed } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { X } from '@lucide/vue'
 import { loadTagDb, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
-import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, type DblClickAction } from '@/services/store'
+import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, searchPanelShowRaw, type DblClickAction } from '@/services/store'
 import { openGlance } from '@/services/appOverlays'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 import { usePageSearch } from '@/composables/usePageSearch'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
+import { useTagWallCursor } from '@/composables/useTagWallCursor'
 import { usePopupBehavior } from '@/composables/usePopupBehavior'
 import { createRightDoubleClick } from '@/utils/rightDoubleClick'
 import { serializeEntry } from '@/services/search/searchSyntax'
@@ -48,8 +49,6 @@ const emit = defineEmits<{
 const query = ref('')
 const inputEl = ref<HTMLInputElement | null>(null)
 const popupEl = ref<HTMLElement | null>(null)
-// 鍵盤游標，按過上下鍵才有；-1 是沒有
-const selectedIdx = ref(-1)
 
 // 篩選按鈕：單選 + 可清除。null = 不篩選（預設，顯示全部 namespace 的 nh 熱榜）；
 // 點一個 ns = 只看該 ns；點同一個 = 取消回 null
@@ -86,8 +85,6 @@ const onlyColored = ref(false)
 const coloredEntries = useMyTagsEntries(() => query.value, () => selectedNs.value)
 
 const suggestions = computed(() => groupForWall(onlyColored.value ? coloredEntries.value : found.value))
-
-watch(suggestions, () => { selectedIdx.value = -1 })
 
 onMounted(async () => {
   await loadTagDb()
@@ -163,28 +160,13 @@ function onBgContextMenu(e: MouseEvent): void {
   if (isRightDoubleClick(e)) execBgDblClick(action, dblClickRightNewTabActive.value)
 }
 
-function moveTo(index: number): void {
-  selectedIdx.value = index
-  inspectEntry(suggestions.value[index])
-}
-
-// Escape 走 usePopupBehavior 統一處理；這裡只 handle 清單導覽 + Enter 沿用左鍵語意
-function onKeydown(e: KeyboardEvent): void {
-  if (e.key === 'ArrowDown') {
-    e.preventDefault()
-    if (selectedIdx.value < suggestions.value.length - 1) moveTo(selectedIdx.value + 1)
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault()
-    if (selectedIdx.value > 0) moveTo(selectedIdx.value - 1)
-  } else if (e.key === 'Enter') {
-    e.preventDefault()
-    // 沒用上下鍵挑過，打了字就取最相關的第一顆；什麼都沒打時畫面上看不出會選到誰，不動作
-    const entry = suggestions.value[selectedIdx.value] ?? (query.value.trim() ? suggestions.value[0] : undefined)
-    if (!entry) return
-    pressEntry(entry, 'positive')
-    inspectEntry(entry)
-  }
-}
+// Escape 走 usePopupBehavior 統一處理
+const { selectedIdx, onKeydown } = useTagWallCursor({
+  entries: suggestions,
+  query,
+  inspect: inspectEntry,
+  pick: entry => pressEntry(entry, 'positive'),
+})
 </script>
 
 <template>
@@ -228,6 +210,7 @@ function onKeydown(e: KeyboardEvent): void {
         :selected-idx="selectedIdx"
         :state-of="entryStateOf"
         :style-of="styleOf"
+        :show-raw="searchPanelShowRaw"
         @select="pressEntry"
         @inspect="inspectEntry"
       />

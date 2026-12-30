@@ -7,22 +7,10 @@ import { DEFAULT_NS_ORDER, type TagEntry } from '@/services/tags/tagDb'
 import { locale, t } from '@/composables/useI18n'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { useTextMeasure } from '@/composables/useTextMeasure'
-import { useDragSelect } from '@/composables/useDragSelect'
-import type { ChipRef } from '@/services/gallery/dragSelectMachine'
-import { PICK_OF_STATE } from '@/services/search/tagState'
-import type { Selection } from '@/services/tagPick'
-import { TagState } from '@/types'
 
 const props = defineProps<{
   suggestions: TagEntry[]
   selectedIdx: number
-  // 可選 state lookup function：給了就是 toggle 模式，項目照 state 上色（include/or/exclude），
-  // 滑鼠走跟 tagging list 同一台拖曳狀態機、emit select。TagAutocomplete 這類 dropdown 不傳，只 emit pick。
-  //
-  // 為什麼是 function 而不是 Map：caller 端要避免「對全部 suggestions iterate
-  // 一遍預算 Map」的 O(N) 開銷——function 形式只對 v-for 實際 render 出來的
-  // visible items（虛擬滾動切片後 ~20 個）call，跟著虛擬化一起省成本
-  stateOf?: (entry: TagEntry) => TagState
   styleOf?: (entry: TagEntry) => CSSProperties | undefined
   // 可選：限制 ns 欄寬 measure 的 ns 集合。caller 知道篩選態（例如選了
   // 某個分類）時傳入單一 ns 可省 measure 次數；不傳時用 DEFAULT_NS_ORDER
@@ -34,50 +22,12 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'update:selectedIdx': [value: number]
-  // dropdown 模式：左鍵選中此 entry
   pick: [entry: TagEntry]
-  // toggle 模式：按下的鍵在設定裡的動作，點一下或刷過都算
-  select: [entry: TagEntry, mode: Selection]
 }>()
-
-// state → class 對照表：Off 不列（Off 視同無 state、不上色），所以用 Partial
-// 而非 Record——比舊版「Off 條目掛在 map 上但 stateClassOf 短路掉」乾淨
-const STATE_CLASS: Partial<Record<TagState, string>> = {
-  [TagState.Include]: 'eqt-popup__suggestion--include',
-  [TagState.Or]:      'eqt-popup__suggestion--or',
-  [TagState.Exclude]: 'eqt-popup__suggestion--exclude',
-}
-
-function stateClassOf(entry: TagEntry): string | undefined {
-  if (!props.stateOf) return undefined
-  return STATE_CLASS[props.stateOf(entry)]
-}
 
 // 右鍵 mousedown 在某些平台也會 fire，只接左鍵
 function onItemMousedown(entry: TagEntry, e: MouseEvent): void {
-  if (!props.stateOf && e.button === 0) emit('pick', entry)
-}
-
-function chipAt(x: number, y: number): ChipRef | null {
-  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-index]')
-  const entry = el && rowsEl.value?.contains(el) ? props.suggestions[Number(el.dataset.index)] : undefined
-  return entry && props.stateOf ? { id: entry.fullTag, state: PICK_OF_STATE[props.stateOf(entry)] } : null
-}
-
-function entryOf(fullTag: string): TagEntry | undefined {
-  return props.suggestions.find(e => e.fullTag === fullTag)
-}
-
-const { onAreaMouseDown } = useDragSelect({
-  chipAt,
-  applySelection: (fullTag, mode) => {
-    const entry = entryOf(fullTag)
-    if (entry) emit('select', entry, mode)
-  },
-})
-
-function onRowsMousedown(e: MouseEvent): void {
-  if (props.stateOf) onAreaMouseDown(e)
+  if (e.button === 0) emit('pick', entry)
 }
 
 // 列高隨內容變（長名稱把 fullTag 擠到第二行），實際高度在 render 後量；
@@ -238,7 +188,7 @@ const { translatedName } = useDisplayConfig()
       :type="dragSource?.type ?? 'eqt-suggestions'" pull="clone" :put="false" :sort="false"
       :convert="dragSource && ((row) => dragSource!.convert(row.data))"
       :disabled="!dragSource"
-      class="eqt-suggestion-list__rows" :style="wrapperStyle" @mousedown="onRowsMousedown"
+      class="eqt-suggestion-list__rows" :style="wrapperStyle"
     >
       <div
         v-for="{ id, item: { data: entry, index: si, style } } in view"
@@ -248,10 +198,7 @@ const { translatedName } = useDisplayConfig()
         :data-tag="entry.fullTag"
         class="eqt-popup__suggestion"
         :style="style"
-        :class="[
-          { 'eqt-popup__suggestion--active': si === selectedIdx, 'eqt-popup__suggestion--styled': !!style },
-          stateClassOf(entry),
-        ]"
+        :class="{ 'eqt-popup__suggestion--active': si === selectedIdx, 'eqt-popup__suggestion--styled': !!style }"
         @mousedown.prevent="onItemMousedown(entry, $event)"
         @contextmenu.prevent
         @mouseenter="onItemMouseenter(si)"

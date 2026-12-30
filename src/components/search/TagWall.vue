@@ -7,7 +7,7 @@ import { t } from '@/composables/useI18n'
 import { TERM_STATE_CLASS } from '@/components/search/SearchTermRows.vue'
 import { PICK_OF_STATE } from '@/services/search/tagState'
 import { layoutWall, rowIndexAt, type WallRow } from '@/services/search/tagWallLayout'
-import { searchPanelShowRaw, tagBarZoom } from '@/services/store'
+import { tagBarZoom } from '@/services/store'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import type { Selection } from '@/services/tagPick'
 import type { TagEntry } from '@/services/tags/tagDb'
@@ -22,6 +22,8 @@ const props = defineProps<{
   stateOf: (entry: TagEntry) => TagState
   /** My Tags 的配色；沒有的標籤照一般配色 */
   styleOf: (entry: TagEntry) => { color: string, background: string, borderColor: string } | undefined
+  /** 顯示英文原文；預設照標籤語言顯示譯名 */
+  showRaw?: boolean
 }>()
 const emit = defineEmits<{
   select: [entry: TagEntry, mode: Selection]
@@ -43,7 +45,7 @@ const OVERSCAN = 4
 const { tagNameLang, translatedName } = useDisplayConfig()
 
 function nameOf(entry: TagEntry): string {
-  return (searchPanelShowRaw.value ? null : translatedName(entry)) ?? entry.raw
+  return (props.showRaw ? null : translatedName(entry)) ?? entry.raw
 }
 
 // 選中時底色讓給狀態色，My Tags 的顏色留在框線與右上角
@@ -104,7 +106,7 @@ function textWidth(text: string): number {
 const rows = computed<WallRow[]>(() => {
   if (!wallEl.value || !width.value) return []
   const list = props.suggestions
-  const lang = searchPanelShowRaw.value ? null : tagNameLang.value
+  const lang = props.showRaw ? null : tagNameLang.value
   // 簡轉繁是逐字一對一，寬度不變，量原文就好，不必先把四萬多個名字都轉一遍
   const names = list.map(entry => (lang === 'zh' ? entry.name : lang === 'local' ? entry.localName : null) || entry.raw)
   measureMissing(names, wallEl.value)

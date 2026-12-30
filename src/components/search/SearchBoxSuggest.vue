@@ -15,6 +15,7 @@ import { pressTerm, termState } from '@/services/search/searchSession'
 import { groupForWall } from '@/services/search/tagWallLayout'
 import { completionSpans, type CompletionSpan } from '@/services/search/tagCompletion'
 import { searchSuggestOpen as open } from '@/services/appOverlays'
+import { searchPanelShowRaw } from '@/services/store'
 import type { Selection } from '@/services/tagPick'
 import { getFallbackEntries, searchTags, tagDbLoaded, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
 import { mouseLabelOf } from '@/utils/mouseLabels'
@@ -246,7 +247,7 @@ const { floatingStyles } = useFloating(shallowRef(reference), popupEl, {
         <TagWall
           v-if="entries.length"
           class="eqt-search-suggest__wall"
-          :suggestions="entries" :selected-idx="selected" :state-of="stateOf" :style-of="styleOf"
+          :suggestions="entries" :selected-idx="selected" :state-of="stateOf" :style-of="styleOf" :show-raw="searchPanelShowRaw"
           @select="pick" @inspect="explain"
         />
         <div v-else class="eqt-search-suggest__wall eqt-search-popup__empty" @mousedown.prevent>{{ t('tagConfig.noResult') }}</div>
