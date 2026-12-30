@@ -4,6 +4,7 @@ import { onClickOutside, useEventListener } from '@vueuse/core'
 import { useFloating, autoUpdate, flip, shift, offset, type Placement, type ReferenceElement } from '@floating-ui/vue'
 import { POPUP_IGNORE_KEY, type PopupIgnoreRegister } from '@/composables/usePopupBehavior'
 import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
+import { isPinned, useContainWheel } from '@/composables/usePinnedLayer'
 
 const props = defineProps<{
   open: boolean
@@ -47,6 +48,10 @@ const anchor = computed<ReferenceElement | null>(() => {
   }
 })
 
+// 同 AnchoredPopover：觸發鈕釘在畫面上時，選單也釘著、滾輪不往背後傳
+const pinned = computed(() => props.open && isPinned(props.anchorEl))
+useContainWheel(menuEl, () => pinned.value)
+
 // flip / shift 是開啟那一刻的碰撞閃避，不該在捲動時繼續作用：錨點捲向視窗
 // 邊緣時 shift 會把選單一路往回推，選單於是卡在邊緣、看起來黏住畫面。
 // 捲動觸發重算的有兩條路，兩條都要關——ancestorScroll 聽捲動事件，
@@ -54,6 +59,7 @@ const anchor = computed<ReferenceElement | null>(() => {
 // 選單自身尺寸變化（drill-down 換頁）不受影響，那時重新閃避才是對的。
 const { floatingStyles } = useFloating(anchor, menuEl, {
   placement: () => props.placement ?? 'bottom-start',
+  strategy: () => pinned.value ? 'fixed' : 'absolute',
   middleware: [offset(2), flip(), shift({ padding: 8 })],
   whileElementsMounted: (reference, floating, update) =>
     autoUpdate(reference, floating, update, { ancestorScroll: false, layoutShift: false }),

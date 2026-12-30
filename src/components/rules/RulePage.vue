@@ -13,6 +13,7 @@ import RuleMaterialPanel from './RuleMaterialPanel.vue'
 import { useGalleryRuleStore } from '@/composables/useGalleryRuleStore'
 import { t } from '@/composables/useI18n'
 import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
+import { useContainWheel } from '@/composables/usePinnedLayer'
 import { createRule, duplicateRule, MAX_GROUP_DEPTH } from '@/services/listing/galleryRules'
 import {
   openSettings, requestedRuleId, ruleConditionSource, rulesCollapsed, showSettings,
@@ -95,6 +96,8 @@ const TABBABLE = 'a[href], button:not(:disabled), input:not(:disabled), select:n
 // 預覽、返回與關閉放在列表的 dock 上（ListingRules），dock 也算規則頁的一部分
 const DOCK = '.eqt-listing-rules__floating'
 const root = ref<HTMLElement | null>(null)
+// 四周露出的搜尋頁可以捲，但滾輪落在規則頁上時不能捲到後面去
+useContainWheel(root)
 const helpOpen = ref(false)
 const helpAnchor = ref<HTMLElement | null>(null)
 const HELP_USAGE = ['helpDrag', 'helpToggle', 'helpNest'] as const

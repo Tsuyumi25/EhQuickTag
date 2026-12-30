@@ -28,9 +28,6 @@
   grid-template-rows: auto minmax(0, 1fr);
   gap: calc(var(--eqt-rule-page-gap) * 3);
   overflow: hidden;
-  // 背景搜尋頁可以捲動，但滾輪落在規則頁上時不能捲到後面去；
-  // 欄內的清單與編輯區各自 contain，這裡擋的是標題列這些本身不能捲的地方
-  overscroll-behavior: contain;
   padding: calc(var(--eqt-rule-page-gap) * 2.5) calc(var(--eqt-rule-page-gap) * 3);
   border: var(--eqt-border-width) solid var(--eqt-border);
   border-radius: var(--eqt-radius-lg);

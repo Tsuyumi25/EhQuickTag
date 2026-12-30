@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { ref, inject, watch, toRef } from 'vue'
+import { computed, ref, inject, watch, toRef } from 'vue'
 import { onClickOutside } from '@vueuse/core'
 import { useFloating, autoUpdate, flip, shift, offset, type Placement } from '@floating-ui/vue'
 import { POPUP_IGNORE_KEY, type PopupIgnoreRegister } from '@/composables/usePopupBehavior'
 import { TOAST_ROOT_ID } from '@/composables/useEqtToast'
+import { isPinned, useContainWheel } from '@/composables/usePinnedLayer'
 
 // 共用 floating popover 殼：
 //   - Teleport 到 body（避開 parent overflow / stacking context）
@@ -29,11 +30,16 @@ const popupEl = ref<HTMLElement | null>(null)
 // 把 prop 包成 ref——useFloating / onClickOutside 都要 MaybeRef，不吃 plain getter
 const anchorRef = toRef(props, 'anchor')
 
+// 觸發鈕釘在畫面上時浮層也要釘著：照整頁座標擺的話，背後的頁面一捲就先跟著跑、下一格才被拉回來
+const pinned = computed(() => props.open && isPinned(props.anchor))
+useContainWheel(popupEl, () => pinned.value)
+
 const { floatingStyles } = useFloating(
   anchorRef,
   popupEl,
   {
     placement: () => props.placement,
+    strategy: () => pinned.value ? 'fixed' : 'absolute',
     middleware: [offset(4), flip(), shift({ padding: 8 })],
     whileElementsMounted: autoUpdate,
   },

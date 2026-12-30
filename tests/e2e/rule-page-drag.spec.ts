@@ -203,3 +203,29 @@ test('拖曳經過的群組，放開後裡面的群組照樣刪得掉', async ({
   await inner.locator(':scope > .eqt-rule-page__group-head .eqt-rule-page__chip-remove').click()
   await expect(inner).toHaveCount(0)
 })
+
+test('在說明、規則選單與標題列上滾動，背後的列表不動；列表捲動時說明停在原位', async ({ page }) => {
+  await openRulePage(page)
+  await page.evaluate(() => { document.body.style.minHeight = '6000px'; window.scrollTo(0, 200) })
+  const wheelOver = async (selector: string) => {
+    await page.locator(selector).first().hover()
+    for (let i = 0; i < 4; i++) await page.mouse.wheel(0, 120)
+    await page.waitForTimeout(200)
+    expect(await page.evaluate(() => scrollY), selector).toBe(200)
+  }
+  const help = page.locator('.eqt-rule-page').getByRole('button', { name: '說明', exact: true }).first()
+  await help.click()
+  await wheelOver('#eqt-rule-page-help')
+  // 捲動的當下就量：等下一格才補位置，看起來就是抽搐
+  expect(await page.evaluate(() => {
+    const panel = document.querySelector('#eqt-rule-page-help')!
+    const before = panel.getBoundingClientRect().top
+    window.scrollBy(0, 300)
+    return panel.getBoundingClientRect().top - before
+  })).toBe(0)
+  await page.evaluate(() => window.scrollTo(0, 200))
+  await help.click()
+  await wheelOver('.eqt-rule-page__header')
+  await page.locator('.eqt-rule-page__list-menu').first().click()
+  await wheelOver('.eqt-context-menu')
+})
