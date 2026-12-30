@@ -47,4 +47,9 @@ test('標籤數量比標籤庫晚到，瀏覽標籤的同一類裡照樣改回�
   await expect.poll(females).toContain('female:yuri')
   releaseCounts()
   await expect.poll(async () => (await females()).slice(0, 2)).toEqual(['female:negative-sample', 'female:yuri'])
+
+  // 數量最多的在 language，分類的先後照樣是固定的
+  const namespaces = [...new Set((await tagsIn(page, '.eqt-tag-wall')).map(tag => tag!.split(':')[0]))]
+  expect(namespaces.indexOf('female')).toBe(0)
+  expect(namespaces.indexOf('other')).toBeLessThan(namespaces.indexOf('language'))
 })

@@ -330,7 +330,7 @@ interface RankedEntry {
 }
 
 /**
- * 共用 tie-breaker：searchTags（matchTier 等同後）跟 fallback 清單（沒 query）
+ * 共用 tie-breaker：searchTags（matchTier 等同後）跟 fallback 清單（同一個 ns 裡）
  * 都用同一條 weight-first → ns tier → length 的鏈，避免兩處 sort 邏輯 drift。
  */
 type WeightRankable = { entry: TagEntry; weight: number; nsTier: number }
@@ -362,7 +362,7 @@ export function searchTags(query: string, opts: SearchOptions = {}): TagEntry[] 
   // strip leading quote (EH exact-match syntax)
   if (q.startsWith('"')) q = q.slice(1)
 
-  // query 化簡後變空——委派給 getFallbackEntries 走完整 nh+nsTier+length 排序鏈，
+  // query 化簡後變空——委派給 getFallbackEntries 走完整的排序鏈，
   // 不要回 raw pool 失去排序
   if (!q) {
     return getFallbackEntries({ namespaces })
@@ -409,11 +409,9 @@ export function searchTags(query: string, opts: SearchOptions = {}): TagEntry[] 
 /**
  * 給 SearchPopup 當「空查詢預設清單」的 ranked entries。
  *
- * 回傳**所有** entries（受 namespaces filter），用 tag-count 當 tie-breaker
- * 把熱門的拉到前面、其他附在後。每個 db entry 都查得到 count（tag-count 是 EH 全集），
- * 所以排序覆蓋 100%。
+ * 回傳**所有** entries（受 namespaces filter），照固定的 ns 順序一類一類排，同一類裡
+ * 熱門的在前。沒打字是在瀏覽，分類的位置要固定才找得到；跨分類比數量是有 query 時的事。
  *
- * 排序鏈跟 searchTags 共用 `compareWeightFallback`，weight 的相對重要性一處決定。
  * 結果按 namespaces 組合 memoize；標籤庫或數量換新時整個 Map clear。
  *
  * 數量可能比標籤庫晚到，那之前排出來的只有 ns 加字數。在 computed／watch 裡呼叫，數量到了才會重排；
@@ -448,7 +446,7 @@ export function getFallbackEntries(opts: FallbackEntriesOptions = {}): TagEntry[
       nsTier,
     })
   }
-  ranked.sort(compareWeightFallback)
+  ranked.sort((a, b) => (a.nsTier - b.nsTier) || compareWeightFallback(a, b))
   const result = ranked.map(r => r.entry)
   _fallbackCache.set(cacheKey, result)
   return result
