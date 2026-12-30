@@ -65,9 +65,12 @@ watch(popupEl, (el) => {
 </template>
 
 <style lang="scss">
-// floating-ui 把 position / top / left 用 inline :style 寫進來，class 只負責
-// z-index——讓所有 anchored popover 統一站在同一 stacking level
+// floating-ui 把 position / top / left 用 inline :style 寫進來，class 負責 z-index
+// ——讓所有 anchored popover 統一站在同一 stacking level——以及字型與字重：
+// 掛在 body 底下，繼承不到 mount 點的
 .eqt-anchored-popover {
   z-index: var(--eqt-z-popover);
+  font-family: var(--eqt-font-family, inherit);
+  font-weight: var(--eqt-font-weight, inherit);
 }
 </style>

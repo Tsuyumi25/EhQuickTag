@@ -120,6 +120,17 @@ test('上下鍵選到就顯示說明，Enter 帶入；沒選就照常送出搜�
   await sent
 })
 
+test('標籤與說明照設定的字型與字重顯示', async ({ page }) => {
+  await page.addInitScript((settings) => {
+    localStorage.setItem('eqt-test:eqt_settings', JSON.stringify(settings))
+  }, JSON.stringify({ fontFamily: 'serif', fontWeight: '600' }))
+  await injectUserscript(page)
+  await page.locator('input[name="f_search"]').pressSequentially('yu')
+  await expect(chip(page, 'female:yuri')).toHaveCSS('font-weight', '600')
+  await expect(chip(page, 'female:yuri')).toHaveCSS('font-family', 'serif')
+  await expect(suggest(page).locator('.eqt-search-suggest__intro')).toHaveCSS('font-weight', '600')
+})
+
 test('打完一個字就收起；設定關掉之後不再出現', async ({ page }) => {
   await injectUserscript(page)
   const input = page.locator('input[name="f_search"]')
