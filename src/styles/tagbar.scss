@@ -149,6 +149,15 @@
     border-radius: var(--eqt-radius-md);
     background: var(--eqt-bg);
     box-shadow: var(--eqt-shadow-popover);
+
+    // 說明框比圖示高，置中會超出浮層頂端，超出去的那一截會被壓暗；改成跟圖示齊頂往下長
+    .eqt-tag-bar__info-text {
+      top: 0;
+      transform: none;
+
+      &::before,
+      &::after { top: calc(var(--eqt-row-h) / 2); }
+    }
   }
 
   // 佔右邊那條 controls 欄的最上面，跟左邊的說明圖示同一排

@@ -1,4 +1,4 @@
-import { nextTick, ref, type InjectionKey } from 'vue'
+import { nextTick, ref, shallowRef, type InjectionKey } from 'vue'
 import { conditionsFromTerms, type MaterialCondition } from '@/services/listing/galleryRules'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 
@@ -46,6 +46,11 @@ export async function openEvrSettings(): Promise<void> {
 export function openSearchPopup(): void {
   showSearchPopup.value = true
 }
+
+/** 點搜尋框時冒出來的標籤列浮層；null 是收著 */
+export const tagBarPopup = shallowRef<HTMLElement | null>(null)
+/** 在搜尋框打字時跳出的標籤建議開著 */
+export const searchSuggestOpen = ref(false)
 
 /** 搜尋預覽框載入的網址；null 是關著 */
 export const glanceSrc = ref<string | null>(null)

@@ -13,7 +13,7 @@ import SearchControls from '@/components/search/SearchControls.vue'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 import type { Line, SpacerButton } from '@/types'
 import { dblClickLeft, dblClickRight, dblClickLeftNewTabActive, dblClickRightNewTabActive, tagBarDisplay, tagBarZoom, searchPanelDisplay, separatorLineTextAlign, searchPanelShowRaw, searchPanelTitleCase, type DblClickAction } from '@/services/store'
-import { openSettings, openSearchPopup, openGlance } from '@/services/appOverlays'
+import { openSettings, openSearchPopup, openGlance, tagBarPopup } from '@/services/appOverlays'
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { createRightDoubleClick } from '@/utils/rightDoubleClick'
 import { recordSubmitAndFlush } from '@/services/search/searchSession'
@@ -54,6 +54,10 @@ const editToggleEl = ref<HTMLButtonElement | null>(null)
 // 按鈕長在 zones 的 v-for 裡，字串 ref 會被收成陣列；同時只有一份
 function setEditToggleEl(el: unknown): void {
   editToggleEl.value = el as HTMLButtonElement | null
+}
+
+function setPopupEl(el: unknown): void {
+  tagBarPopup.value = el as HTMLElement | null
 }
 
 const { input } = useEhFormHost()!
@@ -200,6 +204,7 @@ const dragToolNames = computed(() => [
     <div
       v-for="zone in zones"
       :key="zone.popup ? 'popup' : 'inline'"
+      :ref="zone.popup ? setPopupEl : undefined"
       class="eqt-tag-bar__lines"
       :class="{ 'eqt-tag-bar__lines--popup': zone.popup, 'eqt-tag-bar__lines--popup-tags': zone.popup && zone.tags }"
       :style="zone.popup ? popupStyle : undefined"

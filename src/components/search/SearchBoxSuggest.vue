@@ -13,8 +13,12 @@ import { serializeEntry } from '@/services/search/searchSyntax'
 import { pressTerm, termState } from '@/services/search/searchSession'
 import { groupForWall } from '@/services/search/tagWallLayout'
 import { completionSpans, type CompletionSpan } from '@/services/search/tagCompletion'
+import { searchSuggestOpen as open } from '@/services/appOverlays'
 import type { Selection } from '@/services/tagPick'
 import { getFallbackEntries, searchTags, tagDbLoaded, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
+
+/** 原生搜尋區，標籤列或搜尋面板接管搜尋列時才有：建議佔住標籤列浮層的那一塊 */
+const props = defineProps<{ searchArea?: HTMLElement }>()
 
 const LIMIT = 100
 const DEBOUNCE_MS = 60
@@ -35,8 +39,6 @@ function explain(entry: TagEntry): void {
 }
 
 const entries = shallowRef<TagEntry[]>([])
-/** 查過就開著，查不到也是；沒有新的字可查時留著上一次的結果 */
-const open = ref(false)
 /** 每顆標籤是用打的哪一段字查到的 */
 let spanOf = new Map<string, CompletionSpan>()
 /** 最近一次查的那段字，涵蓋最多字的範圍；用來確認它還在原位 */
@@ -45,6 +47,7 @@ let looked = { text: '', start: 0, end: 0 }
 let replaced = false
 const selected = ref(-1)
 
+// 查過就開著，查不到也是；沒有新的字可查時留著上一次的結果
 function show(list: TagEntry[], spans: Map<string, CompletionSpan>): void {
   entries.value = list
   open.value = true
@@ -187,19 +190,33 @@ const WALL_WIDTH = 576
 const INTRO_WIDTH = 300
 const EDGE = 8
 
-function popupWidth(inputWidth: number): number {
-  const pageWidth = document.documentElement.clientWidth
-  const wanted = Math.max(inputWidth, Math.min(inputWidth, WALL_WIDTH) + INTRO_WIDTH)
-  // 右邊差一點放不下就縮，左緣跟搜尋框對齊；縮太多才往左借
-  const roomToRight = pageWidth - input.getBoundingClientRect().left - EDGE
-  return Math.min(wanted, Math.max(roomToRight, Math.min(pageWidth - 2 * EDGE, WALL_WIDTH)))
+// 位置跟 tagbar.scss 的 __lines--popup 一樣
+const POPUP_OVERHANG = 8
+const POPUP_GAP = 4
+const reference = {
+  contextElement: input,
+  getBoundingClientRect(): DOMRect {
+    if (!props.searchArea) return input.getBoundingClientRect()
+    const area = props.searchArea.getBoundingClientRect()
+    const row = input.parentElement!.getBoundingClientRect()
+    return new DOMRect(area.left - POPUP_OVERHANG, row.top, area.width + 2 * POPUP_OVERHANG, row.height)
+  },
 }
 
-const { floatingStyles } = useFloating(shallowRef(input), popupEl, {
+function popupWidth(referenceWidth: number): number {
+  const pageWidth = document.documentElement.clientWidth
+  const wanted = props.searchArea ? referenceWidth : Math.max(referenceWidth, Math.min(referenceWidth, WALL_WIDTH) + INTRO_WIDTH)
+  // 右邊差一點放不下就縮，左緣不動；縮太多才往左借
+  const roomToRight = pageWidth - reference.getBoundingClientRect().left - EDGE
+  const widest = pageWidth - 2 * EDGE
+  return Math.min(wanted, widest, Math.max(roomToRight, WALL_WIDTH))
+}
+
+const { floatingStyles } = useFloating(shallowRef(reference), popupEl, {
   placement: 'bottom-start',
   open,
   middleware: [
-    offset(2),
+    offset(props.searchArea ? POPUP_GAP : 2),
     size({
       apply: ({ rects, elements }) => { elements.floating.style.width = `${popupWidth(rects.reference.width)}px` },
     }),
@@ -238,8 +255,9 @@ const { floatingStyles } = useFloating(shallowRef(input), popupEl, {
   display: flex;
   flex-wrap: wrap;
   overflow: hidden;
+  // 外框跟標籤列浮層一樣：打字時佔住同一塊，看起來是同一個框換內容
   border: var(--eqt-border-width) solid var(--eqt-border);
-  border-radius: var(--eqt-radius-sm);
+  border-radius: var(--eqt-radius-md);
   background: var(--eqt-bg);
   box-shadow: var(--eqt-shadow-popover);
   text-align: left;

@@ -9,6 +9,7 @@ import { useGalleryRuleStore } from '@/composables/useGalleryRuleStore'
 import SettingsPopup from '@/components/settings/SettingsPopup.vue'
 import SearchPopup from '@/components/search/SearchPopup.vue'
 import SearchBoxSuggest from '@/components/search/SearchBoxSuggest.vue'
+import SearchScrim from '@/components/search/SearchScrim.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import MpvGalleryOverlay from '@/components/reader/MpvGalleryOverlay.vue'
 import { useEhFormHost, useEhTagBarHost } from '@/composables/useEhFormHost'
@@ -86,7 +87,8 @@ onMounted(() => {
 
   <SearchGlance v-if="glanceSrc" :src="glanceSrc" @close="glanceSrc = null" />
 
-  <SearchBoxSuggest v-if="formHost && searchBoxSuggest" />
+  <SearchBoxSuggest v-if="formHost && searchBoxSuggest" :search-area="tagBarHost?.searchArea" />
+  <SearchScrim v-if="formHost" />
   <ConfirmDialog />
   <MpvGalleryOverlay v-if="mpvGallery" :gallery-url="mpvGallery" />
   <EqtToaster />
