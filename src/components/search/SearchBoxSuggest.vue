@@ -163,7 +163,7 @@ useEventListener(window, 'pointerdown', (event) => {
 
 // 別的腳本會把搜尋框撐到一千多 px。框夠寬時說明分走裡面的一塊，不夠寬才往右多長出來
 const WALL_WIDTH = 576
-const INTRO_WIDTH = 352
+const INTRO_WIDTH = 300
 const EDGE = 8
 
 function popupWidth(inputWidth: number): number {
@@ -206,13 +206,18 @@ const { floatingStyles } = useFloating(shallowRef(input), popupEl, {
 
 <style lang="scss">
 .eqt-search-suggest {
-  // EH 頁面的 rem 是 12 px，這裡用 px
-  --suggest-height: min(50vh, 400px);
+  // EH 頁面的 rem 是 12 px，這裡用 px。標籤庫裡的說明圖片多半是直的，高寬比中位數約 1.4；
+  // 這個高度配上說明的寬度，約四分之三的圖放得下整張
+  --suggest-height: min(70vh, 560px);
 
   container-type: inline-size;
+  box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  overflow: hidden;
+  border: var(--eqt-border-width) solid var(--eqt-border);
+  border-radius: var(--eqt-radius-sm);
+  box-shadow: var(--eqt-shadow-popover);
   text-align: left;
 }
 
@@ -220,9 +225,6 @@ const { floatingStyles } = useFloating(shallowRef(input), popupEl, {
 .eqt-search-suggest__intro {
   box-sizing: border-box;
   height: var(--suggest-height);
-  border: var(--eqt-border-width) solid var(--eqt-border);
-  border-radius: var(--eqt-radius-sm);
-  box-shadow: var(--eqt-shadow-popover);
 }
 
 // 底色從這個變數給：捲動時釘在頂端的分類名也用它，兩邊要一樣
@@ -230,19 +232,20 @@ const { floatingStyles } = useFloating(shallowRef(input), popupEl, {
   --wall-bg: var(--eqt-bg);
   flex: 1 1 0;
   min-width: 0;
+  border-radius: 0;
 }
 
 .eqt-search-suggest__intro {
   flex: none;
   display: flex;
   flex-direction: column;
-  width: clamp(220px, 38%, 352px);
+  width: clamp(220px, 38%, 300px);
+  border-left: var(--eqt-border-width) solid var(--eqt-border);
   background: var(--eqt-bg);
 
   > .eqt-intro-panel {
     flex: 1;
     min-height: 0;
-    border-radius: inherit;
   }
 
   .eqt-intro-panel__close-btn { display: none; }
@@ -250,11 +253,16 @@ const { floatingStyles } = useFloating(shallowRef(input), popupEl, {
 
 // 太窄就疊到下面
 @container (max-width: 480px) {
-  .eqt-search-suggest .eqt-search-suggest__wall { flex-basis: 100%; }
+  .eqt-search-suggest .eqt-search-suggest__wall {
+    flex-basis: 100%;
+    height: min(50vh, 400px);
+  }
 
   .eqt-search-suggest__intro {
     width: 100%;
     height: 25vh;
+    border-top: var(--eqt-border-width) solid var(--eqt-border);
+    border-left: none;
   }
 }
 </style>
