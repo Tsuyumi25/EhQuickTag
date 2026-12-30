@@ -35,15 +35,17 @@ function explain(entry: TagEntry): void {
 }
 
 const entries = shallowRef<TagEntry[]>([])
-const open = computed(() => entries.value.length > 0)
+/** 有字可查就開著，查不到也是；剛打完一個字、還沒打下一個時才收起 */
+const open = ref(false)
 /** 每顆標籤是用打的哪一段字查到的 */
 let spanOf = new Map<string, CompletionSpan>()
 /** 挑過第一顆之後，打的字已經換掉了，後面幾顆直接加進搜尋 */
 let replaced = false
 const selected = ref(-1)
 
-function show(list: TagEntry[], spans: Map<string, CompletionSpan>): void {
+function show(list: TagEntry[], spans: Map<string, CompletionSpan>, visible: boolean): void {
   entries.value = list
+  open.value = visible
   spanOf = spans
   replaced = false
   selected.value = -1
@@ -58,7 +60,7 @@ function cancelLookUp(): void {
 
 function close(): void {
   cancelLookUp()
-  show([], new Map())
+  show([], new Map(), false)
   intro.close()
 }
 onBeforeUnmount(close)
@@ -66,7 +68,8 @@ onBeforeUnmount(close)
 function lookUp(): void {
   const list: TagEntry[] = []
   const spans = new Map<string, CompletionSpan>()
-  for (const span of completionSpans(input.value, input.selectionStart ?? input.value.length)) {
+  const typed = completionSpans(input.value, input.selectionStart ?? input.value.length)
+  for (const span of typed) {
     const namespaces = span.ns ? [span.ns] : undefined
     const found = span.query.trim() ? searchTags(span.query, { namespaces }) : getFallbackEntries({ namespaces })
     for (const entry of found) {
@@ -76,7 +79,7 @@ function lookUp(): void {
       list.push(entry)
     }
   }
-  show(groupForWall(list), spans)
+  show(groupForWall(list), spans, typed.length > 0)
 }
 
 function schedule(): void {
@@ -142,8 +145,8 @@ useEventListener(window, 'keydown', (event) => {
   if (['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) catchUp()
   if (!open.value) return
   const last = entries.value.length - 1
-  if (event.key === 'ArrowDown') moveTo(selected.value === last ? 0 : selected.value + 1)
-  else if (event.key === 'ArrowUp') moveTo(selected.value <= 0 ? last : selected.value - 1)
+  if (last >= 0 && event.key === 'ArrowDown') moveTo(selected.value === last ? 0 : selected.value + 1)
+  else if (last >= 0 && event.key === 'ArrowUp') moveTo(selected.value <= 0 ? last : selected.value - 1)
   else if (event.key === 'Enter' && selected.value >= 0) {
     void pick(entries.value[selected.value], event.ctrlKey || event.metaKey ? 'negative' : 'positive')
   } else {
@@ -191,13 +194,15 @@ const { floatingStyles } = useFloating(shallowRef(input), popupEl, {
   <Teleport to="body">
     <div v-if="open" ref="popupEl" :style="floatingStyles" class="eqt-anchored-popover eqt-search-suggest" translate="no">
       <TagWall
+        v-if="entries.length"
         class="eqt-search-suggest__wall"
         :suggestions="entries" :selected-idx="selected" :state-of="stateOf" :style-of="styleOf"
         @select="pick" @inspect="explain"
       />
+      <div v-else class="eqt-search-suggest__wall eqt-search-popup__empty" @mousedown.prevent>{{ t('tagConfig.noResult') }}</div>
       <div class="eqt-search-suggest__intro">
         <TagIntroPanel :panel="intro" />
-        <p v-if="!introTag" class="eqt-search-popup__intro-hint">{{ t('intro.pickHint') }}</p>
+        <p v-if="!introTag && entries.length" class="eqt-search-popup__intro-hint">{{ t('intro.pickHint') }}</p>
       </div>
     </div>
   </Teleport>
@@ -216,6 +221,7 @@ const { floatingStyles } = useFloating(shallowRef(input), popupEl, {
   overflow: hidden;
   border: var(--eqt-border-width) solid var(--eqt-border);
   border-radius: var(--eqt-radius-sm);
+  background: var(--eqt-bg);
   box-shadow: var(--eqt-shadow-popover);
   text-align: left;
 }

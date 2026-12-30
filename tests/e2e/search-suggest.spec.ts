@@ -174,6 +174,29 @@ test('點在還沒打完的字上不會跳出建議，已經跳出來的會收�
   await expect(chip(page, 'female:yuri')).toBeVisible()
 })
 
+test('查不到標籤時建議不消失，顯示沒結果；上下鍵沒作用，Enter 照常送出搜尋', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await injectUserscript(page)
+  const input = page.locator('input[name="f_search"]')
+  const empty = suggest(page).locator('.eqt-search-popup__empty')
+  await input.pressSequentially('yu')
+  await expect(chip(page, 'female:yuri')).toBeVisible()
+  await input.pressSequentially('zzz')
+  await expect(empty).toBeVisible()
+  await expect(suggest(page).locator('[data-tag]')).toHaveCount(0)
+  await input.press('Space')
+  await expect(suggest(page)).toHaveCount(0)
+  await input.press('Backspace')
+  await expect(empty).toBeVisible()
+  await input.press('ArrowDown')
+  await input.press('ArrowUp')
+  expect(errors).toEqual([])
+  const sent = page.waitForRequest((request) => new URL(request.url()).searchParams.get('f_search') === 'yuzzz')
+  await input.press('Enter')
+  await sent
+})
+
 test('打完一個字就收起；設定關掉之後不再出現', async ({ page }) => {
   await injectUserscript(page)
   const input = page.locator('input[name="f_search"]')
