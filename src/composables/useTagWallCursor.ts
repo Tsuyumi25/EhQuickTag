@@ -1,7 +1,7 @@
 import { ref, watch, type Ref } from 'vue'
 import type { TagEntry } from '@/services/tags/tagDb'
 
-/** 輸入框配標籤牆的鍵盤操作：上下鍵選，Enter 加入 */
+/** 輸入框配標籤牆的鍵盤操作：上下鍵移游標，Enter 挑中 */
 export function useTagWallCursor({ entries, query, inspect, pick }: {
   entries: Ref<TagEntry[]>
   query: Ref<string>
@@ -18,6 +18,8 @@ export function useTagWallCursor({ entries, query, inspect, pick }: {
   }
 
   function onKeydown(event: KeyboardEvent): void {
+    // 輸入法組字時的上下鍵與 Enter 是在選字
+    if (event.isComposing) return
     if (event.key === 'ArrowDown') {
       event.preventDefault()
       if (selectedIdx.value < entries.value.length - 1) moveTo(selectedIdx.value + 1)
