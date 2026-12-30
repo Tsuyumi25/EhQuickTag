@@ -598,62 +598,78 @@
   min-height: 0;
 }
 
-.eqt-rule-page__finder-list {
+.eqt-rule-page__wall {
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
+}
 
-  // 清單本身的列在 mousedown 時擋掉選字，產生器與素材是另外 render 的列，要自己擋，不然一拖就反白一整片
-  .eqt-popup__suggestion {
-    cursor: grab;
-    user-select: none;
-  }
+// 產生器與素材：排在標籤前面，間距、高度與段名都跟標籤牆自己的一段一樣
+.eqt-rule-page__shelf-name {
+  height: var(--wall-head);
+  margin: 0;
+  color: var(--eqt-text-hint);
+  font-size: var(--eqt-fs-sm);
+  font-weight: inherit;
+  line-height: var(--wall-head);
+}
 
-  // 產生器：名稱欄放拖出去之後長的樣子（群組的 AND／OR 箭頭段、數值條件的圖示）
-  .eqt-rule-page__generator .eqt-popup__suggestion-name {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--eqt-rule-page-gap);
+.eqt-rule-page__shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wall-gap);
+  user-select: none;
 
-    > .eqt-rule-page__icon { color: var(--eqt-text-hint); }
-  }
+  &:not(:empty) { margin-bottom: var(--wall-gap); }
+}
+
+.eqt-rule-page__generator {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--eqt-rule-page-gap);
+  height: var(--eqt-tag-h);
+  cursor: grab;
+
+  > .eqt-rule-page__icon { color: var(--eqt-text-hint); }
+
   // 箭頭段本身是給按鈕用的，點擊判定在 ::before 上；這裡要拖，游標換成抓手
-  .eqt-rule-page__generator .eqt-rule-page__segment {
-    justify-self: start;
-
+  > .eqt-rule-page__segment {
     &::before { cursor: grab; }
     &--all { --eqt-rule-page-seg: var(--eqt-status-include); }
     &--any { --eqt-rule-page-seg: var(--eqt-status-or); }
   }
+}
 
-  // 跟 E 站列表上的分類標籤同一種樣子：分類色實底、白色粗體字
-  .eqt-rule-page__category-pill {
-    padding: 0 calc(var(--eqt-rule-page-gap) * 1.5);
-    border-radius: var(--eqt-radius-sm);
-    background: var(--eqt-mytags-background);
-    color: var(--eqt-mytags-text);
-    font-size: var(--eqt-fs-md);
-    font-weight: bold;
-  }
+// 跟 E 站列表上的分類標籤同一種樣子：分類色實底、白色粗體字
+.eqt-rule-page__category-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  padding: 0 calc(var(--eqt-rule-page-gap) * 1.5);
+  border-radius: var(--eqt-radius-sm);
+  background: var(--eqt-mytags-background);
+  color: var(--eqt-mytags-text);
+  font-weight: bold;
+  white-space: nowrap;
+}
 
-  .eqt-rule-page__material .eqt-popup__suggestion-tag {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--eqt-rule-page-gap);
-  }
+.eqt-rule-page__material {
+  gap: var(--eqt-rule-page-gap);
+  cursor: grab;
+}
 
-  .eqt-rule-page__material-remove {
-    @include btn-icon;
-    width: var(--eqt-fs-lg);
-    height: var(--eqt-fs-lg);
-    color: var(--eqt-text-hint);
+.eqt-rule-page__material-remove {
+  @include btn-icon;
+  // 標籤 hover 時有一層 ::after 蓋滿整顆，不浮上來會點不到
+  position: relative;
+  z-index: 1;
+  width: var(--eqt-fs-lg);
+  height: var(--eqt-fs-lg);
+  color: inherit;
 
-    &:hover:not(:disabled) { color: var(--eqt-danger-text); }
-
-    > svg {
-      width: var(--eqt-fs-md);
-      height: var(--eqt-fs-md);
-    }
+  > svg {
+    width: var(--eqt-fs-md);
+    height: var(--eqt-fs-md);
   }
 }
 

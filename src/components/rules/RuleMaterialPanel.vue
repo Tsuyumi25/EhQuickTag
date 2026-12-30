@@ -4,14 +4,14 @@ import DndZone from '@/dnd/DndZone.vue'
 import { BrushCleaning, Shapes, X } from '@lucide/vue'
 import MyTagsOnlyToggle from '@/components/MyTagsOnlyToggle.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
-import SuggestionList from '@/components/SuggestionList.vue'
+import TagWall from '@/components/search/TagWall.vue'
 import { categoryChipStyle } from './categoryChip'
 import { RANGE_FIELD_ICONS } from './rangeFieldIcons'
 import { RULE_CONDITIONS_GROUP } from './ruleDrag'
-import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { useMyTagsColors } from '@/composables/useMyTagsColors'
 import { useMyTagsEntries } from '@/composables/useMyTagsEntries'
 import { useMyTagsPalette } from '@/composables/useMyTagsPalette'
+import { useTagLabel } from '@/composables/useTagLabel'
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { t } from '@/composables/useI18n'
 import { ruleMaterials } from '@/services/appOverlays'
@@ -21,26 +21,26 @@ import {
   type RuleConditionItem, type GroupMode, type RangeField,
 } from '@/services/listing/galleryRules'
 import { sortByNamespace } from '@/services/listing/tagGroups'
+import { groupForWall } from '@/services/search/tagWallLayout'
 import { listingMyTagsColorsEnabled } from '@/services/store'
-import { DEFAULT_NS_ORDER, entryForTag, getFallbackEntries, tagDbVersion, type TagEntry } from '@/services/tags/tagDb'
+import { DEFAULT_NS_ORDER, getFallbackEntries, type TagEntry } from '@/services/tags/tagDb'
 
-// 素材與找標籤是同一份清單：左欄「全部」依序列出產生器、帶回來的素材與標籤，「素材」只列前兩種，
+// 素材與找標籤是同一面牆：左欄「全部」依序排出產生器、帶回來的素材與標籤，「素材」只列前兩種，
 // 其他 namespace 只列標籤。產生器與標籤拖出去是新的一份，素材拖出去就用掉
 type Generator =
   | { id: RangeField; kind: 'range' }
   | { id: GroupMode; kind: 'group' }
   | { id: GalleryCategory; kind: 'category' }
-const GENERATORS: Generator[] = [
-  { id: 'all', kind: 'group' }, { id: 'any', kind: 'group' },
-  { id: 'rating', kind: 'range' }, { id: 'pages', kind: 'range' },
-  ...GALLERY_CATEGORIES.map(id => ({ id, kind: 'category' }) as const),
+const GENERATORS: { kind: Generator['kind'], items: Generator[] }[] = [
+  { kind: 'group', items: [{ id: 'all', kind: 'group' }, { id: 'any', kind: 'group' }] },
+  { kind: 'range', items: [{ id: 'rating', kind: 'range' }, { id: 'pages', kind: 'range' }] },
+  { kind: 'category', items: GALLERY_CATEGORIES.map(id => ({ id, kind: 'category' }) as const) },
 ]
 const RANGE_ICONS: Record<RangeField, Component> = RANGE_FIELD_ICONS
 
 const query = ref('')
 const namespace = ref<string | null>(null)
 const materialsOnly = ref(false)
-const selectedIdx = ref(-1)
 const panel = ref<HTMLElement | null>(null)
 const namespaces = computed(() => (namespace.value ? [namespace.value] : undefined))
 // 空白查詢時給熱門標籤，清單一打開就有東西可挑
@@ -51,17 +51,17 @@ const { suggestions } = useTagSuggestions({
 })
 const palette = useMyTagsPalette()
 const chipStyle = useMyTagsColors()
-const { translatedName, tagNameLang } = useDisplayConfig()
+const { label } = useTagLabel()
 const showMaterials = computed(() => materialsOnly.value || namespace.value === null)
 
 const onlyColored = ref(false)
 const coloredEntries = useMyTagsEntries(() => palette.value, () => query.value, () => namespace.value)
 const shown = computed(() => {
   if (materialsOnly.value) return []
-  return onlyColored.value ? coloredEntries.value : suggestions.value
+  return groupForWall(onlyColored.value ? coloredEntries.value : suggestions.value)
 })
 
-function styleOf(entry: TagEntry) {
+function styleOf(entry: Pick<TagEntry, 'fullTag'>) {
   const colors = listingMyTagsColorsEnabled.value || onlyColored.value ? palette.value?.[entry.fullTag] : undefined
   return colors ? chipStyle(colors) : undefined
 }
@@ -70,20 +70,13 @@ function styleOf(entry: TagEntry) {
 const MATERIAL_NS_ORDER: readonly string[] = [...DEFAULT_NS_ORDER, 'uploader']
 
 const materialRows = computed(() => {
-  void tagDbVersion.value
-  // 名稱欄是譯名時旁邊附上原文；名稱欄本身就是原文時不再重複。上傳者沒有譯名，
-  // 中文標籤照樣附上 `uploader:` 形式跟標籤列對齊
   const rows = ruleMaterials.value.map((material) => {
     if (material.kind === 'uploader') {
-      const full = tagNameLang.value === 'zh' ? `uploader:${material.uploader}` : ''
-      return { material, ns: 'uploader', namespace: t('rulePage.uploader'), name: material.uploader, full, style: undefined }
+      return { material, ns: 'uploader', name: material.uploader, full: `uploader:${material.uploader}`, line: undefined }
     }
-    const entry = entryForTag(material.tag)
-    const name = translatedName(entry)
-    return {
-      material, ns: entry.ns, namespace: t('ns.' + entry.ns), name: name ?? entry.raw,
-      full: name ? material.tag : '', style: styleOf(entry),
-    }
+    // 各類的素材混在同一段，同名的標籤要帶著分類名才分得出來
+    const { ns, text } = label.value(material.tag)
+    return { material, ns, name: text, full: material.tag, line: styleOf({ fullTag: material.tag })?.borderColor }
   })
   return sortByNamespace(rows, row => row.ns, MATERIAL_NS_ORDER)
 })
@@ -160,20 +153,22 @@ function returnToMaterials(condition: RuleConditionItem): void {
         v-model="namespace" v-model:picked="materialsOnly"
         :picked-label="t('rulePage.materials')"
       />
-      <SuggestionList
-        class="eqt-rule-page__finder-list"
-        :suggestions="shown" :selected-idx="selectedIdx" :style-of="styleOf"
-        :ns-list="namespaces" :drag-source="tagSource" @update:selected-idx="selectedIdx = $event"
+      <TagWall
+        class="eqt-rule-page__wall"
+        :suggestions="shown" :selected-idx="-1" :style-of="styleOf" :drag-source="tagSource"
       >
         <template v-if="showMaterials" #leading>
-          <DndZone
-            v-slot="{ view }"
-            :list="() => GENERATORS" :type="RULE_CONDITIONS_GROUP"
-            pull="clone" :put="false" :sort="false" :convert="conditionOfGenerator"
-          >
-            <div v-for="{ id, item: generator } in view" :key="id" class="eqt-popup__suggestion eqt-rule-page__generator">
-              <span class="eqt-popup__suggestion-ns">{{ t(`rulePage.generator.${generator.kind}`) }}：</span>
-              <span class="eqt-popup__suggestion-name">
+          <template v-for="{ kind, items } in GENERATORS" :key="kind">
+            <h3 class="eqt-rule-page__shelf-name">{{ t(`rulePage.generator.${kind}`) }}</h3>
+            <DndZone
+              v-slot="{ view }" class="eqt-rule-page__shelf"
+              :list="() => items" :type="RULE_CONDITIONS_GROUP"
+              pull="clone" :put="false" :sort="false" :convert="conditionOfGenerator"
+            >
+              <div
+                v-for="{ id, item: generator } in view" :key="id"
+                class="eqt-rule-page__generator" :class="{ 'eqt-search-panel__button': generator.kind === 'range' }"
+              >
                 <span
                   v-if="generator.kind === 'group'" class="eqt-rule-page__segment" :class="`eqt-rule-page__segment--${generator.id}`"
                 >{{ generatorLabel(generator) }}</span>
@@ -183,39 +178,35 @@ function returnToMaterials(condition: RuleConditionItem): void {
                 <template v-else>
                   <component :is="RANGE_ICONS[generator.id]" class="eqt-rule-page__icon" />{{ generatorLabel(generator) }}
                 </template>
-              </span>
-              <span class="eqt-popup__suggestion-tag" />
-            </div>
-          </DndZone>
-          <!-- 素材用含有／不含的色條標出極性，也跟拖出一份的標籤分開 -->
+              </div>
+            </DndZone>
+          </template>
+          <h3 v-if="materialRows.length" class="eqt-rule-page__shelf-name">{{ t('rulePage.materials') }}</h3>
+          <!-- 素材照含有／不含上色，跟還沒用過的標籤分得開 -->
           <DndZone
-            v-slot="{ view }"
+            v-slot="{ view }" class="eqt-rule-page__shelf"
             :list="() => materialRows" :item-key="(row) => String(row.material.id)" :type="RULE_CONDITIONS_GROUP"
             :put="false" :sort="false" :convert="(row) => row.material" :remove="consumeMaterial"
           >
             <div
               v-for="{ id, item: row, isDndShadowItem } in view" :key="id"
-              class="eqt-popup__suggestion eqt-rule-page__material"
+              class="eqt-search-panel__button eqt-rule-page__material"
               :class="[
-                row.material.exclude ? 'eqt-popup__suggestion--exclude' : 'eqt-popup__suggestion--include',
-                { 'eqt-popup__suggestion--styled': !!row.style, 'eqt-rule-page__item--ghost': isDndShadowItem },
+                row.material.exclude ? 'eqt-search-panel__button--exclude' : 'eqt-search-panel__button--include',
+                { 'eqt-rule-page__item--ghost': isDndShadowItem },
               ]"
-              :style="row.style"
+              :style="{ '--line-color': row.line }" :title="row.full"
             >
-              <span class="eqt-popup__suggestion-ns">{{ row.namespace }}：</span>
-              <span class="eqt-popup__suggestion-name">{{ row.material.exclude ? '−' : '' }}{{ row.name }}</span>
-              <span class="eqt-popup__suggestion-tag">
-                {{ row.full }}
-                <button
-                  type="button" class="eqt-rule-page__material-remove"
-                  :title="t('listingRules.removeCondition')" :aria-label="t('listingRules.removeCondition')"
-                  @click="ruleMaterials.splice(ruleMaterials.indexOf(row.material), 1)"
-                ><X /></button>
-              </span>
+              <span class="eqt-search-panel__button-label">{{ row.material.exclude ? '−' : '' }}{{ row.name }}</span>
+              <button
+                type="button" class="eqt-rule-page__material-remove"
+                :title="t('listingRules.removeCondition')" :aria-label="t('listingRules.removeCondition')"
+                @click="ruleMaterials.splice(ruleMaterials.indexOf(row.material), 1)"
+              ><X /></button>
             </div>
           </DndZone>
         </template>
-      </SuggestionList>
+      </TagWall>
     </div>
     <DndZone
       v-slot="{ view }"

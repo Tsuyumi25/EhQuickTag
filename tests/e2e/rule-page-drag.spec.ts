@@ -104,7 +104,7 @@ test('條件裡的標籤拖回素材欄，變成素材並從條件拿掉；再�
   const materials = page.locator('.eqt-rule-page__material')
   await expect(materials).toHaveCount(0)
 
-  await dragTo(page, `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`, '.eqt-rule-page__finder-list')
+  await dragTo(page, `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`, '.eqt-rule-page__wall')
 
   await expect(materials).toHaveCount(1)
   await expect(materials.first()).toContainText('alpha')
@@ -126,25 +126,25 @@ test('規則清單用把手拖曳排序', async ({ page }) => {
   await expect.poll(names).toEqual(['second', 'first'])
 })
 
-test('從標籤清單拖出一列，條件多一個標籤而清單不變', async ({ page }) => {
+test('從標籤牆拖出一顆，條件多一個標籤而牆不變', async ({ page }) => {
   await openRulePage(page)
-  const rows = page.locator('.eqt-suggestion-list__rows > .eqt-popup__suggestion')
+  const rows = page.locator('.eqt-rule-page__wall .eqt-tag-wall__chip')
   await expect(rows.first()).toBeVisible()
   const rowCount = await rows.count()
   const tag = (await rows.first().getAttribute('data-tag'))!
   const before = await page.locator('.eqt-rule-page__group--root .eqt-rule-page__chip').count()
 
-  await dragTo(page, '.eqt-suggestion-list__rows > .eqt-popup__suggestion >> nth=0', `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`)
+  await dragTo(page, '.eqt-rule-page__wall .eqt-tag-wall__chip >> nth=0', `${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`)
 
   await expect(page.locator('.eqt-rule-page__group--root .eqt-rule-page__chip')).toHaveCount(before + 1)
   await expect(page.locator(`.eqt-rule-page__group--root [data-ns-raw="${tag}"]`)).toHaveCount(1)
   await expect(rows).toHaveCount(rowCount)
 })
 
-// 素材列有名稱、原文兩欄，條件 chip 只有一欄；拖到條件區時手上那份要整個換成 chip，不然文字會撐破變小的外框
-test('標籤清單的列拖到條件區上方時，手上那份變成條件 chip 的樣子', async ({ page }) => {
+// 標籤牆與條件區的標籤是兩種元件；拖到條件區時手上那份要整個換成條件的樣子，不然文字會撐破變小的外框
+test('標籤牆的標籤拖到條件區上方時，手上那份變成條件 chip 的樣子', async ({ page }) => {
   await openRulePage(page)
-  const row = page.locator('.eqt-suggestion-list__rows > .eqt-popup__suggestion').first()
+  const row = page.locator('.eqt-rule-page__wall .eqt-tag-wall__chip').first()
   await expect(row).toBeVisible()
   const src = (await row.boundingBox())!
   const dst = (await page.locator(`${ROOT_TRAY} > .eqt-rule-page__item >> nth=0`).boundingBox())!
@@ -154,7 +154,6 @@ test('標籤清單的列拖到條件區上方時，手上那份變成條件 chip
 
   const dragged = page.locator('#dnd-action-dragged-el')
   await expect(dragged).toHaveClass(/eqt-gallery-chip/)
-  await expect(dragged.locator('.eqt-popup__suggestion-tag')).toHaveCount(0)
   const fits = await dragged.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
   expect(fits).toBe(true)
   await page.mouse.up()
