@@ -35,17 +35,19 @@ function explain(entry: TagEntry): void {
 }
 
 const entries = shallowRef<TagEntry[]>([])
-/** 有字可查就開著，查不到也是；剛打完一個字、還沒打下一個時才收起 */
+/** 查過就開著，查不到也是；沒有新的字可查時留著上一次的結果 */
 const open = ref(false)
 /** 每顆標籤是用打的哪一段字查到的 */
 let spanOf = new Map<string, CompletionSpan>()
+/** 最近一次查的那段字，涵蓋最多字的範圍；用來確認它還在原位 */
+let looked = { text: '', start: 0, end: 0 }
 /** 挑過第一顆之後，打的字已經換掉了，後面幾顆直接加進搜尋 */
 let replaced = false
 const selected = ref(-1)
 
-function show(list: TagEntry[], spans: Map<string, CompletionSpan>, visible: boolean): void {
+function show(list: TagEntry[], spans: Map<string, CompletionSpan>): void {
   entries.value = list
-  open.value = visible
+  open.value = true
   spanOf = spans
   replaced = false
   selected.value = -1
@@ -60,15 +62,32 @@ function cancelLookUp(): void {
 
 function close(): void {
   cancelLookUp()
-  show([], new Map(), false)
+  show([], new Map())
+  open.value = false
   intro.close()
 }
 onBeforeUnmount(close)
 
+/** 沒有新的字可查，標籤留著。查過的字已經收尾或移了位置，再挑就直接加進搜尋，照原本的範圍換會切到別的字 */
+function keep(): void {
+  selected.value = -1
+  const { text, start, end } = looked
+  const intact = input.value.slice(start, end) === text && /^(\s|$)/.test(input.value.slice(end))
+  if (!intact) replaced = true
+}
+
 function lookUp(): void {
+  if (!input.value.trim()) return close()
   const list: TagEntry[] = []
   const spans = new Map<string, CompletionSpan>()
-  const typed = completionSpans(input.value, input.selectionStart ?? input.value.length)
+  // 剛按空格時查空格前面那個字，打得再快，看到的也是剛打完的字
+  const typed = completionSpans(input.value, input.value.slice(0, input.selectionStart ?? undefined).trimEnd().length)
+  if (!typed.length) {
+    if (open.value) keep()
+    return
+  }
+  const { start, end } = typed[0]
+  looked = { text: input.value.slice(start, end), start, end }
   for (const span of typed) {
     const namespaces = span.ns ? [span.ns] : undefined
     const found = span.query.trim() ? searchTags(span.query, { namespaces }) : getFallbackEntries({ namespaces })
@@ -79,7 +98,7 @@ function lookUp(): void {
       list.push(entry)
     }
   }
-  show(groupForWall(list), spans, typed.length > 0)
+  show(groupForWall(list), spans)
 }
 
 function schedule(): void {

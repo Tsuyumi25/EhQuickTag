@@ -186,9 +186,9 @@ test('查不到標籤時建議不消失，顯示沒結果；上下鍵沒作用�
   await expect(empty).toBeVisible()
   await expect(suggest(page).locator('[data-tag]')).toHaveCount(0)
   await input.press('Space')
-  await expect(suggest(page)).toHaveCount(0)
-  await input.press('Backspace')
+  await page.waitForTimeout(200)
   await expect(empty).toBeVisible()
+  await input.press('Backspace')
   await input.press('ArrowDown')
   await input.press('ArrowUp')
   expect(errors).toEqual([])
@@ -197,15 +197,78 @@ test('查不到標籤時建議不消失，顯示沒結果；上下鍵沒作用�
   await sent
 })
 
-test('打完一個字就收起；設定關掉之後不再出現', async ({ page }) => {
+test('按空格之後標籤留著，挑下去換掉的是剛才那個字；沒挑就按 Enter 照常送出；刪光才收起', async ({ page }) => {
+  await injectUserscript(page)
+  const input = page.locator('input[name="f_search"]')
+  await input.pressSequentially('l:chinese$ yu')
+  await expect(chip(page, 'female:yuri')).toBeVisible()
+  const box = await suggest(page).boundingBox()
+  await input.press('ArrowDown')
+  await input.press('Space')
+  await page.waitForTimeout(200)
+  expect(await suggest(page).boundingBox()).toEqual(box)
+  await chip(page, 'female:yuri').click()
+  await expect(input).toHaveValue('l:chinese$ f:yuri$ ')
+
+  await input.press('ControlOrMeta+a')
+  await input.press('Backspace')
+  await expect(suggest(page)).toHaveCount(0)
+
+  await input.pressSequentially('yu')
+  await expect(chip(page, 'female:yuri')).toBeVisible()
+  await input.press('ArrowDown')
+  await input.press('Space')
+  await page.waitForTimeout(200)
+  const sent = page.waitForRequest((request) => new URL(request.url()).searchParams.get('f_search')?.trim() === 'yu')
+  await input.press('Enter')
+  await sent
+})
+
+test('字跟空格打得很快，出現的還是剛打完那個字的標籤', async ({ page }) => {
+  await injectUserscript(page)
+  const input = page.locator('input[name="f_search"]')
+  // 同一個 tick 裡打完，查詢的等待時間一定還沒到
+  const type = (value: string) => input.evaluate((el: HTMLInputElement, value) => {
+    el.focus()
+    el.value = value
+    el.setSelectionRange(value.length, value.length)
+    el.dispatchEvent(new InputEvent('input', { bubbles: true }))
+  }, value)
+  await type('yu ')
+  await expect(chip(page, 'female:yuri')).toBeVisible()
+  await type('yu non ')
+  await expect(chip(page, 'other:non-h')).toBeVisible()
+  await expect(chip(page, 'female:yuri')).toHaveCount(0)
+  await chip(page, 'other:non-h').click()
+  await expect(input).toHaveValue('yu o:non-h$ ')
+})
+
+test('留著的標籤：查過的字收了尾或移了位置，挑下去是加進搜尋，不會切掉別的字', async ({ page }) => {
+  await injectUserscript(page)
+  const input = page.locator('input[name="f_search"]')
+  await input.pressSequentially('f:yuri')
+  await expect(chip(page, 'female:yuri')).toBeVisible()
+  await input.press('$')
+  await page.waitForTimeout(200)
+  await chip(page, 'female:yuri').click({ button: 'right' })
+  await expect(input).toHaveValue('-f:yuri$ ')
+  await input.press('Escape')
+
+  await input.fill('')
+  await input.pressSequentially('abc yu')
+  await expect(chip(page, 'female:yuri')).toBeVisible()
+  await input.press('Home')
+  await input.press('Space')
+  await page.waitForTimeout(200)
+  await chip(page, 'female:yuri').click()
+  await expect(input).toHaveValue(/abc yu f:yuri\$ $/)
+})
+
+test('設定關掉之後不再出現', async ({ page }) => {
   await injectUserscript(page)
   const input = page.locator('input[name="f_search"]')
   await input.click()
   await input.pressSequentially('yu')
-  await expect(chip(page, 'female:yuri')).toBeVisible()
-  await input.press('Space')
-  await expect(suggest(page)).toHaveCount(0)
-  await input.press('Backspace')
   await expect(chip(page, 'female:yuri')).toBeVisible()
   await input.press('Escape')
 
