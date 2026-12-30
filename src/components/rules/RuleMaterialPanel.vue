@@ -2,6 +2,7 @@
 import { computed, ref, type Component } from 'vue'
 import DndZone from '@/dnd/DndZone.vue'
 import { BrushCleaning, Shapes, X } from '@lucide/vue'
+import MyTagsOnlyToggle from '@/components/MyTagsOnlyToggle.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
 import SuggestionList from '@/components/SuggestionList.vue'
 import { categoryChipStyle } from './categoryChip'
@@ -54,7 +55,7 @@ const { translatedName, tagNameLang } = useDisplayConfig()
 const showMaterials = computed(() => materialsOnly.value || namespace.value === null)
 
 const onlyColored = ref(false)
-const coloredEntries = useMyTagsEntries(() => query.value, () => namespace.value)
+const coloredEntries = useMyTagsEntries(() => palette.value, () => query.value, () => namespace.value)
 const shown = computed(() => {
   if (materialsOnly.value) return []
   return onlyColored.value ? coloredEntries.value : suggestions.value
@@ -142,10 +143,7 @@ function returnToMaterials(condition: RuleConditionItem): void {
   <section ref="panel" class="eqt-rule-page__finder" :aria-label="t('rulePage.materials')">
     <header class="eqt-rule-page__finder-head">
       <h2><Shapes class="eqt-rule-page__icon" />{{ t('rulePage.materials') }}</h2>
-      <label class="eqt-rule-page__enabled">
-        <input v-model="onlyColored" type="checkbox" :disabled="!palette" />
-        {{ t('rulePage.onlyMyTagsColored') }}
-      </label>
+      <MyTagsOnlyToggle v-model="onlyColored" :disabled="!palette" />
       <button
         type="button" class="eqt-rule-page__tool eqt-rule-page__tool--icon" :disabled="!ruleMaterials.length"
         :title="t('rulePage.clearMaterials')" :aria-label="t('rulePage.clearMaterials')"

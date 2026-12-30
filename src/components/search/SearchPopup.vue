@@ -15,6 +15,7 @@ import { groupForWall } from '@/services/search/tagWallLayout'
 import type { Selection } from '@/services/tagPick'
 import { sessionTerms, pressTerm, recordSubmitAndFlush, termState } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
+import MyTagsOnlyToggle from '@/components/MyTagsOnlyToggle.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
 import SearchTermRows from '@/components/search/SearchTermRows.vue'
 import SearchControls from '@/components/search/SearchControls.vue'
@@ -82,7 +83,7 @@ const { dbReady, suggestions: found } = useTagSuggestions({
 })
 
 const onlyColored = ref(false)
-const coloredEntries = useMyTagsEntries(() => query.value, () => selectedNs.value)
+const coloredEntries = useMyTagsEntries(() => palette.value, () => query.value, () => selectedNs.value)
 
 const suggestions = computed(() => groupForWall(onlyColored.value ? coloredEntries.value : found.value))
 
@@ -188,11 +189,8 @@ const { selectedIdx, onKeydown } = useTagWallCursor({
           autocomplete="off"
           spellcheck="false"
         />
-        <label class="eqt-search-popup__only-colored">
-          <!-- 勾完接著打字縮小範圍，焦點還給輸入框 -->
-          <input v-model="onlyColored" type="checkbox" :disabled="!palette" @change="inputEl?.focus()" />
-          {{ t('rulePage.onlyMyTagsColored') }}
-        </label>
+        <!-- 切完接著打字縮小範圍，焦點還給輸入框 -->
+        <MyTagsOnlyToggle v-model="onlyColored" :disabled="!palette" @click="inputEl?.focus()" />
         <TagNameModeToggle class="eqt-search-popup__names" />
         <button
           class="eqt-search-popup__close"
@@ -280,27 +278,6 @@ const { selectedIdx, onKeydown } = useTagWallCursor({
   // 旁邊的按鈕跟它齊高
   ~ * {
     height: 34px;
-  }
-}
-
-.eqt-search-popup__only-colored {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 6px;
-  font-size: var(--eqt-fs-md);
-  white-space: nowrap;
-  cursor: pointer;
-  user-select: none;
-
-  > input {
-    margin: 0;
-  }
-
-  &:has(> :disabled) {
-    opacity: 0.5;
-    cursor: default;
   }
 }
 

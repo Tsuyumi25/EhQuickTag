@@ -563,7 +563,7 @@
   padding: 0 calc(var(--eqt-rule-page-gap) * 1.5);
   font-size: var(--eqt-fs-sm);
 
-  // 跟標題、勾選框排在同一列，寫字的話窄欄裡會擠到換行
+  // 跟標題排在同一列，寫字的話窄欄裡會擠到換行
   &--icon {
     flex-shrink: 0;
     width: var(--eqt-row-h);

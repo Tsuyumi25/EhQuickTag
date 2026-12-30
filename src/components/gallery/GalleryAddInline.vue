@@ -7,7 +7,9 @@ import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { t } from '@/composables/useI18n'
 import { useTagWallCursor } from '@/composables/useTagWallCursor'
 import { useMyTagsColors } from '@/composables/useMyTagsColors'
+import { useMyTagsEntries } from '@/composables/useMyTagsEntries'
 import TagWall from '@/components/search/TagWall.vue'
+import MyTagsOnlyToggle from '@/components/MyTagsOnlyToggle.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
 import { TagState } from '@/types'
 import { STATE_OF_PICK } from '@/services/search/tagState'
@@ -15,6 +17,7 @@ import { groupForWall } from '@/services/search/tagWallLayout'
 import type { MyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { pickOf, type Selection } from '@/services/tagPick'
 import { useGalleryLayout } from '@/composables/useGalleryLayout'
+import { galleryMyTagsColorsEnabled } from '@/services/store'
 
 const toast = useEqtToast()
 
@@ -61,7 +64,10 @@ const { dbReady, suggestions: found } = useTagSuggestions({
   emptyFallback: () => getFallbackEntries({ namespaces: selectedNs.value ? [selectedNs.value] : undefined }),
 })
 
-const suggestions = computed(() => groupForWall(found.value))
+const onlyColored = ref(false)
+const coloredEntries = useMyTagsEntries(() => props.palette, () => query.value, () => selectedNs.value)
+
+const suggestions = computed(() => groupForWall(onlyColored.value ? coloredEntries.value : found.value))
 
 const { selectedIdx, onKeydown } = useTagWallCursor({
   entries: suggestions,
@@ -95,7 +101,7 @@ function entryStateOf(entry: TagEntry): TagState {
 
 const chipStyle = useMyTagsColors()
 function styleOf(entry: TagEntry) {
-  const colors = props.palette?.[entry.fullTag]
+  const colors = galleryMyTagsColorsEnabled.value || onlyColored.value ? props.palette?.[entry.fullTag] : undefined
   return colors ? chipStyle(colors) : undefined
 }
 </script>
@@ -125,6 +131,8 @@ function styleOf(entry: TagEntry) {
             autocomplete="off"
             spellcheck="false"
           />
+          <!-- 切完接著打字縮小範圍，焦點還給輸入框 -->
+          <MyTagsOnlyToggle v-model="onlyColored" class="eqt-gallery-add-inline__only-colored" :disabled="!palette" @click="inputEl?.focus()" />
           <button
             type="button"
             class="eqt-gallery-add-inline__close-btn"
@@ -193,6 +201,7 @@ body.eqt-gallery-add-inline-open {
   }
 
   &__title {
+    --control-h: 26px;
     flex: none;
     display: flex;
     flex-direction: row;
@@ -203,6 +212,7 @@ body.eqt-gallery-add-inline-open {
   }
 
   &__input {
+    box-sizing: border-box;
     flex: auto;
     min-width: 0;
     border: 1px solid var(--eqt-border);
@@ -211,6 +221,14 @@ body.eqt-gallery-add-inline-open {
     padding: 2px 4px;
     font-size: 9pt;
     font-family: inherit;
+  }
+
+  .eqt-gallery-add-inline__only-colored { height: var(--control-h); }
+
+  // 要壓過 EH 給 input[type=text] 的外距，不然跟旁邊的按鈕對不齊
+  .eqt-gallery-add-inline__input {
+    height: var(--control-h);
+    margin: 0;
   }
 
   &__close-btn {

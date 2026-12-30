@@ -35,7 +35,6 @@ export default {
   'rulePage.generator.category': 'Category',
   'rulePage.dropHere': 'Drag materials or conditions here',
   'rulePage.findTag': 'Find tag',
-  'rulePage.onlyMyTagsColored': 'My Tags colors only',
   'rulePage.clearMaterials': 'Clear materials',
   'rulePage.removeGroup': 'Remove group',
   'rulePage.groupMode': 'Group mode',
@@ -130,6 +129,7 @@ export default {
   'rulePage.selfRatedFailed': 'Could not load the average rating of galleries you rated; their rating stays undecided.',
 
   // Common
+  'common.onlyMyTagsColored': 'My Tags colors only',
   'common.itemColor': 'Button color',
   'common.back': 'Back',
   'common.clear': 'Clear',

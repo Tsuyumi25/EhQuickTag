@@ -155,6 +155,11 @@
   // settings 表單控制項的統一高度，見 SettingsPopup 的 --eqt-ctrl-h
   --eqt-checkbox-size: 25px;
   --eqt-checkbox-color: var(--eqt-text);
+
+  // 「僅 My Tags 顏色」按下去的底色、框線與圖示色，兩個主題共用
+  --eqt-rainbow: linear-gradient(135deg, #f2a3a3, #f5d98a 35%, #a5dcb0 65%, #a9c4f0);
+  --eqt-rainbow-border: linear-gradient(135deg, #d06a6a, #cf9f2f 35%, #5fae72 65%, #6b90d6);
+  --eqt-text-on-rainbow: #3a1012;
   --eqt-number-field-width: calc(var(--eqt-checkbox-size) * 5);
 }
 

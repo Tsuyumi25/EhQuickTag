@@ -35,7 +35,6 @@ export default {
   'rulePage.generator.category': '分类',
   'rulePage.dropHere': '把素材或条件拖到这里',
   'rulePage.findTag': '找标签',
-  'rulePage.onlyMyTagsColored': '仅 My Tags 颜色',
   'rulePage.clearMaterials': '清空素材',
   'rulePage.removeGroup': '删除群组',
   'rulePage.groupMode': '群组判定模式',
@@ -130,6 +129,7 @@ export default {
   'rulePage.selfRatedFailed': '无法取得自己评过分的图库的平均分，这些图库的评分保持未知。',
 
   // Common
+  'common.onlyMyTagsColored': '仅 My Tags 颜色',
   'common.itemColor': '按钮颜色',
   'common.back': '返回',
   'common.clear': '取消',

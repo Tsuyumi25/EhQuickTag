@@ -35,7 +35,6 @@ export default {
   'rulePage.generator.category': '카테고리',
   'rulePage.dropHere': '소재나 조건을 여기로 끌어다 놓으세요',
   'rulePage.findTag': '태그 찾기',
-  'rulePage.onlyMyTagsColored': 'My Tags 색상만',
   'rulePage.clearMaterials': '소재 비우기',
   'rulePage.removeGroup': '그룹 삭제',
   'rulePage.groupMode': '그룹 판정 모드',
@@ -130,6 +129,7 @@ export default {
   'rulePage.selfRatedFailed': '직접 평가한 갤러리의 평균 평점을 불러오지 못했습니다. 해당 갤러리의 평점은 판정할 수 없는 상태로 유지됩니다.',
 
   // Common
+  'common.onlyMyTagsColored': 'My Tags 색상만',
   'common.itemColor': '버튼 색상',
   'common.back': '뒤로',
   'common.clear': '지우기',

@@ -35,7 +35,6 @@ export default {
   'rulePage.generator.category': 'カテゴリ',
   'rulePage.dropHere': '素材や条件をここへドラッグ',
   'rulePage.findTag': 'タグを探す',
-  'rulePage.onlyMyTagsColored': 'My Tags の色付きのみ',
   'rulePage.clearMaterials': '素材を空にする',
   'rulePage.removeGroup': 'グループを削除',
   'rulePage.groupMode': 'グループの判定モード',
@@ -130,6 +129,7 @@ export default {
   'rulePage.selfRatedFailed': '自分で評価したギャラリーの平均評価を取得できませんでした。それらの評価は未判定のままです。',
 
   // Common
+  'common.onlyMyTagsColored': 'My Tags の色付きのみ',
   'common.itemColor': 'ボタンの色',
   'common.back': '戻る',
   'common.clear': 'クリア',
