@@ -29,16 +29,26 @@ test('打字跳出標籤牆：左鍵包含、右鍵排除，可以連著挑；�
   await expect(suggest(page)).toHaveCount(0)
 })
 
-test('打了 - 或 ~ 再用左鍵挑，照打的那個符號加進去', async ({ page }) => {
+test('前面打了 - 或 ~，每顆鍵做的事還是一樣', async ({ page }) => {
   await injectUserscript(page)
   const input = page.locator('input[name="f_search"]')
   for (const sign of ['-', '~']) {
-    await input.fill('')
-    await input.click()
-    await input.pressSequentially(`${sign}yu`)
-    await chip(page, 'female:yuri').click()
-    await expect(input).toHaveValue(`${sign}f:yuri$ `)
-    await input.press('Escape')
+    for (const [button, prefix] of [['left', ''], ['right', '-'], ['middle', '~']] as const) {
+      await input.fill('')
+      await input.pressSequentially(`${sign}yu`)
+      await chip(page, 'female:yuri').click({ button })
+      await expect(input).toHaveValue(`${prefix}f:yuri$ `)
+      await input.press('Escape')
+    }
+    for (const [key, prefix] of [['Enter', ''], ['Control+Enter', '-']] as const) {
+      await input.fill('')
+      await input.pressSequentially(`${sign}yu`)
+      await expect(chip(page, 'female:yuri')).toBeVisible()
+      await input.press('ArrowDown')
+      await input.press(key)
+      await expect(input).toHaveValue(`${prefix}f:yuri$ `)
+      await input.press('Escape')
+    }
   }
 })
 

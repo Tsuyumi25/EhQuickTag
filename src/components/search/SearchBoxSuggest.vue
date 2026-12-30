@@ -18,7 +18,6 @@ import { getFallbackEntries, searchTags, tagDbLoaded, tagDbVersion, type TagEntr
 
 const LIMIT = 100
 const DEBOUNCE_MS = 60
-const SELECTION_OF_SIGN: Record<CompletionSpan['sign'], Selection> = { '': 'positive', '-': 'negative', '~': 'or' }
 
 const { input, searchText } = useEhFormHost()!
 const chipStyle = useMyTagsColors()
@@ -102,7 +101,7 @@ useEventListener(input, 'input', (event) => { if (!(event as InputEvent).isCompo
 useEventListener(input, 'compositionend', schedule)
 useEventListener(input, 'click', schedule)
 
-async function pick(entry: TagEntry, key: Selection = 'positive'): Promise<void> {
+async function pick(entry: TagEntry, key: Selection): Promise<void> {
   catchUp()
   const span = spanOf.get(entry.fullTag)
   if (!span) return
@@ -111,8 +110,7 @@ async function pick(entry: TagEntry, key: Selection = 'positive'): Promise<void>
     searchText.value = `${input.value.slice(0, span.start)}${input.value.slice(span.end).trimStart()}`.trim()
     await nextTick()
   }
-  // 前面打了 - 或 ~，直接挑就照它；右鍵、中鍵、Ctrl+Enter 是另外指定的
-  pressTerm(serializeEntry(entry), key === 'positive' ? SELECTION_OF_SIGN[span.sign] : key)
+  pressTerm(serializeEntry(entry), key)
   await nextTick()
   // 留一個空白，接著打的字才不會黏在剛挑的標籤後面
   if (input.value && !input.value.endsWith(' ')) input.value += ' '
@@ -146,7 +144,7 @@ useEventListener(window, 'keydown', (event) => {
   if (event.key === 'ArrowDown') moveTo(selected.value === last ? 0 : selected.value + 1)
   else if (event.key === 'ArrowUp') moveTo(selected.value <= 0 ? last : selected.value - 1)
   else if (event.key === 'Enter' && selected.value >= 0) {
-    void pick(entries.value[selected.value], event.ctrlKey || event.metaKey ? 'negative' : undefined)
+    void pick(entries.value[selected.value], event.ctrlKey || event.metaKey ? 'negative' : 'positive')
   } else {
     // 沒挑就按 Enter 是送出搜尋，Tab 是離開搜尋框，都照原本的走
     if (event.key === 'Enter' || event.key === 'Tab') close()

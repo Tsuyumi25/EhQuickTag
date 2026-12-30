@@ -5,7 +5,6 @@ import { ALL_NS, NS_ALIASES, QUALIFIER_SET } from '@/services/search/searchSynta
 export interface CompletionSpan {
   start: number
   end: number
-  sign: '' | '-' | '~'
   ns: string | null
   query: string
 }
@@ -23,8 +22,7 @@ const OPENING_WORD = /^[-~]?(?:[a-z]+:)?[^\s":$*%]+$/i
 
 function parseSpan(text: string, start: number, end: number, caret: number): CompletionSpan | null {
   let query = text.slice(start, caret)
-  const sign = query[0] === '-' || query[0] === '~' ? query[0] : ''
-  query = query.slice(sign.length)
+  if (query[0] === '-' || query[0] === '~') query = query.slice(1)
   let ns: string | null = null
   const colon = query.indexOf(':')
   if (colon > 0) {
@@ -36,7 +34,7 @@ function parseSpan(text: string, start: number, end: number, caret: number): Com
   if (query.startsWith('"')) query = query.slice(1)
   // 結尾是 $ 或收尾引號，已經是一個完整的條件
   if (/["$*%]$/.test(query) || (!query.trim() && !ns)) return null
-  return { start, end, sign, ns, query }
+  return { start, end, ns, query }
 }
 
 /** 涵蓋字數多的在前 */

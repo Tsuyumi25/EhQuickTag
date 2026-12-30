@@ -3,14 +3,14 @@ import { completionSpans } from '@/services/search/tagCompletion'
 
 /** `|` 是游標 */
 const spansOf = (typed: string) => completionSpans(typed.replace('|', ''), typed.indexOf('|'))
-const read = (typed: string) => spansOf(typed).map(({ sign, ns, query }) => `${sign}${ns ? `${ns}:` : ''}${query}`)
+const read = (typed: string) => spansOf(typed).map(({ ns, query }) => `${ns ? `${ns}:` : ''}${query}`)
 
 describe('completionSpans', () => {
   it('名稱帶空格時不必加引號，前面幾個字一起查', () => {
     expect(read('two words|')).toEqual(['two words', 'words'])
     expect(read('f:two words|')).toEqual(['female:two words', 'words'])
-    expect(read('-two words|')).toEqual(['-two words', 'words'])
-    expect(read('one -two|')).toEqual(['-two'])
+    expect(read('-two words|')).toEqual(['two words', 'words'])
+    expect(read('one -two|')).toEqual(['two'])
   })
 
   it('打完的條件不再查，也不跟後面的字併在一起', () => {
