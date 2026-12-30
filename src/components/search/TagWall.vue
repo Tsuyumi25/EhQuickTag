@@ -152,7 +152,7 @@ watch(() => props.selectedIdx, (index) => {
 
 const entryOf = (fullTag: string) => props.suggestions.find(entry => entry.fullTag === fullTag)
 
-const { onAreaMouseDown } = useDragSelect({
+const { onAreaMouseDown, held } = useDragSelect({
   chipAt: (x, y): ChipRef | null => {
     const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-index]')
     const entry = el && wallEl.value?.contains(el) ? props.suggestions[Number(el.dataset.index)] : undefined
@@ -168,18 +168,12 @@ const { onAreaMouseDown } = useDragSelect({
   },
 })
 
-// Firefox 的 mousedown 被 preventDefault 之後不會有 :active，按下的樣子自己標
-const pressedIdx = ref(-1)
-useEventListener(window, 'mouseup', () => { pressedIdx.value = -1 }, { capture: true })
-
 function onMousedown(e: MouseEvent): void {
   // 按在捲軸上時 target 是捲動容器自己，攔掉就拖不動捲軸；同一個 target 的留白照樣能起筆
   const wall = wallEl.value!
   if (e.target === wall && e.offsetX >= wall.clientWidth) return
   // 焦點留在搜尋框，點完可以接著打字
   e.preventDefault()
-  const chip = (e.target as HTMLElement).closest<HTMLElement>('[data-index]')
-  if (e.button === 0 && chip) pressedIdx.value = Number(chip.dataset.index)
   onAreaMouseDown(e)
 }
 </script>
@@ -217,7 +211,7 @@ function onMousedown(e: MouseEvent): void {
             :style="chipStyle(entry)"
             :title="entry.fullTag"
             :data-index="row.from + i"
-            :data-pressed="row.from + i === pressedIdx || undefined"
+            :data-held="held.get(entry.fullTag)"
             :data-tag="entry.fullTag"
           ><span class="eqt-search-panel__button-label">{{ nameOf(entry) }}</span></button>
         </div>

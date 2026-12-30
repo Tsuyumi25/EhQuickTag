@@ -52,6 +52,23 @@ test('前面打了 - 或 ~，每顆鍵做的事還是一樣', async ({ page }) =
   }
 })
 
+test('按著刷過標籤，刷到的每一顆都會沉下去、也都加進搜尋', async ({ page }) => {
+  await injectUserscript(page)
+  const input = page.locator('input[name="f_search"]')
+  await input.pressSequentially('n')
+  const [first, second] = [chip(page, 'other:non-h'), chip(page, 'female:negative-sample')]
+  await first.hover()
+  await page.mouse.down()
+  await expect(first).toHaveAttribute('data-held', 'true')
+  const { x, y, width, height } = (await second.boundingBox())!
+  await page.mouse.move(x + width / 2, y + height / 2, { steps: 8 })
+  await expect(second).toHaveAttribute('data-held', 'true')
+  await expect(first).toHaveAttribute('data-held', 'false')
+  await page.mouse.up()
+  await expect(second).not.toHaveAttribute('data-held')
+  await expect(input).toHaveValue('o:non-h$ f:negative-sample$ ')
+})
+
 test('按過說明裡的按鈕之後，Esc 一樣收起標籤牆、焦點回到搜尋框', async ({ page }) => {
   await injectUserscript(page)
   const input = page.locator('input[name="f_search"]')
