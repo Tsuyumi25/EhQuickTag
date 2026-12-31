@@ -2,7 +2,7 @@
 import { t } from '@/composables/useI18n'
 import { DEFAULT_NS_ORDER } from '@/services/tags/tagDb'
 
-const props = defineProps<{
+defineProps<{
   modelValue: string | null
   /** 給了才會出現「選中」按鈕 */
   pickedCount?: number
@@ -17,19 +17,14 @@ const emit = defineEmits<{
 
 const namespaces = DEFAULT_NS_ORDER.filter((namespace) => namespace !== 'temp')
 
-function showAll(): void {
+function show(namespace: string | null): void {
   emit('update:picked', false)
-  emit('update:modelValue', null)
+  emit('update:modelValue', namespace)
 }
 
-function toggle(namespace: string): void {
-  emit('update:picked', false)
-  emit('update:modelValue', props.modelValue === namespace && !props.picked ? null : namespace)
-}
-
-function togglePicked(): void {
+function showPicked(): void {
   emit('update:modelValue', null)
-  emit('update:picked', !props.picked)
+  emit('update:picked', true)
 }
 </script>
 
@@ -41,13 +36,13 @@ function togglePicked(): void {
       class="eqt-namespace-filter__button"
       :class="{ 'eqt-namespace-filter__button--active': picked }"
       :title="t('nsFilter.picked', { n: String(pickedCount) })"
-      @click="togglePicked"
+      @click="showPicked"
     ><span class="eqt-namespace-filter__label">{{ t('nsFilter.picked', { n: String(pickedCount) }) }}</span></button>
     <button
       type="button"
       class="eqt-namespace-filter__button"
       :class="{ 'eqt-namespace-filter__button--active': modelValue === null && !picked }"
-      @click="showAll"
+      @click="show(null)"
     ><span class="eqt-namespace-filter__label">{{ t('nsFilter.all') }}</span></button>
     <button
       v-if="pickedLabel"
@@ -55,7 +50,7 @@ function togglePicked(): void {
       class="eqt-namespace-filter__button"
       :class="{ 'eqt-namespace-filter__button--active': picked }"
       :title="pickedLabel"
-      @click="togglePicked"
+      @click="showPicked"
     ><span class="eqt-namespace-filter__label">{{ pickedLabel }}</span></button>
     <button
       v-for="namespace in namespaces"
@@ -64,7 +59,7 @@ function togglePicked(): void {
       class="eqt-namespace-filter__button"
       :class="{ 'eqt-namespace-filter__button--active': modelValue === namespace && !picked }"
       :title="t('ns.' + namespace)"
-      @click="toggle(namespace)"
+      @click="show(namespace)"
     ><span class="eqt-namespace-filter__label">{{ t('ns.' + namespace) }}</span></button>
   </aside>
 </template>
