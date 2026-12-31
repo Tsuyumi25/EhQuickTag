@@ -8,11 +8,13 @@ import { groupForWall } from '@/services/search/tagWallLayout'
 import TagWall from '@/components/search/TagWall.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
 import type { TagColors } from '@/services/mytags/mytagsColors'
+import type { TagFacts } from '@/services/mytags/mytagsScore'
 
 // 編輯單元放在 slot 裡；這裡只負責從字典和圖庫帶來的標籤裡挑一顆交給它
 
 const props = defineProps<{
   colorsOf: (entry: TagEntry) => TagColors | undefined
+  factsOf: (entry: TagEntry) => TagFacts | undefined
   /** 從圖庫頁帶過來的標籤；有的話「選中」篩選一開始就打開 */
   picked: string[]
 }>()
@@ -87,6 +89,7 @@ function pick(entry: TagEntry): void {
           :suggestions="candidates"
           :selected-idx="selectedIdx"
           :colors-of="colorsOf"
+          :facts-of="factsOf"
           single
           @select="pick"
         />

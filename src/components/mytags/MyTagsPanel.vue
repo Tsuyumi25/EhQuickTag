@@ -257,9 +257,9 @@ const scoringIds = computed(() => new Set(scoringRows.value.map((row) => row.id)
 // ⭐ 顏色不參與計分，但它跟權重擠在同一份 edits 裡。拖色盤每一格都會換掉 editPlan，
 // 讓預覽、影響分佈把所有樣本 × 標籤重算一遍——樣本一多，色盤就卡。所以計分只讀這份
 // 事實表，內容沒變時沿用舊的 Map，下游的 computed 就不會被喚醒。
-const scoringFacts = computed<Map<string, TagFacts>>((previous) => {
+function factsByTag(source: readonly MyTagRow[], previous?: Map<string, TagFacts>): Map<string, TagFacts> {
   const next = new Map<string, TagFacts>()
-  for (const r of scoringRows.value) {
+  for (const r of source) {
     if (editPlan.value.deletedIds.has(r.id)) continue
     const v = view(r)
     next.set(r.full, { weight: v.weight, hidden: v.hidden, watch: v.watch })
@@ -269,22 +269,24 @@ const scoringFacts = computed<Map<string, TagFacts>>((previous) => {
     if (!sameFacts(previous.get(tag) ?? null, facts)) return next
   }
   return previous
-})
+}
+const scoringFacts = computed<Map<string, TagFacts>>((previous) => factsByTag(scoringRows.value, previous))
 
 // 預覽每一顆依序看：編輯單元手上的修改 → 清單的待套用 → EH 現況。單元手上只有一顆，
 // 隨時能改能撤，蓋過清單那份也隨時看得回來。顏色一樣不進這份，理由同上
 const wishFacts = computed<{ full: string; facts: TagFacts } | null>((previous) => {
   const wish = editorWish.value
   if (!wish) return null
-  const row = rowMap.value.get(wish.full)
-  if (row && !scoringIds.value.has(row.id)) return null
   const facts = { weight: wish.state.weight, hidden: wish.state.hidden, watch: wish.state.watch }
   return previous?.full === wish.full && sameFacts(previous.facts, facts) ? previous : { full: wish.full, facts }
 })
 
 const previewFacts = computed<Map<string, TagFacts>>(() => {
   const wish = wishFacts.value
-  return wish ? new Map(scoringFacts.value).set(wish.full, wish.facts) : scoringFacts.value
+  if (!wish) return scoringFacts.value
+  const row = rowMap.value.get(wish.full)
+  if (row && !scoringIds.value.has(row.id)) return scoringFacts.value
+  return new Map(scoringFacts.value).set(wish.full, wish.facts)
 })
 
 function appearance(state: TagState, tagSet: string): TagAppearance {
@@ -312,6 +314,13 @@ function appearanceOf(tag: string): TagAppearance | null {
 
 const candidateColors = (entry: TagEntry) => appearanceOf(entry.fullTag)?.colors
 
+// 標籤牆照分數與標記的寬度排版；跟計分一樣不讀顏色，拖色盤時整面牆才不必重排。
+// 停用的標籤集不計分，標籤還是在清單裡，分數照樣看得到
+const listedFacts = computed<Map<string, TagFacts>>((previous) => factsByTag(rows.value, previous))
+function candidateFacts(entry: TagEntry): TagFacts | undefined {
+  const wish = wishFacts.value
+  return wish?.full === entry.fullTag ? wish.facts : listedFacts.value.get(entry.fullTag)
+}
 
 // NumberField 暫時沒有有限數字時，不讓空值經 JS coercion 混進計分。
 const activeThreshold = computed<number | null>(() => {
@@ -1184,6 +1193,7 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
             :inert="isCollapsed"
             :aria-hidden="isCollapsed || undefined"
             :colors-of="candidateColors"
+            :facts-of="candidateFacts"
             :picked="pickedTags"
             @pick="pickCandidate"
           >

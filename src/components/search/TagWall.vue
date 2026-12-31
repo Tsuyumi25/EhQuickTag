@@ -10,7 +10,9 @@ import { PICK_OF_STATE } from '@/services/search/tagState'
 import { layoutWall, rowIndexAt, type WallRow } from '@/services/search/tagWallLayout'
 import { fontFamily, fontWeight, tagBarZoom } from '@/services/store'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
+import { chipBadges } from '@/services/mytags/chipBadges'
 import type { TagColors } from '@/services/mytags/mytagsColors'
+import type { TagFacts } from '@/services/mytags/mytagsScore'
 import type { Selection } from '@/services/tagPick'
 import type { TagEntry } from '@/services/tags/tagDb'
 import { TagState } from '@/types'
@@ -26,6 +28,8 @@ const props = withDefaults(defineProps<{
   stateOf?: (entry: TagEntry) => TagState
   /** My Tags 的配色；沒有的標籤照一般配色 */
   colorsOf: (entry: TagEntry) => TagColors | undefined
+  /** 給了就在名稱後面畫 My Tags 的關注，以及分數或隱藏 */
+  factsOf?: (entry: TagEntry) => TagFacts | undefined
   /** 跟隔壁的標籤同一款：搜尋裡是快捷標籤，圖庫與規則頁是圖庫標籤 */
   look?: 'quick' | 'gallery'
   /** 顯示英文原文；預設照標籤語言顯示譯名 */
@@ -43,9 +47,9 @@ const emit = defineEmits<{
 // 規則頁和 /mytags 上，設定可以疊在牆上面打開，改了要當場跟著變。圖庫款的大小跟隔壁一樣，
 // 要縮放由使用端在牆上設 CSS zoom；數字是 .eqt-gallery-chip 在 9pt（12px）時的尺寸
 const sizes = computed(() => {
-  if (props.look === 'gallery') return { gap: 4, chip: 21, padding: 4, border: 1, icon: tagIconWidth(12) }
+  if (props.look === 'gallery') return { gap: 4, chip: 21, padding: 4, border: 1, mark: 12, icon: tagIconWidth(12) }
   const scale = tagBarZoom.value / 100
-  return { gap: 4 * scale, chip: 22 * scale, padding: 7 * scale, border: tagBorderWidth(tagBarZoom.value), icon: tagIconWidth(12 * scale) }
+  return { gap: 4 * scale, chip: 22 * scale, padding: 7 * scale, border: tagBorderWidth(tagBarZoom.value), mark: 12 * scale, icon: tagIconWidth(12 * scale) }
 })
 const HEAD_HEIGHT = 24
 const PADDING_BOTTOM = 8
@@ -116,20 +120,37 @@ function textWidth(text: string): number {
   return sum
 }
 
-const rows = computed<WallRow[]>(() => {
-  if (!wallEl.value || !width.value) return []
+const SCORE_CHARS = '+-0123456789'
+const measurable = computed(() => width.value > 0)
+/** 每顆不含分數與標記的寬度。跟排成幾排分開算：改分數、改牆寬時不必重新加總四萬多個名字 */
+const nameWidths = computed<number[]>(() => {
+  if (!wallEl.value || !measurable.value) return []
   void fontFamily.value
   void fontWeight.value
-  const { gap, chip, padding, border, icon } = sizes.value
-  const list = props.suggestions
+  const { padding, border, icon } = sizes.value
   const lang = props.showRaw ? null : tagNameLang.value
   // 簡轉繁是逐字一對一，寬度不變，量原文就好，不必先把四萬多個名字都轉一遍
-  const names = list.map(entry => (lang === 'zh' ? entry.name : lang === 'local' ? entry.localName : null) || entry.raw)
-  measureMissing(names, wallEl.value)
+  const names = props.suggestions.map(entry => (lang === 'zh' ? entry.name : lang === 'local' ? entry.localName : null) || entry.raw)
+  measureMissing([SCORE_CHARS, ...names], wallEl.value)
+  return props.suggestions.map((entry, index) => textWidth(names[index]) + (entry.iconUrl ? icon : 0) + 2 * (padding + border))
+})
+
+function badgesWidth(entry: TagEntry): number {
+  const facts = props.factsOf?.(entry)
+  if (!facts) return 0
+  const { gap, mark } = sizes.value
+  const badges = chipBadges({ ...facts, showScore: true, showMarks: true })
+  return (badges.watch ? gap + mark : 0) + (badges.hidden ? gap + mark : 0) + (badges.score ? gap + textWidth(badges.score) : 0)
+}
+
+const rows = computed<WallRow[]>(() => {
+  const widths = nameWidths.value
+  const { gap, chip } = sizes.value
+  const list = props.suggestions
   return layoutWall(
-    list.length,
+    widths.length,
     index => list[index].ns,
-    index => textWidth(names[index]) + (list[index].iconUrl ? icon : 0) + 2 * (padding + border),
+    index => widths[index] + badgesWidth(list[index]),
     width.value - ROW_SLACK,
     { head: HEAD_HEIGHT, chip, gap },
   )
@@ -217,6 +238,7 @@ function chipAttrs(entry: TagEntry, index: number) {
     look: props.look,
     state: stateOf(entry),
     colors: props.colorsOf(entry),
+    facts: props.factsOf?.(entry),
     class: { 'eqt-tag-wall__chip--active': index === props.selectedIdx },
     title: entry.fullTag,
     'data-index': index,
@@ -327,6 +349,15 @@ function chipAttrs(entry: TagEntry, index: number) {
     padding: 0 var(--wall-chip-padding);
     font: inherit;
     line-height: 1;
+  }
+
+  .eqt-tag-wall__badge {
+    flex: none;
+    margin-left: var(--wall-gap);
+  }
+  svg.eqt-tag-wall__badge {
+    width: 1em;
+    height: 1em;
   }
 
   // 有 My Tags 顏色的，選中後字會壓在兩種顏色上
