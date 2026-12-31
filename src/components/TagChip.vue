@@ -20,6 +20,8 @@ const props = withDefaults(defineProps<{
   showMarks?: boolean
   selection?: Selection
   vote?: 'up' | 'down' | null
+  /** 給名稱那顆按鈕；標籤牆一次畫兩百多顆，不能每顆都停 Tab */
+  tabindex?: number
 }>(), {
   tier: 'gt',
   hidden: false,
@@ -49,7 +51,7 @@ const badges = computed(() => chipBadges(props))
     ]"
   >
     <slot name="head" />
-    <button type="button" class="eqt-gallery-chip__body" @click="$emit('pick')">
+    <button type="button" class="eqt-gallery-chip__body" :tabindex="tabindex" @click="$emit('pick')">
       <span v-if="$slots.lead" class="eqt-gallery-chip__lead"><slot name="lead" /></span>
       <span class="eqt-gallery-chip__name">
         <TagIcon :url="iconUrl" />{{ display }}

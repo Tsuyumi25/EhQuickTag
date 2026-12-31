@@ -8,7 +8,6 @@ import TagWall from '@/components/search/TagWall.vue'
 import { createIntroPanel } from '@/composables/useIntroPanel'
 import { t } from '@/composables/useI18n'
 import { useEhFormHost } from '@/composables/useEhFormHost'
-import { useMyTagsColors } from '@/composables/useMyTagsColors'
 import { useMyTagsPalette } from '@/composables/useMyTagsPalette'
 import { serializeEntry } from '@/services/search/searchSyntax'
 import { pressTerm, termState } from '@/services/search/searchSession'
@@ -27,12 +26,8 @@ const LIMIT = 100
 const DEBOUNCE_MS = 60
 
 const { input, searchText } = useEhFormHost()!
-const chipStyle = useMyTagsColors()
-function styleOf(entry: TagEntry) {
-  // 畫標籤時才讀：第一次讀會向 EH 抓每一組 My Tags，不能只是打開列表頁就抓
-  const colors = useMyTagsPalette().value?.[entry.fullTag]
-  return colors ? chipStyle(colors) : undefined
-}
+// 畫標籤時才讀：第一次讀會向 EH 抓每一組 My Tags，不能只是打開列表頁就抓
+const colorsOf = (entry: TagEntry) => useMyTagsPalette().value?.[entry.fullTag]
 
 const intro = createIntroPanel()
 const { openTag: introTag } = intro
@@ -247,7 +242,7 @@ const { floatingStyles } = useFloating(shallowRef(reference), popupEl, {
         <TagWall
           v-if="entries.length"
           class="eqt-search-suggest__wall"
-          :suggestions="entries" :selected-idx="selected" :state-of="stateOf" :style-of="styleOf" :show-raw="searchPanelShowRaw"
+          :suggestions="entries" :selected-idx="selected" :state-of="stateOf" :colors-of="colorsOf" :show-raw="searchPanelShowRaw"
           @select="pick" @inspect="explain"
         />
         <div v-else class="eqt-search-suggest__wall eqt-search-popup__empty" @mousedown.prevent>{{ t('tagConfig.noResult') }}</div>

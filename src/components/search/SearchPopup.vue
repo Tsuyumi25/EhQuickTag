@@ -25,7 +25,6 @@ import TagWall from './TagWall.vue'
 import { createIntroPanel } from '@/composables/useIntroPanel'
 import { useMyTagsEntries } from '@/composables/useMyTagsEntries'
 import { useMyTagsPalette } from '@/composables/useMyTagsPalette'
-import { useMyTagsColors } from '@/composables/useMyTagsColors'
 import { TagState } from '@/types'
 
 // === 心智模型 ===
@@ -70,11 +69,7 @@ function inspectEntry(entry: TagEntry): void {
 
 // 跟 /mytags 標籤目錄一樣不另設開關：有 My Tags 配色的標籤就照配色畫，選進搜尋之後改畫搜尋狀態
 const palette = useMyTagsPalette()
-const chipStyle = useMyTagsColors()
-function styleOf(entry: TagEntry) {
-  const colors = palette.value?.[entry.fullTag]
-  return colors ? chipStyle(colors) : undefined
-}
+const colorsOf = (entry: TagEntry) => palette.value?.[entry.fullTag]
 
 const { dbReady, suggestions: found } = useTagSuggestions({
   query: () => query.value,
@@ -207,7 +202,7 @@ const { selectedIdx, onKeydown } = useTagWallCursor({
         :suggestions="suggestions"
         :selected-idx="selectedIdx"
         :state-of="entryStateOf"
-        :style-of="styleOf"
+        :colors-of="colorsOf"
         :show-raw="searchPanelShowRaw"
         @select="pressEntry"
         @inspect="inspectEntry"

@@ -6,7 +6,6 @@ import { loadTagDb, getFallbackEntries, type TagEntry } from '@/services/tags/ta
 import { useTagSuggestions } from '@/composables/useTagSuggestions'
 import { t } from '@/composables/useI18n'
 import { useTagWallCursor } from '@/composables/useTagWallCursor'
-import { useMyTagsColors } from '@/composables/useMyTagsColors'
 import { useMyTagsEntries } from '@/composables/useMyTagsEntries'
 import TagWall from '@/components/search/TagWall.vue'
 import MyTagsOnlyToggle from '@/components/MyTagsOnlyToggle.vue'
@@ -17,7 +16,7 @@ import { groupForWall } from '@/services/search/tagWallLayout'
 import type { MyTagsPalette } from '@/services/mytags/mytagsPalette'
 import { pickOf, type Selection } from '@/services/tagPick'
 import { useGalleryLayout } from '@/composables/useGalleryLayout'
-import { galleryMyTagsColorsEnabled } from '@/services/store'
+import { galleryMyTagsColorsEnabled, galleryTaglistZoom } from '@/services/store'
 
 const toast = useEqtToast()
 
@@ -99,10 +98,8 @@ function entryStateOf(entry: TagEntry): TagState {
   return STATE_OF_PICK[pickOf(props.selection.get(entry.fullTag))]
 }
 
-const chipStyle = useMyTagsColors()
-function styleOf(entry: TagEntry) {
-  const colors = galleryMyTagsColorsEnabled.value || onlyColored.value ? props.palette?.[entry.fullTag] : undefined
-  return colors ? chipStyle(colors) : undefined
+function colorsOf(entry: TagEntry) {
+  return galleryMyTagsColorsEnabled.value || onlyColored.value ? props.palette?.[entry.fullTag] : undefined
 }
 </script>
 
@@ -147,7 +144,9 @@ function styleOf(entry: TagEntry) {
           :suggestions="suggestions"
           :selected-idx="selectedIdx"
           :state-of="entryStateOf"
-          :style-of="styleOf"
+          :colors-of="colorsOf"
+          look="gallery"
+          :style="{ zoom: galleryTaglistZoom / 100 }"
           @select="(entry, mode) => emit('pick', entry, mode)"
           @inspect="emit('inspect', $event)"
         />
@@ -186,7 +185,8 @@ body.eqt-gallery-add-inline-open {
   overflow: hidden;
   gap: 6px;
   text-align: left;
-  font-family: verdana, sans-serif;
+  // 跟 #eqt-gallery-anchor 同一個字型，標籤牆的字才跟隔壁的標籤一樣
+  font-family: var(--eqt-font-family, inherit);
   font-size: 9pt;
   color: inherit;
 

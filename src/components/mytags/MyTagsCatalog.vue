@@ -7,11 +7,12 @@ import { useTagWallCursor } from '@/composables/useTagWallCursor'
 import { groupForWall } from '@/services/search/tagWallLayout'
 import TagWall from '@/components/search/TagWall.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
+import type { TagColors } from '@/services/mytags/mytagsColors'
 
 // 編輯單元放在 slot 裡；這裡只負責從字典和圖庫帶來的標籤裡挑一顆交給它
 
 const props = defineProps<{
-  styleOf: (entry: TagEntry) => { color: string, background: string, borderColor: string } | undefined
+  colorsOf: (entry: TagEntry) => TagColors | undefined
   /** 從圖庫頁帶過來的標籤；有的話「選中」篩選一開始就打開 */
   picked: string[]
 }>()
@@ -85,7 +86,7 @@ function pick(entry: TagEntry): void {
           class="eqt-tag-catalog__results"
           :suggestions="candidates"
           :selected-idx="selectedIdx"
-          :style-of="styleOf"
+          :colors-of="colorsOf"
           single
           @select="pick"
         />

@@ -141,7 +141,7 @@ test('從標籤牆拖出一顆，條件多一個標籤而牆不變', async ({ pa
   await expect(rows).toHaveCount(rowCount)
 })
 
-// 標籤牆與條件區的標籤是兩種元件；拖到條件區時手上那份要整個換成條件的樣子，不然文字會撐破變小的外框
+// 條件區的標籤多了含有／不含與移除鈕；拖到條件區時手上那份要整個換成條件的樣子，不然文字會撐破變小的外框
 test('標籤牆的標籤拖到條件區上方時，手上那份變成條件 chip 的樣子', async ({ page }) => {
   await openRulePage(page)
   const row = page.locator('.eqt-rule-page__wall .eqt-tag-wall__chip').first()
@@ -153,7 +153,7 @@ test('標籤牆的標籤拖到條件區上方時，手上那份變成條件 chip
   await page.mouse.move(dst.x + dst.width / 2, dst.y + dst.height / 2, { steps: 20 })
 
   const dragged = page.locator('#dnd-action-dragged-el')
-  await expect(dragged).toHaveClass(/eqt-gallery-chip/)
+  await expect(dragged).toHaveClass(/eqt-rule-page__chip/)
   const fits = await dragged.evaluate(el => el.scrollWidth <= el.clientWidth + 1)
   expect(fits).toBe(true)
   await page.mouse.up()

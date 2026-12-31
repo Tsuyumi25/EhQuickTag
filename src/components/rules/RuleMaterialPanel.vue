@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { computed, ref, type Component } from 'vue'
 import DndZone from '@/dnd/DndZone.vue'
-import { BrushCleaning, Shapes, X } from '@lucide/vue'
+import { BrushCleaning, Shapes, UserRound, X } from '@lucide/vue'
 import MyTagsOnlyToggle from '@/components/MyTagsOnlyToggle.vue'
 import NamespaceFilter from '@/components/NamespaceFilter.vue'
+import TagChip from '@/components/TagChip.vue'
 import TagWall from '@/components/search/TagWall.vue'
 import { categoryChipStyle } from './categoryChip'
 import { RANGE_FIELD_ICONS } from './rangeFieldIcons'
 import { RULE_CONDITIONS_GROUP } from './ruleDrag'
-import { useMyTagsColors } from '@/composables/useMyTagsColors'
 import { useMyTagsEntries } from '@/composables/useMyTagsEntries'
 import { useMyTagsPalette } from '@/composables/useMyTagsPalette'
 import { useTagLabel } from '@/composables/useTagLabel'
@@ -50,7 +50,6 @@ const { suggestions } = useTagSuggestions({
   emptyFallback: () => getFallbackEntries({ namespaces: namespaces.value }),
 })
 const palette = useMyTagsPalette()
-const chipStyle = useMyTagsColors()
 const { label } = useTagLabel()
 const showMaterials = computed(() => materialsOnly.value || namespace.value === null)
 
@@ -61,9 +60,8 @@ const shown = computed(() => {
   return groupForWall(onlyColored.value ? coloredEntries.value : suggestions.value)
 })
 
-function styleOf(entry: Pick<TagEntry, 'fullTag'>) {
-  const colors = listingMyTagsColorsEnabled.value || onlyColored.value ? palette.value?.[entry.fullTag] : undefined
-  return colors ? chipStyle(colors) : undefined
+function colorsOf(entry: Pick<TagEntry, 'fullTag'>) {
+  return listingMyTagsColorsEnabled.value || onlyColored.value ? palette.value?.[entry.fullTag] : undefined
 }
 
 // 素材從不同圖庫、不同時候帶回來，照帶回來的順序會東一個西一個；照 namespace 排，上傳者在標籤後面
@@ -72,11 +70,11 @@ const MATERIAL_NS_ORDER: readonly string[] = [...DEFAULT_NS_ORDER, 'uploader']
 const materialRows = computed(() => {
   const rows = ruleMaterials.value.map((material) => {
     if (material.kind === 'uploader') {
-      return { material, ns: 'uploader', name: material.uploader, full: `uploader:${material.uploader}`, line: undefined }
+      return { material, ns: 'uploader', name: material.uploader, full: `uploader:${material.uploader}`, iconUrl: undefined, colors: undefined }
     }
     // 各類的素材混在同一段，同名的標籤要帶著分類名才分得出來
-    const { ns, text } = label.value(material.tag)
-    return { material, ns, name: text, full: material.tag, line: styleOf({ fullTag: material.tag })?.borderColor }
+    const { ns, text, iconUrl } = label.value(material.tag)
+    return { material, ns, name: text, full: material.tag, iconUrl, colors: colorsOf({ fullTag: material.tag }) }
   })
   return sortByNamespace(rows, row => row.ns, MATERIAL_NS_ORDER)
 })
@@ -155,7 +153,7 @@ function returnToMaterials(condition: RuleConditionItem): void {
       />
       <TagWall
         class="eqt-rule-page__wall"
-        :suggestions="shown" :selected-idx="-1" :style-of="styleOf" :drag-source="tagSource"
+        :suggestions="shown" :selected-idx="-1" :colors-of="colorsOf" look="gallery" :drag-source="tagSource"
       >
         <template v-if="showMaterials" #leading>
           <template v-for="{ kind, items } in GENERATORS" :key="kind">
@@ -188,22 +186,21 @@ function returnToMaterials(condition: RuleConditionItem): void {
             :list="() => materialRows" :item-key="(row) => String(row.material.id)" :type="RULE_CONDITIONS_GROUP"
             :put="false" :sort="false" :convert="(row) => row.material" :remove="consumeMaterial"
           >
-            <div
+            <TagChip
               v-for="{ id, item: row, isDndShadowItem } in view" :key="id"
-              class="eqt-search-panel__button eqt-rule-page__material"
-              :class="[
-                row.material.exclude ? 'eqt-search-panel__button--exclude' : 'eqt-search-panel__button--include',
-                { 'eqt-rule-page__item--ghost': isDndShadowItem },
-              ]"
-              :style="{ '--line-color': row.line }" :title="row.full"
+              class="eqt-rule-page__chip eqt-rule-page__material" :class="{ 'eqt-rule-page__item--ghost': isDndShadowItem }"
+              :full="row.full" :display="`${row.material.exclude ? '−' : ''}${row.name}`" :icon-url="row.iconUrl" :colors="row.colors"
+              :selection="row.material.exclude ? 'negative' : 'positive'" :title="row.full" :show-score="false" :show-marks="false"
             >
-              <span class="eqt-search-panel__button-label">{{ row.material.exclude ? '−' : '' }}{{ row.name }}</span>
-              <button
-                type="button" class="eqt-rule-page__material-remove"
-                :title="t('listingRules.removeCondition')" :aria-label="t('listingRules.removeCondition')"
-                @click="ruleMaterials.splice(ruleMaterials.indexOf(row.material), 1)"
-              ><X /></button>
-            </div>
+              <template v-if="row.material.kind === 'uploader'" #lead><UserRound :aria-label="t('rulePage.uploader')" /></template>
+              <template #trail>
+                <button
+                  type="button" class="eqt-rule-page__chip-remove"
+                  :title="t('listingRules.removeCondition')" :aria-label="t('listingRules.removeCondition')"
+                  @click="ruleMaterials.splice(ruleMaterials.indexOf(row.material), 1)"
+                ><X /></button>
+              </template>
+            </TagChip>
           </DndZone>
         </template>
       </TagWall>

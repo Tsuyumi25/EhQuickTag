@@ -20,7 +20,7 @@ test('圖庫的新增：標籤牆點一顆就成為候選，上下鍵選到會�
   await expect(candidate('other:non-h')).toHaveCount(0)
   await chip('other:non-h').click()
   await expect(candidate('other:non-h')).toBeVisible()
-  await expect(chip('other:non-h')).toHaveClass(/--include/)
+  await expect(chip('other:non-h')).toHaveClass(/--selected-positive/)
   await expect(input).toBeFocused()
 
   await input.press('ArrowDown')

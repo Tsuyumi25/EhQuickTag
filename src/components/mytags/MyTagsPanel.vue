@@ -310,10 +310,7 @@ function appearanceOf(tag: string): TagAppearance | null {
   return appearance(view(row), row.tagSet)
 }
 
-function candidateStyle(entry: TagEntry) {
-  const at = appearanceOf(entry.fullTag)
-  return at ? tagChipStyle(at.colors) : undefined
-}
+const candidateColors = (entry: TagEntry) => appearanceOf(entry.fullTag)?.colors
 
 
 // NumberField 暫時沒有有限數字時，不讓空值經 JS coercion 混進計分。
@@ -1186,7 +1183,7 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
             id="eqt-tag-catalog"
             :inert="isCollapsed"
             :aria-hidden="isCollapsed || undefined"
-            :style-of="candidateStyle"
+            :colors-of="candidateColors"
             :picked="pickedTags"
             @pick="pickCandidate"
           >

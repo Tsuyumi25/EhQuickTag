@@ -604,6 +604,9 @@
   user-select: none;
 
   &:not(:empty) { margin-bottom: var(--wall-gap); }
+
+  // chip 自帶的 margin 讓給整段的 gap
+  > .eqt-gallery-chip { margin: 0; }
 }
 
 .eqt-rule-page__generator {
@@ -634,26 +637,6 @@
   color: var(--eqt-mytags-text);
   font-weight: bold;
   white-space: nowrap;
-}
-
-.eqt-rule-page__material {
-  gap: var(--eqt-rule-page-gap);
-  cursor: grab;
-}
-
-.eqt-rule-page__material-remove {
-  @include btn-icon;
-  // 標籤 hover 時有一層 ::after 蓋滿整顆，不浮上來會點不到
-  position: relative;
-  z-index: 1;
-  width: var(--eqt-fs-lg);
-  height: var(--eqt-fs-lg);
-  color: inherit;
-
-  > svg {
-    width: var(--eqt-fs-md);
-    height: var(--eqt-fs-md);
-  }
 }
 
 // 群組沿用原本三區的樣子：標題列（IS／IS NOT 與判定模式的切換）加上左側色條的托盤。

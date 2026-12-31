@@ -1,45 +1,49 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, watch, type CSSProperties } from 'vue'
+import { computed, ref, shallowRef, watch } from 'vue'
 import { useElementSize, useEventListener } from '@vueuse/core'
 import DndZone from '@/dnd/DndZone.vue'
 import { dndActive } from '@/dnd/useDndZone'
 import { useDragSelect } from '@/composables/useDragSelect'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { t } from '@/composables/useI18n'
-import { TERM_STATE_CLASS } from '@/components/search/SearchTermRows.vue'
 import { PICK_OF_STATE } from '@/services/search/tagState'
 import { layoutWall, rowIndexAt, type WallRow } from '@/services/search/tagWallLayout'
 import { fontFamily, fontWeight, tagBarZoom } from '@/services/store'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
+import type { TagColors } from '@/services/mytags/mytagsColors'
 import type { Selection } from '@/services/tagPick'
 import type { TagEntry } from '@/services/tags/tagDb'
 import { TagState } from '@/types'
 import { tagBorderWidth } from '@/utils/tagStyleVariables'
 import { tagIconWidth } from '@/utils/tagIcon'
-import TagIcon from '@/components/TagIcon.vue'
+import TagWallChip from './TagWallChip.vue'
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   /** 同一個 namespace 的要排在一起，每段開頭會放分類名 */
   suggestions: TagEntry[]
   /** 鍵盤游標停在第幾顆，-1 是沒有 */
   selectedIdx: number
   stateOf?: (entry: TagEntry) => TagState
   /** My Tags 的配色；沒有的標籤照一般配色 */
-  styleOf: (entry: TagEntry) => { color: string, background: string, borderColor: string } | undefined
+  colorsOf: (entry: TagEntry) => TagColors | undefined
+  /** 跟隔壁的標籤同一款：搜尋裡是快捷標籤，圖庫與規則頁是圖庫標籤 */
+  look?: 'quick' | 'gallery'
   /** 顯示英文原文；預設照標籤語言顯示譯名 */
   showRaw?: boolean
   /** 給了就是把標籤拖出去用，不接點選與刷選；拖出去的是 convert 做出來的新東西，牆本身不變 */
   dragSource?: { type: string, convert: (entry: TagEntry) => object }
   /** 單選：只認左鍵，點或刷到哪顆就 select 哪顆 */
   single?: boolean
-}>()
+}>(), { look: 'quick' })
 const emit = defineEmits<{
   select: [entry: TagEntry, mode: Selection]
   inspect: [entry: TagEntry]
 }>()
 
-// 規則頁和 /mytags 上，設定可以疊在牆上面打開，改了要當場跟著變
+// 規則頁和 /mytags 上，設定可以疊在牆上面打開，改了要當場跟著變。圖庫款的大小跟隔壁一樣，
+// 要縮放由使用端在牆上設 CSS zoom；數字是 .eqt-gallery-chip 在 9pt（12px）時的尺寸
 const sizes = computed(() => {
+  if (props.look === 'gallery') return { gap: 4, chip: 21, padding: 4, border: 1, icon: tagIconWidth(12) }
   const scale = tagBarZoom.value / 100
   return { gap: 4 * scale, chip: 22 * scale, padding: 7 * scale, border: tagBorderWidth(tagBarZoom.value), icon: tagIconWidth(12 * scale) }
 })
@@ -55,14 +59,6 @@ const stateOf = (entry: TagEntry): TagState => props.stateOf?.(entry) ?? TagStat
 
 function nameOf(entry: TagEntry): string {
   return (props.showRaw ? null : translatedName(entry)) ?? entry.raw
-}
-
-// 選中時底色讓給狀態色，My Tags 的顏色留在框線與右上角
-function chipStyle(entry: TagEntry): CSSProperties | undefined {
-  const style = props.styleOf(entry)
-  if (!style) return undefined
-  const line = { '--line-color': style.borderColor }
-  return stateOf(entry) === TagState.Off ? { ...style, ...line } : line
 }
 
 const wallEl = ref<HTMLElement | null>(null)
@@ -86,8 +82,8 @@ const widthKey = (char: string) => char >= '\u4e00' && char <= '\u9fff' ? HAN : 
 // 選的後備字型也不一定跟頁面相同。重複多次再平均，攤掉瀏覽器對單一字元的寬度取整
 function measureChars(chars: Iterable<string>, wall: HTMLElement): void {
   const REPEAT = 10
-  const ruler = document.createElement('button')
-  ruler.className = 'eqt-search-panel__button eqt-tag-wall__chip'
+  const ruler = document.createElement('div')
+  ruler.className = `${props.look === 'gallery' ? 'eqt-gallery-chip' : 'eqt-search-panel__button'} eqt-tag-wall__chip`
   Object.assign(ruler.style, { position: 'absolute', visibility: 'hidden', width: 'max-content', whiteSpace: 'pre' })
   const samples = [...chars].map((char) => {
     const span = document.createElement('span')
@@ -215,21 +211,18 @@ function onMousedown(e: MouseEvent): void {
 }
 
 function chipAttrs(entry: TagEntry, index: number) {
-  const state = stateOf(entry)
   return {
-    type: 'button',
-    tabindex: -1,
-    class: [
-      'eqt-search-panel__button eqt-tag-wall__chip',
-      state !== TagState.Off && TERM_STATE_CLASS[state],
-      { 'eqt-tag-wall__chip--colored': props.styleOf(entry), 'eqt-tag-wall__chip--active': index === props.selectedIdx },
-    ],
-    style: chipStyle(entry),
+    entry,
+    name: nameOf(entry),
+    look: props.look,
+    state: stateOf(entry),
+    colors: props.colorsOf(entry),
+    class: { 'eqt-tag-wall__chip--active': index === props.selectedIdx },
     title: entry.fullTag,
     'data-index': index,
     'data-held': held.value.get(entry.fullTag),
     'data-tag': entry.fullTag,
-  } as const
+  }
 }
 </script>
 
@@ -245,7 +238,7 @@ function chipAttrs(entry: TagEntry, index: number) {
       '--eqt-tag-border': sizes.border + 'px',
       paddingBottom: PADDING_BOTTOM + 'px',
     }"
-    :class="{ 'eqt-tag-wall--draggable': dragSource }"
+    :class="{ 'eqt-tag-wall--draggable': dragSource, 'eqt-tag-wall--gallery': look === 'gallery' }"
     :data-eqt-dnd-root="dragSource && ''"
     @mousedown="onMousedown"
     @contextmenu.prevent
@@ -263,15 +256,13 @@ function chipAttrs(entry: TagEntry, index: number) {
           class="eqt-tag-wall__row" :style="{ top: row.top + 'px' }"
           @pointerdown.capture="onRowPointerdown(row)"
         >
-          <button v-for="({ id, item: entry }, i) in view" :key="id" v-bind="chipAttrs(entry, row.from + i)">
-            <TagIcon v-if="entry.iconUrl" :url="entry.iconUrl" /><span class="eqt-search-panel__button-label">{{ nameOf(entry) }}</span>
-          </button>
+          <TagWallChip v-for="({ id, item: entry }, i) in view" :key="id" v-bind="chipAttrs(entry, row.from + i)" />
         </DndZone>
         <div v-else class="eqt-tag-wall__row" :style="{ top: row.top + 'px' }">
-          <button
+          <TagWallChip
             v-for="(entry, i) in suggestions.slice(row.from, row.to)"
             :key="entry.fullTag" v-bind="chipAttrs(entry, row.from + i)"
-          ><TagIcon v-if="entry.iconUrl" :url="entry.iconUrl" /><span class="eqt-search-panel__button-label">{{ nameOf(entry) }}</span></button>
+          />
         </div>
       </template>
     </div>
@@ -324,7 +315,7 @@ function chipAttrs(entry: TagEntry, index: number) {
   }
 
   // 每排放得下幾顆是照這裡的尺寸算的，要壓過 .eqt-search-panel__button 自己的
-  .eqt-tag-wall__chip {
+  .eqt-tag-wall__chip.eqt-search-panel__button {
     box-sizing: border-box;
     display: flex;
     align-items: center;
@@ -347,7 +338,21 @@ function chipAttrs(entry: TagEntry, index: number) {
     @include vote-halo-text;
   }
 
-  &--draggable .eqt-tag-wall__chip { cursor: grab; }
+  // 圖庫款的外框、留白都用 .eqt-gallery-chip 自己的，間距改由整排的 gap 給
+  &--gallery {
+    // 快捷標籤的縮放不管這一款；規則頁的產生器也排在牆裡
+    --eqt-tag-scale: 1;
+    font-size: var(--eqt-fs-md);
+
+    .eqt-tag-wall__chip {
+      flex: 0 1 auto;
+      min-width: 0;
+      margin: 0;
+    }
+  }
+
+  &--draggable .eqt-tag-wall__chip,
+  &--draggable .eqt-gallery-chip__body { cursor: grab; }
 
   .eqt-tag-wall__chip--active {
     outline: var(--eqt-border-width) solid var(--eqt-text);
