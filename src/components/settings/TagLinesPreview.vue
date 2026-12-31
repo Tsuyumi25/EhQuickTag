@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { ExternalLink } from '@lucide/vue'
+import TagIcon from '@/components/TagIcon.vue'
 import { useDragSelect } from '@/composables/useDragSelect'
 import { t } from '@/composables/useI18n'
 import { PICK_OF_STATE, buildIdentityIndex, getState, nextTagState, setTagState, tokenize } from '@/services/search/tagState'
@@ -9,7 +10,7 @@ import { DEFAULT_SPACER_WIDTH } from '@/services/tagbar/spacerResize'
 import type { Selection } from '@/services/tagPick'
 import type { Line, TagButton } from '@/types'
 import { resolveButtonUrl } from '@/utils/ehUrl'
-import { BUTTON_STATE_CLASS, separatorClass, separatorStyle } from '@/utils/tagLineLook'
+import { BUTTON_STATE_CLASS, buttonIconUrl, separatorClass, separatorStyle } from '@/utils/tagLineLook'
 
 const props = defineProps<{ lines: Line[] }>()
 
@@ -91,7 +92,7 @@ const onLink = (event: MouseEvent) => (event.target as Element).closest('a') !==
             :data-preview-btn="`${li}:${bi}`"
             :data-held="held.get(`${li}:${bi}`)"
             @click="$event.detail === 0 && press(b, 'positive')"
-          ><span class="eqt-tag-bar__label">{{ b.label || b.tags.join(', ') || t('settings.emptyTag') }}</span></button>
+          ><TagIcon :url="buttonIconUrl(b.tags)" /><span class="eqt-tag-bar__label">{{ b.label || b.tags.join(', ') || t('settings.emptyTag') }}</span></button>
         </template>
       </div>
     </template>

@@ -6,6 +6,7 @@ import { ArrowLeft, CopyPlus, Ellipsis, ExternalLink, GripVertical, Palette, Set
 import ContentEditable from 'vue-contenteditable'
 import LineColorSwatch from '@/components/LineColorSwatch.vue'
 import ContextMenu from '@/components/ContextMenu.vue'
+import TagIcon from '@/components/TagIcon.vue'
 import SeparatorSettingsPopup from './SeparatorSettingsPopup.vue'
 import { type Line, type Button, type ButtonLine, type TagButton, type LineTextAlign } from '@/types'
 import { PICK_OF_STATE } from '@/services/search/tagState'
@@ -15,7 +16,7 @@ import { useDragSelect } from '@/composables/useDragSelect'
 import { lines, profiles, activeProfileIdx, moveLineToProfile, moveButtonToProfile, tagBarZoom, buttonLineTextAlign, separatorLineTextAlign, followCurrentSite } from '@/services/store'
 import { EQT_TAGS_GROUP, EQT_LINES_GROUP } from '@/utils/drag'
 import { resolveButtonUrl } from '@/utils/ehUrl'
-import { BUTTON_STATE_CLASS, separatorClass, separatorStyle } from '@/utils/tagLineLook'
+import { BUTTON_STATE_CLASS, buttonIconUrl, separatorClass, separatorStyle } from '@/utils/tagLineLook'
 import { buttonState, pressButton } from '@/services/search/searchSession'
 import { t } from '@/composables/useI18n'
 import { useSpacerResize } from '@/composables/useSpacerResize'
@@ -461,7 +462,7 @@ function onLinesMouseDown(event: MouseEvent) {
               :data-held="held.get(`${li}:${ti}`)"
               @click="editing ? emit('configure', li, ti) : $event.detail === 0 && pressButton(b.tags, 'positive')"
               @contextmenu.prevent.stop="editing && openTagMenu($event, li, ti)"
-            ><span class="eqt-tag-bar__label">{{ b.label || b.tags.join(', ') }}</span></button>
+            ><TagIcon :url="buttonIconUrl(b.tags)" /><span class="eqt-tag-bar__label">{{ b.label || b.tags.join(', ') }}</span></button>
           </template>
         </DndZone>
 

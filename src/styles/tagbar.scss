@@ -818,6 +818,8 @@
       width: 1em;
       height: 1em;
     }
+    // 間距由整顆的 gap 給
+    > .eqt-tag-icon { margin-right: 0; }
 
     @include tag-hover;
 
