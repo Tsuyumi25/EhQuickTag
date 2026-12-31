@@ -38,6 +38,8 @@ const props = withDefaults(defineProps<{
   dragSource?: { type: string, convert: (entry: TagEntry) => object }
   /** 單選：只認左鍵，點或刷到哪顆就 select 哪顆 */
   single?: boolean
+  /** 單選時選著的那顆。畫成外框、不換底色：編輯顏色時要當場看得到 */
+  current?: string
 }>(), { look: 'quick' })
 const emit = defineEmits<{
   select: [entry: TagEntry, mode: Selection]
@@ -239,7 +241,7 @@ function chipAttrs(entry: TagEntry, index: number) {
     state: stateOf(entry),
     colors: props.colorsOf(entry),
     facts: props.factsOf?.(entry),
-    class: { 'eqt-tag-wall__chip--active': index === props.selectedIdx },
+    class: { 'eqt-tag-wall__chip--active': index === props.selectedIdx, 'eqt-tag-wall__chip--current': entry.fullTag === props.current },
     title: entry.fullTag,
     'data-index': index,
     'data-held': held.value.get(entry.fullTag),
@@ -385,9 +387,14 @@ function chipAttrs(entry: TagEntry, index: number) {
   &--draggable .eqt-tag-wall__chip,
   &--draggable .eqt-gallery-chip__body { cursor: grab; }
 
-  .eqt-tag-wall__chip--active {
+  .eqt-tag-wall__chip--active,
+  .eqt-tag-wall__chip--current {
     outline: var(--eqt-border-width) solid var(--eqt-text);
     outline-offset: -2px;
+  }
+  // 有選著的一顆時，上下鍵的游標要跟它分得開
+  &:has(.eqt-tag-wall__chip--current) .eqt-tag-wall__chip--active:not(.eqt-tag-wall__chip--current) {
+    outline-style: dashed;
   }
 }
 </style>

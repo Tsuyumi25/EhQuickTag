@@ -68,6 +68,20 @@ test('帶 eqt_hash 開 My Tags 時「選中」篩選預設打開，既有與新�
   await expect(page.locator('.eqt-tag-draft__name')).toHaveValue('male:positive-sample')
   await expect(create).toHaveText('移動標籤')
 
+  // 點過哪顆，上下鍵就從那顆接著走
+  const search = page.locator('.eqt-tag-catalog__search-input')
+  await search.press('ArrowDown')
+  await search.press('Enter')
+  await expect(page.locator('.eqt-tag-draft__name')).toHaveValue('other:unlisted pick')
+  await results.nth(0).click()
+
+  // 選著的那顆再點一下，編輯區與預覽一起清空
+  await expect(results.nth(0)).toHaveClass(/--current/)
+  await results.nth(0).click()
+  await expect(page.locator('.eqt-tag-draft__name')).toHaveValue('')
+  await expect(page.locator('.eqt-tag-draft')).not.toHaveClass(/--previewed/)
+  await expect(results.nth(0)).not.toHaveClass(/--(current|active)/)
+
   await page.locator('.eqt-tag-catalog .eqt-namespace-filter__button').nth(1).click()
   await expect(picked).not.toHaveClass(/--active/)
 })

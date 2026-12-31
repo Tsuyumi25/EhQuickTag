@@ -15,6 +15,8 @@ import type { TagFacts } from '@/services/mytags/mytagsScore'
 const props = defineProps<{
   colorsOf: (entry: TagEntry) => TagColors | undefined
   factsOf: (entry: TagEntry) => TagFacts | undefined
+  /** 正在檢視的標籤；空字串是沒有 */
+  viewed: string
   /** 從圖庫頁帶過來的標籤；有的話「選中」篩選一開始就打開 */
   picked: string[]
 }>()
@@ -56,6 +58,13 @@ function pick(entry: TagEntry): void {
   selectedIdx.value = candidates.value.indexOf(entry)
   emit('pick', entry)
 }
+
+function press(entry: TagEntry): void {
+  const unloads = entry.fullTag === props.viewed
+  pick(entry)
+  // 游標跟選著的那顆畫同一種框，用滑鼠卸下後留著會像沒卸掉
+  if (unloads) selectedIdx.value = -1
+}
 </script>
 
 <template>
@@ -90,8 +99,9 @@ function pick(entry: TagEntry): void {
           :selected-idx="selectedIdx"
           :colors-of="colorsOf"
           :facts-of="factsOf"
+          :current="viewed"
           single
-          @select="pick"
+          @select="press"
         />
         <p v-else-if="dbReady" class="eqt-tag-catalog__empty">{{ t('tagConfig.noResult') }}</p>
       </div>

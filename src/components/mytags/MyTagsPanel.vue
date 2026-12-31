@@ -710,7 +710,14 @@ function setCatalogFull(full: string): void {
   previewCatalog()
 }
 
+/** 編輯區與預覽都在看的那顆，標籤牆上有框；再點一下就兩邊一起卸下 */
+const viewedTag = computed(() => (previewTarget.value === catalogTag.value ? catalogTag.value : ''))
+
 function pickCandidate(entry: TagEntry): void {
+  if (viewedTag.value === entry.fullTag) {
+    setCatalogFull('')
+    return
+  }
   setCatalogFull(entry.fullTag)
   if (!currentFetcher.hasFetched(entry.fullTag)) void grabTag(entry.fullTag)
 }
@@ -1194,6 +1201,7 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
             :aria-hidden="isCollapsed || undefined"
             :colors-of="candidateColors"
             :facts-of="candidateFacts"
+            :viewed="viewedTag"
             :picked="pickedTags"
             @pick="pickCandidate"
           >
@@ -1201,7 +1209,7 @@ watch(edits, () => { void flush().catch(reportStorageError) }, { deep: true })
               :tag="catalogTag"
               :host="editorHost"
               :impact="catalogImpact"
-              :previewed="!!catalogTag && previewTarget === catalogTag"
+              :previewed="!!viewedTag"
               @update:tag="setCatalogFull"
               @preview="previewCatalog"
               @confirm="refreshPreview"
