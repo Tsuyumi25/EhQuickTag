@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { Ban, Eye } from '@lucide/vue'
 import type { TagColors } from '@/services/mytags/mytagsColors'
 import { useMyTagsColors } from '@/composables/useMyTagsColors'
+import TagIcon from '@/components/TagIcon.vue'
 import { chipBadges, myTagsVars } from '@/services/mytags/chipBadges'
 import type { Selection } from '@/services/tagPick'
 
@@ -51,7 +52,7 @@ const badges = computed(() => chipBadges(props))
     <button type="button" class="eqt-gallery-chip__body" @click="$emit('pick')">
       <span v-if="$slots.lead" class="eqt-gallery-chip__lead"><slot name="lead" /></span>
       <span class="eqt-gallery-chip__name">
-        <img v-if="iconUrl" :src="iconUrl" class="eqt-tag-icon" alt="" />{{ display }}
+        <TagIcon :url="iconUrl" />{{ display }}
       </span>
       <Eye v-if="badges.watch" class="eqt-gallery-chip__watch" />
       <span v-if="badges.hidden || badges.score !== null" class="eqt-gallery-chip__weight">

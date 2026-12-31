@@ -1,5 +1,9 @@
 .eqt-tag-icon {
+  flex: none;
   height: 1em;
+  // 最寬的圖約是高的三倍。排版時先留的寬度照這裡算，見 utils/tagIcon.ts
+  max-width: 3em;
+  object-fit: contain;
   vertical-align: middle;
   margin-right: 2px;
   // icon 是純裝飾、不接事件——避免 browser 對 <img> 啟動 native drag-and-drop，

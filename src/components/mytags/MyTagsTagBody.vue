@@ -2,6 +2,7 @@
 import { computed, inject } from 'vue'
 import EqtNumberField from '@/components/EqtNumberField.vue'
 import LineColorSwatch from '@/components/LineColorSwatch.vue'
+import TagIcon from '@/components/TagIcon.vue'
 import { t } from '@/composables/useI18n'
 import { useTagLabel } from '@/composables/useTagLabel'
 import type { TagState } from '@/services/mytags/mytagsEdits'
@@ -78,7 +79,7 @@ function impactTitle(): string {
           @click="selectable && emit('select')"
         >
           <span v-if="full" class="eqt-taglist__ns">{{ label(full).nsLabel }}:</span>
-          <span v-if="full" class="eqt-taglist__label">{{ label(full).display }}</span>
+          <span v-if="full" class="eqt-taglist__label"><TagIcon :url="label(full).iconUrl" />{{ label(full).display }}</span>
           <span v-else class="eqt-taglist__label">{{ t('manage.newTag') }}</span>
         </component>
       </slot>

@@ -5,6 +5,7 @@ import { DEFAULT_NS_ORDER, type TagEntry } from '@/services/tags/tagDb'
 import { locale, t } from '@/composables/useI18n'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
 import { useTextMeasure } from '@/composables/useTextMeasure'
+import TagIcon from '@/components/TagIcon.vue'
 
 const props = defineProps<{
   suggestions: TagEntry[]
@@ -150,7 +151,7 @@ const { translatedName } = useDisplayConfig()
         @mouseenter="onItemMouseenter(si)"
       >
         <span class="eqt-popup__suggestion-ns">{{ t('ns.' + entry.ns) }}：</span>
-        <span class="eqt-popup__suggestion-name"><img v-if="entry.iconUrl" :src="entry.iconUrl" class="eqt-tag-icon" alt="" />{{ translatedName(entry) ?? entry.raw }}</span>
+        <span class="eqt-popup__suggestion-name"><TagIcon :url="entry.iconUrl" />{{ translatedName(entry) ?? entry.raw }}</span>
         <span v-if="translatedName(entry)" class="eqt-popup__suggestion-tag">{{ entry.fullTag }}</span>
       </div>
     </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch, nextTick, onBeforeUnmount } from 'vue'
 import { t } from '@/composables/useI18n'
+import TagIcon from '@/components/TagIcon.vue'
 import type { IntroPanel } from '@/composables/useIntroPanel'
 
 const props = defineProps<{ panel: IntroPanel }>()
@@ -64,13 +65,13 @@ onBeforeUnmount(() => ro?.disconnect())
             target="_blank"
             rel="noopener noreferrer"
           >
-            <img v-if="iconUrl" :src="iconUrl" class="eqt-intro-panel__name-icon" alt="" referrerpolicy="no-referrer" />{{ openTag.raw }}
+            <TagIcon :url="iconUrl" class="eqt-intro-panel__name-icon" />{{ openTag.raw }}
           </a>
           <code class="eqt-intro-panel__name-key">{{ openTag.ns }}</code>
         </template>
         <template v-else>
           <span v-if="entry" class="eqt-intro-panel__name-display">
-            <img v-if="iconUrl" :src="iconUrl" class="eqt-intro-panel__name-icon" alt="" referrerpolicy="no-referrer" />{{ zhDisplay(entry.name) }}
+            <TagIcon :url="iconUrl" class="eqt-intro-panel__name-icon" />{{ zhDisplay(entry.name) }}
           </span>
           <code class="eqt-intro-panel__name-key">{{ openTag.nsRaw }}</code>
         </template>

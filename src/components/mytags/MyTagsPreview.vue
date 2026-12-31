@@ -117,9 +117,9 @@ const REASONS_PER_TILE = 3
 
 function reasonsOf(item: PreviewItem) {
   return mainReasons(item.outcome, REASONS_PER_TILE).map(({ tag, weight }) => {
-    const { nsLabel, display } = label.value(tag)
+    const { nsLabel, display, iconUrl } = label.value(tag)
     return {
-      tag, display, weight: weight ?? undefined, hidden: weight === null,
+      tag, display, iconUrl, weight: weight ?? undefined, hidden: weight === null,
       colors: props.appearanceOf(tag)?.colors,
       // 名稱會被省略，全名和分類只剩這裡看得到
       title: `${nsLabel}:${display}\n${tag}`,
@@ -253,7 +253,7 @@ function metric(item: PreviewItem): string {
               <div class="eqt-preview__reasons">
                 <TagChip
                   v-for="reason in reasonsOf(item)" :key="reason.tag"
-                  :full="reason.tag" :display="reason.display" :title="reason.title"
+                  :full="reason.tag" :display="reason.display" :icon-url="reason.iconUrl" :title="reason.title"
                   :colors="reason.colors" :weight="reason.weight" :hidden="reason.hidden"
                   @pick="emit('pickTag', reason.tag)"
                 />

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { CircleX, TagPlus, ThumbsDown, ThumbsUp } from '@lucide/vue'
+import TagIcon from '@/components/TagIcon.vue'
 import { locale, t } from '@/composables/useI18n'
 import { useTagLabel } from '@/composables/useTagLabel'
 import type { RedVote } from '@/services/tagStats/tagList'
@@ -26,6 +27,7 @@ const title = computed(() => {
   <span class="eqt-red-vote" :class="{ 'eqt-red-vote--started': vote.started }" :title="title">
     <CircleX :size="12" />
     <component :is="kind.icon" :size="12" />
+    <TagIcon :url="label(vote.tag).iconUrl" />
     {{ label(vote.tag).text }}
   </span>
 </template>
