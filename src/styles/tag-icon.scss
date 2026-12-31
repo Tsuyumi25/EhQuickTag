@@ -1,7 +1,9 @@
 .eqt-tag-icon {
   flex: none;
   height: 1em;
-  // 最寬的圖約是高的三倍。排版時先留的寬度照這裡算，見 utils/tagIcon.ts
+  // 多數是方形，先佔住一格，載入時旁邊的字才不會被推開；最寬的約是高的三倍，
+  // 排版時先留的寬度照這裡算，見 utils/tagIcon.ts
+  min-width: 1em;
   max-width: 3em;
   object-fit: contain;
   vertical-align: middle;

@@ -95,12 +95,18 @@ export function useBilingualWrap(opts: UseBilingualWrapOptions) {
     return rows
   }
 
+  /** getExtra：文字以外、兩種語言都一樣的寬度，例如標籤前面的圖示 */
   function chunkBilingual<T>(
     items: T[],
     getZh: (item: T) => string,
     getEn: (item: T) => string,
+    getExtra: (item: T) => number = () => 0,
   ): T[][] {
-    return chunk(items, item => bilingualWidths(getZh(item), getEn(item)))
+    return chunk(items, (item) => {
+      const [zh, en] = bilingualWidths(getZh(item), getEn(item))
+      const extra = getExtra(item)
+      return [zh + extra, en + extra]
+    })
   }
 
   // 兩個輸入都從實際排版讀回來，不寫死也不從別的元素推論——SCSS 改了這裡自動跟上

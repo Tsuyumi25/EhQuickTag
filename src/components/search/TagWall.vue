@@ -15,6 +15,8 @@ import type { Selection } from '@/services/tagPick'
 import type { TagEntry } from '@/services/tags/tagDb'
 import { TagState } from '@/types'
 import { tagBorderWidth } from '@/utils/tagStyleVariables'
+import { tagIconWidth } from '@/utils/tagIcon'
+import TagIcon from '@/components/TagIcon.vue'
 
 const props = defineProps<{
   /** 同一個 namespace 的要排在一起，每段開頭會放分類名 */
@@ -39,7 +41,7 @@ const emit = defineEmits<{
 // 規則頁和 /mytags 上，設定可以疊在牆上面打開，改了要當場跟著變
 const sizes = computed(() => {
   const scale = tagBarZoom.value / 100
-  return { gap: 4 * scale, chip: 22 * scale, padding: 7 * scale, border: tagBorderWidth(tagBarZoom.value) }
+  return { gap: 4 * scale, chip: 22 * scale, padding: 7 * scale, border: tagBorderWidth(tagBarZoom.value), icon: tagIconWidth(12 * scale) }
 })
 const HEAD_HEIGHT = 24
 const PADDING_BOTTOM = 8
@@ -122,7 +124,7 @@ const rows = computed<WallRow[]>(() => {
   if (!wallEl.value || !width.value) return []
   void fontFamily.value
   void fontWeight.value
-  const { gap, chip, padding, border } = sizes.value
+  const { gap, chip, padding, border, icon } = sizes.value
   const list = props.suggestions
   const lang = props.showRaw ? null : tagNameLang.value
   // 簡轉繁是逐字一對一，寬度不變，量原文就好，不必先把四萬多個名字都轉一遍
@@ -131,7 +133,7 @@ const rows = computed<WallRow[]>(() => {
   return layoutWall(
     list.length,
     index => list[index].ns,
-    index => textWidth(names[index]) + 2 * (padding + border),
+    index => textWidth(names[index]) + (list[index].iconUrl ? icon : 0) + 2 * (padding + border),
     width.value - ROW_SLACK,
     { head: HEAD_HEIGHT, chip, gap },
   )
@@ -262,14 +264,14 @@ function chipAttrs(entry: TagEntry, index: number) {
           @pointerdown.capture="onRowPointerdown(row)"
         >
           <button v-for="({ id, item: entry }, i) in view" :key="id" v-bind="chipAttrs(entry, row.from + i)">
-            <span class="eqt-search-panel__button-label">{{ nameOf(entry) }}</span>
+            <TagIcon v-if="entry.iconUrl" :url="entry.iconUrl" /><span class="eqt-search-panel__button-label">{{ nameOf(entry) }}</span>
           </button>
         </DndZone>
         <div v-else class="eqt-tag-wall__row" :style="{ top: row.top + 'px' }">
           <button
             v-for="(entry, i) in suggestions.slice(row.from, row.to)"
             :key="entry.fullTag" v-bind="chipAttrs(entry, row.from + i)"
-          ><span class="eqt-search-panel__button-label">{{ nameOf(entry) }}</span></button>
+          ><TagIcon v-if="entry.iconUrl" :url="entry.iconUrl" /><span class="eqt-search-panel__button-label">{{ nameOf(entry) }}</span></button>
         </div>
       </template>
     </div>
@@ -324,7 +326,8 @@ function chipAttrs(entry: TagEntry, index: number) {
   // 每排放得下幾顆是照這裡的尺寸算的，要壓過 .eqt-search-panel__button 自己的
   .eqt-tag-wall__chip {
     box-sizing: border-box;
-    display: block;
+    display: flex;
+    align-items: center;
     // 加總的寬度萬一少算，由每顆的內距吸收，整排不會超出牆
     flex: 0 1 auto;
     min-width: 0;

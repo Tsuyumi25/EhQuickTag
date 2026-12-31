@@ -3,8 +3,8 @@ import { computed, ref } from 'vue'
 import DndZone from '@/dnd/DndZone.vue'
 import { parseTerm } from '@/services/search/searchSyntax'
 import { tokenIdentity, nextTagState } from '@/services/search/tagState'
-import { lines, enableHistory, searchPanelShowRaw } from '@/services/store'
-import { tagDbVersion } from '@/services/tags/tagDb'
+import { lines, enableHistory, searchPanelShowRaw, tagBarZoom } from '@/services/store'
+import { findEntryByNsTag, tagDbVersion } from '@/services/tags/tagDb'
 import { t } from '@/composables/useI18n'
 import { EQT_TAGS_GROUP } from '@/utils/drag'
 import {
@@ -18,6 +18,8 @@ import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import type { Selection } from '@/services/tagPick'
 import SearchTermRows, { TERM_STATE_CLASS } from '@/components/search/SearchTermRows.vue'
 import SearchControls from '@/components/search/SearchControls.vue'
+import TagIcon from '@/components/TagIcon.vue'
+import { tagIconWidth } from '@/utils/tagIcon'
 import { inGlanceFrame } from '@/utils/glanceFrame'
 import { TagState, type TagButton } from '@/types'
 
@@ -74,7 +76,7 @@ const visibleHistory = computed(() => {
 // 原文 = literal（保 suffix）徹底復現原生搜索欄字面。
 // 譯名 = `ns_label:名稱`（無 suffix），沒有譯名時名稱是全小寫的英文，不跟 Caps 切換。
 // literal 額外存著給 drag-clone 用
-function historyEntryTexts(positive: string): { display: string; zh: string; en: string; literal: string } {
+function historyEntryTexts(positive: string): { display: string; zh: string; en: string; literal: string; iconUrl?: string } {
   const parsed = parseTerm(positive)
   if (parsed.parseError) return { display: positive, zh: positive, en: positive, literal: positive }
   // history positive 是 canonical 形（dismissTerms 推進來時 prefix 已剝）。
@@ -91,10 +93,11 @@ function historyEntryTexts(positive: string): { display: string; zh: string; en:
     zh: zhText,
     en: enText,
     literal,
+    iconUrl: findEntryByNsTag(parsed.namespace, parsed.tag)?.iconUrl,
   }
 }
 
-interface HistoryTerm { positive: string; display: string; zh: string; en: string; literal: string; cloneLabel: string }
+interface HistoryTerm { positive: string; display: string; zh: string; en: string; literal: string; cloneLabel: string; iconUrl?: string }
 
 // computed memoize history display——visibleHistory / showZh 不變就直接拿快取，
 // 不在 v-for 內逐項重跑 parseTerm + findEntryByNsTag。
@@ -120,8 +123,9 @@ const { chunkBilingual: chunkBilingualHistory } = useBilingualWrap({
   itemsSignal: () => historyDisplays.value,
 })
 
+const iconWidth = computed(() => tagIconWidth(12 * tagBarZoom.value / 100))
 const historyRows = computed<HistoryTerm[][]>(() => {
-  return chunkBilingualHistory(historyDisplays.value, c => c.zh, c => c.en)
+  return chunkBilingualHistory(historyDisplays.value, c => c.zh, c => c.en, c => c.iconUrl ? iconWidth.value : 0)
 })
 
 // 歷史 chip 拖出是搬移：落進標籤列就從歷史剔掉，放空了就什麼都不動。
@@ -198,7 +202,7 @@ function historyClass(positive: string): string {
             type="button"
             :data-history="item.positive"
             @click="$event.detail === 0 && pressHistory(item.positive, 'positive')"
-          ><span class="eqt-search-panel__button-label">{{ item.display }}</span></button>
+          ><TagIcon :url="item.iconUrl" /><span class="eqt-search-panel__button-label">{{ item.display }}</span></button>
         </DndZone>
       </div>
     </div>

@@ -26,12 +26,14 @@ import { pressTerm, termState } from '@/services/search/searchSession'
 import type { Selection } from '@/services/tagPick'
 import type { ChipRef } from '@/services/gallery/dragSelectMachine'
 import { useDragSelect } from '@/composables/useDragSelect'
-import { DEFAULT_NS_ORDER, tagDbVersion } from '@/services/tags/tagDb'
+import { DEFAULT_NS_ORDER, findEntryByNsTag, tagDbVersion } from '@/services/tags/tagDb'
 import { t } from '@/composables/useI18n'
 import { EQT_TAGS_GROUP } from '@/utils/drag'
 import { useBilingualWrap } from '@/composables/useBilingualWrap'
 import { useDisplayConfig } from '@/composables/useDisplayConfig'
-import { searchPanelShowRaw, searchPanelTitleCase } from '@/services/store'
+import { searchPanelShowRaw, searchPanelTitleCase, tagBarZoom } from '@/services/store'
+import { tagIconWidth } from '@/utils/tagIcon'
+import TagIcon from '@/components/TagIcon.vue'
 import type { TermEntry } from '@/services/search/sessionState'
 import type { IntroTag } from '@/composables/useIntroPanel'
 import type { TagButton } from '@/types'
@@ -63,6 +65,7 @@ interface TermInfo {
   displayFull: string   // misc row 用：原生 token literal（state prefix + tag + suffix）
   literal: string       // raw search-syntax token，給 drag-clone 用
   cloneLabel: string    // chip 當前顯示文字
+  iconUrl?: string
   measureZh: string
   measureEn: string
 }
@@ -105,6 +108,7 @@ const groups = computed<TermGroup[]>(() => {
     const cloneLabel = isMisc ? displayFull : displayShort
     const term: TermInfo = {
       positive, state, displayShort, displayFull, literal, cloneLabel,
+      iconUrl: parsed.namespace ? findEntryByNsTag(parsed.namespace, parsed.tag)?.iconUrl : undefined,
       measureZh: isMisc ? literal : zhText,
       measureEn: isMisc ? literal : enText,
     }
@@ -156,11 +160,12 @@ interface TermGroupRows {
   rows: TermInfo[][]
 }
 
+const iconWidth = computed(() => tagIconWidth(12 * tagBarZoom.value / 100))
 const groupRows = computed<TermGroupRows[]>(() => {
   return groups.value.map(g => ({
     key: g.key,
     label: g.label,
-    rows: chunkBilingual(g.terms, c => c.measureZh, c => c.measureEn),
+    rows: chunkBilingual(g.terms, c => c.measureZh, c => c.measureEn, c => c.iconUrl ? iconWidth.value : 0),
   }))
 })
 
@@ -233,7 +238,7 @@ function cloneToButton({ literal, cloneLabel }: { literal: string; cloneLabel: s
             type="button"
             :data-term="term.positive"
             @click="$event.detail === 0 && onPress(term.positive, 'positive')"
-          ><span class="eqt-search-panel__button-label">{{ group.key === MISC_KEY ? term.displayFull : term.displayShort }}</span></button>
+          ><TagIcon :url="term.iconUrl" /><span class="eqt-search-panel__button-label">{{ group.key === MISC_KEY ? term.displayFull : term.displayShort }}</span></button>
         </DndZone>
       </div>
     </div>
